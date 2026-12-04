@@ -778,6 +778,8 @@ class HeaderControlState extends State<HeaderControl>
     final volume = player.getProperty('volume');
     final playbackStats = <String, String>{
       '视频帧率': player.getProperty('container-fps'),
+      '显示刷新率': player.getProperty('display-fps'),
+      '视频同步模式': player.getProperty('options/video-sync'),
       '视频输出后端': player.getProperty('current-vo'),
       '硬解互操作': player.getProperty('hwdec-interop'),
       '解码丢帧': player.getProperty('decoder-frame-drop-count'),
