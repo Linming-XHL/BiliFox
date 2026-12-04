@@ -10,7 +10,8 @@ permissions:
 jobs:
   build-linux-app:
     name: Release Linux x64
-    runs-on: ubuntu-latest
+    # Keep the standard amd64 baseline on hosted runners.
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -41,7 +42,25 @@ jobs:
 
         #TODO: deb and rpm packages need to be build
       - name: Build Linux
+        env:
+          CFLAGS: -march=x86-64 -mtune=generic
+          CXXFLAGS: -march=x86-64 -mtune=generic
         run: flutter build linux --release --dart-define-from-file=bilifox_release.json --no-pub
+
+      - name: Check Linux bundle CPU baseline
+        shell: bash
+        run: |
+          bundle=build/linux/x64/release/bundle
+          test -x "$bundle/bilifox"
+          while IFS= read -r -d '' binary; do
+            if ! notes=$(readelf -n "$binary" 2>/dev/null); then
+              continue
+            fi
+            if grep -Eq 'x86 ISA needed:.*x86-64-v[234]' <<< "$notes"; then
+              printf 'Unsupported x86-64 ISA requirement in %s\n' "$binary" >&2
+              exit 1
+            fi
+          done < <(find "$bundle" -type f -print0)
 
       - name: Package .tar.gz
         run: tar -zcvf BiliFox_linux_${{ env.version }}_amd64.tar.gz -C build/linux/x64/release/bundle .
