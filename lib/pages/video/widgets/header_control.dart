@@ -776,6 +776,19 @@ class HeaderControlState extends State<HeaderControl>
   }) {
     final hwdec = player.getProperty('hwdec-current');
     final volume = player.getProperty('volume');
+    final playbackStats = <String, String>{
+      '视频帧率': player.getProperty('container-fps'),
+      '视频输出后端': player.getProperty('current-vo'),
+      '硬解互操作': player.getProperty('hwdec-interop'),
+      '解码丢帧': player.getProperty('decoder-frame-drop-count'),
+      '输出丢帧': player.getProperty('frame-drop-count'),
+      '输出延迟帧': player.getProperty('vo-delayed-frame-count'),
+      '显示同步': player.getProperty('display-sync-active'),
+      'AV 同步偏差（秒）': player.getProperty('avsync'),
+    };
+    final statsText = playbackStats.entries
+        .map((entry) => '${entry.key}：${entry.value.isEmpty ? '—' : entry.value}')
+        .join('\n');
     showDialog(
       context: context,
       builder: (context) {
@@ -850,6 +863,12 @@ class HeaderControlState extends State<HeaderControl>
                       title: const Text('hwdec'),
                       subtitle: Text(hwdec),
                       onTap: () => Utils.copyText('hwdec\n$hwdec'),
+                    ),
+                    ListTile(
+                      dense: true,
+                      title: const Text('播放性能'),
+                      subtitle: Text(statsText),
+                      onTap: () => Utils.copyText('hwdec：$hwdec\n$statsText'),
                     ),
                   ],
                 ),

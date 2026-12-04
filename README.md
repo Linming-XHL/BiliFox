@@ -1,101 +1,248 @@
-<p align="center">
-  <img src="assets/images/logo/logo.png" width="160" height="160" alt="BiliFox 狐狸播放标志">
-</p>
+<div align="center">
+    <img width="200" height="200" src="assets/images/logo/logo.png">
+</div>
 
-<h1 align="center">BiliFox</h1>
-<p align="center">使用 Flutter 开发的跨平台哔哩哔哩第三方客户端</p>
 
-<p align="center">
-  <a href="#主要功能">主要功能</a> ·
-  <a href="#下载与安装">下载安装</a> ·
-  <a href="#从源码构建">源码构建</a> ·
-  <a href="https://github.com/Linming-XHL/BiliFox/issues">问题反馈</a> ·
-  <a href="README.en.md">English</a>
-</p>
 
-BiliFox 支持浏览推荐、番剧和直播，播放视频并查看弹幕、字幕和评论，也可以使用动态、收藏夹、稍后再看和离线缓存。项目提供 Android、iOS、Windows、macOS 和 Linux 的构建配置，部分功能取决于平台实现、设备能力和哔哩哔哩账号权限。
+<div align="center">
+    <h1>BiliFox</h1>
+<div align="center">
 
-## 主要功能
+中文 | [English](README.en.md)
 
-| 类别 | 功能 |
-| --- | --- |
-| 发现与搜索 | 浏览推荐、热门、番剧和直播分区。在搜索中切换视频、番剧、直播间与用户，查看热搜和搜索历史，按排序或时长筛选视频。 |
-| 视频播放 | 切换画质、音质和可用编码。支持倍速、记忆进度、分 P 与合集跳转、画面比例调整、片段信息和进度条缩略图。 |
-| 播放控制 | 支持手势快进和快退、亮度与音量调节、长按加速、全屏方向设置。画中画和 DLNA 投屏视平台与设备而定。 |
-| 弹幕与字幕 | 支持视频弹幕、直播弹幕、自定义弹幕大小和显示区域、弹幕过滤以及字幕样式调整。 |
-| 互动与动态 | 查看和回复楼中楼评论，按热度或时间排序。支持点赞、投币、收藏、浏览和发布动态、查看专栏与用户图文。 |
-| 个人内容 | 查看历史记录、关注、收藏和稍后再看，管理收藏夹与追番。支持多账号、站内私信以及视频离线缓存。 |
-| 界面与设置 | 支持亮色、暗色和跟随系统主题，设置移动网络与 Wi‑Fi 下的播放偏好，以及使用 WebDAV 备份或恢复设置。 |
+![GitHub repo size](https://img.shields.io/github/repo-size/Linming-XHL/BiliFox)
+![GitHub Repo stars](https://img.shields.io/github/stars/Linming-XHL/BiliFox)
+![GitHub all releases](https://img.shields.io/github/downloads/Linming-XHL/BiliFox/total)
+</div>
+    <p>使用 Flutter 开发的哔哩哔哩第三方客户端</p>
 
-部分功能依赖服务端提供的码流、账号权限和接口签名配置。移动网络和 Wi‑Fi 可分别设置默认画质。
+<br/>
+<br/>
+</div>
 
-## 下载与安装
 
-优先在 [BiliFox Releases](https://github.com/Linming-XHL/BiliFox/releases) 查看已发布的安装包。需要验证某次提交时，可以查看 [Build 工作流](https://github.com/Linming-XHL/BiliFox/actions/workflows/build.yml) 的成功运行记录，从对应运行的 **Artifacts** 下载构建产物。
+<br/>
 
-| 平台 | 工作流配置的产物 | 安装方式 |
-| --- | --- | --- |
-| Android | 分架构的 `.apk`，包括 `arm64-v8a`、`armeabi-v7a` 和 `x86_64` | 选择与设备架构一致的 APK 后安装。 |
-| iOS / iPadOS | `.ipa` | CI 产物需要使用适合设备的签名和安装方式，也可以用 Xcode 构建并安装到自己的设备。 |
-| Windows x64 | 安装版 `.exe`、便携版 `.zip` | 运行安装程序，或者将便携版完整解压后启动。 |
-| macOS | `.dmg` | 打开 DMG，将 BiliFox 移到“应用程序”，并按系统提示处理签名要求。 |
-| Linux x64 | `.deb`、`.rpm`、`.AppImage`、`.tar.gz` | 按发行版选择软件包。也可以给 AppImage 添加执行权限，或解压归档后在原目录启动 `bilifox`。 |
+## 适配平台
 
-表格列出仓库中的打包目标。实际可下载的文件以对应 Release 或工作流运行为准。
+- [x] Android
+- [x] iOS
+- [x] Pad
+- [x] Windows
+- [x] macOS
+- [x] Linux
 
-## 从源码构建
 
-### 准备开发环境
+## refactor
 
-- 安装 Git、PowerShell 7 和 [.fvmrc](.fvmrc) 指定版本的 Flutter。当前项目使用 Flutter `3.47.9`。
-- 运行 `flutter doctor -v` 检查目标平台的工具链。Android 需要 Android SDK 和 JDK 17，iOS 与 macOS 需要 macOS 和 Xcode，Windows 需要 Visual Studio 的 C++ 桌面开发工具，Linux 需要 C++ 构建工具、GTK、ALSA、WebKitGTK 和 libmpv 开发依赖。各平台的具体配置见 [.github/workflows](.github/workflows)。
-- 构建依赖 [patch.ps1](lib/scripts/patch.ps1) 对 Flutter SDK 和部分依赖应用补丁。脚本会改动 SDK 和默认 Pub 缓存中的文件，部分平台还会重置 SDK 工作树。使用专用的干净 SDK 和构建环境，并将该 SDK 的 `bin` 放在 `PATH` 前面。
+- [ ] gRPC [wip]
+- [x] 用户界面
+- [x] 其他
 
-### 构建示例
+## feat
 
-以下以 Linux 为例，在 PowerShell 7 中执行。将 `FLUTTER_ROOT` 设为实际 SDK 目录。
+- [x] 编辑动态
+- [x] DLNA 投屏
+- [x] 离线缓存/播放
+- [x] 移动端支持点击弹幕悬停、点赞、复制和举报 by [@My-Responsitories](https://github.com/My-Responsitories)
+- [x] 播放音频
+- [x] 跳过番剧片头/片尾
+- [x] 安卓端 `loudnorm` 适配 by [@My-Responsitories](https://github.com/My-Responsitories)
+- [x] Win/Mac 支持极验、短信登录 by [@My-Responsitories](https://github.com/My-Responsitories)
+- [x] 视频截取动图 by [@My-Responsitories](https://github.com/My-Responsitories)
+- [x] AI 原声翻译
+- [x] SuperChat
+- [x] 播放课堂视频
+- [x] 发起投票
+- [x] 发布动态/评论支持`富文本编辑`/`表情显示`/`@用户`
+- [x] 修改消息设置
+- [x] 修改聊天设置
+- [x] 展示折叠消息
+- [x] 查看用户图文
+- [x] 动态话题
+- [x] 直播分区
+- [x] 分享`视频`/`番剧`/`动态`/`专栏`/`直播`至消息
+- [x] 创建/修改/删除关注分组
+- [x] 移除粉丝
+- [x] 直播弹幕发送表情
+- [x] 收藏夹排序
+- [x] 稍后再看 ~~`未看`~~ / `未看完` / ~~`已看完`~~ 分类
+- [x] WebDAV 备份/恢复设置
+- [x] 保存评论/动态
+- [x] 高级弹幕 by [@My-Responsitories](https://github.com/My-Responsitories)
+- [x] 取消/置顶评论
+- [x] 记笔记
+- [x] 多账号支持 by [@My-Responsitories](https://github.com/My-Responsitories)
+- [x] 屏蔽带货动态/评论
+- [x] 互动视频
+- [x] 应用内评论和动态可见性检查
+- [x] 高能进度条
+- [x] 滑动跳转预览视频缩略图
+- [x] Live Photo
+- [x] 复制/移动/排序收藏夹/稍后再看视频
+- [x] 超分辨率
+- [x] 合并弹幕
+- [x] 会员彩色弹幕
+- [x] 播放全部/继续播放/倒序播放
+- [x] Cookie登录
+- [x] 显示视频分段信息
+- [x] 调节字幕大小
+- [x] 调节全屏弹幕大小
+- [x] 收藏夹/稍后再看多选删除
+- [x] 搜索用户动态
+- [x] 直播弹幕
+- [x] 修改头像/用户名/签名/性别/生日
+- [x] 创建/编辑/删除收藏夹
+- [x] 评论楼中楼查看对话
+- [x] 评论楼中楼定位点击查看的评论
+- [x] 评论楼中楼按热度/时间排序
+- [x] 评论点踩
+- [x] 私信发图
+- [x] 投币动画
+- [x] 取消/追番，更新追番状态
+- [x] 取消/订阅合集
+- [x] SponsorBlock
+- [x] 显示视频完整合集
+- [x] 三连动画
+- [x] 番剧三连
+- [x] 带图评论
+- [x] 视频TAG
+- [x] 筛选搜索
+- [x] 转发动态
+- [x] 合集图片
+- [x] 删除/置顶/撤回私信
+- [x] 举报用户/评论/视频/动态
+- [x] 删除/发布/置顶文本/图片动态
+- [x] 其他
 
-```powershell
-git clone https://github.com/Linming-XHL/BiliFox.git
-Set-Location BiliFox
+## opt
 
-$env:FLUTTER_ROOT = '/path/to/flutter'
-$env:GITHUB_WORKSPACE = (Get-Location).Path
-flutter doctor -v
+- [x] 专栏界面
+- [x] 私信界面
+- [x] 收藏面板
+- [x] PIP
+- [x] 视频封面
+- [x] 回复界面
+- [x] 系统通知
+- [x] 评论显示
+- [x] 亮度调节
+- [x] 视频播放
+- [x] 视频staff
+- [x] 防止bottomsheet遮挡全屏视频
+- [x] 其他
 
-& ./lib/scripts/patch.ps1 linux
-flutter build linux --release --no-pub
-```
+## fix
 
-构建其他平台时，在匹配的开发环境中选用对应参数与命令。补丁脚本会执行 `flutter pub get`。
+- [x] 番剧分集点赞/投币/收藏
+- [x] bugs
 
-| 构建目标 | 补丁脚本参数 | Flutter 命令 |
-| --- | --- | --- |
-| Android | `android` | `flutter build apk --release --split-per-abi --no-pub` |
-| iOS | `ios` | `flutter build ios --release --no-codesign --no-pub` |
-| Windows | `windows` | `flutter build windows --release --no-pub` |
-| macOS | `macos` | `flutter build macos --release --no-pub` |
-| Linux | `linux` | `flutter build linux --release --no-pub` |
+<br/>
 
-要复现 CI 的版本元数据、安装器和归档格式，请按对应工作流执行。准备好补丁和依赖后，可运行 `flutter test --no-pub`。
+## 功能
 
-### 接口签名与功能限制
+- [x] 推荐视频列表(app端)
+- [x] 最热视频列表
+- [x] 热门直播
+- [x] 番剧列表
+- [x] 屏蔽黑名单内用户视频
+- [x] 无痕模式（播放视为未登录）
+- [x] 游客模式（推荐视为未登录）
 
-BiliFox 沿用上游的接口签名配置和登录流程。扫码、密码、短信及 Cookie 登录的可用性取决于账号状态和哔哩哔哩接口。
+- [x] 用户相关
+  - [x] 粉丝、关注用户、拉黑用户查看
+  - [x] 用户主页查看
+  - [x] 关注/取关用户
+  - [x] 离线缓存
+  - [x] 稍后再看
+  - [x] 观看记录
+  - [x] 我的收藏
+  - [x] 站内私信
 
-## 播放性能与排查
+- [x] 动态相关
+  - [x] 全部、投稿、番剧分类查看
+  - [x] 动态评论查看
+  - [x] 动态评论回复功能
 
-支持在播放器中检查实际启用的硬件解码方式。报告卡顿时，请附上设备型号、系统版本、视频 BV 号、画质及编码。
+- [x] 视频播放相关
+  - [x] 双击快进/快退
+  - [x] 双击播放/暂停
+  - [x] 垂直方向调节亮度/音量
+  - [x] 垂直方向上滑全屏、下滑退出全屏
+  - [x] 水平方向手势快进/快退
+  - [x] 全屏方向设置
+  - [x] 倍速选择/长按2倍速
+  - [x] 硬件加速（视机型而定）
+  - [x] 画质选择（高清画质未解锁）
+  - [x] 音质选择（视视频而定）
+  - [x] 解码格式选择（视视频而定）
+  - [x] 弹幕
+  - [x] 字幕
+  - [x] 记忆播放
+  - [x] 视频比例：高度/宽度适应、填充、包含等
 
-## 反馈与贡献
+- [x] 搜索相关
+  - [x] 热搜
+  - [x] 搜索历史
+  - [x] 默认搜索词
+  - [x] 投稿、番剧、直播间、用户搜索
+  - [x] 视频搜索排序、按时长筛选
 
-- 在 [Issues](https://github.com/Linming-XHL/BiliFox/issues) 查找已有报告，补充可复现的现象或提交新问题。
-- 提交 Pull Request 时，说明改动涉及的平台、验证过的场景和仍待验证的行为。播放器改动可以附上相同片段和画质的前后测试结果。
+- [x] 视频详情页相关
+  - [x] 视频选集(分p)切换
+  - [x] 点赞、投币、收藏/取消收藏
+  - [x] 相关视频查看
+  - [x] 评论用户身份标识
+  - [x] 评论(排序)查看、二楼评论查看
+  - [x] 主楼、二楼评论回复功能
+  - [x] 评论点赞
+  - [x] 评论笔记图片查看、保存
 
-## 许可证与致谢
+- [x] 设置相关
+  - [x] 画质、音质、解码方式预设
+  - [x] 图片质量设定
+  - [x] 主题模式：亮色/暗色/跟随系统
+  - [x] 震动反馈(可选)
+  - [x] 高帧率
+  - [x] 自动全屏
+  - [x] 横屏适配
+- [ ] 等等
 
-BiliFox 是独立维护的第三方客户端，与哔哩哔哩官方无隶属关系。项目采用 [GNU GPL v3](LICENSE)，保留源码中的版权和许可证声明。
+<br/>
 
-感谢 Flutter、[media-kit](https://github.com/media-kit/media-kit)、[Dio](https://pub.dev/packages/dio) 和相关项目的维护者。
+## 下载
 
-BiliFox 基于 [PiliPlus](https://github.com/bggRGjQaUbCoE/PiliPlus) 开发。感谢上游维护者、贡献者，以及项目沿革中的 [PiliPalaX](https://github.com/orz12/PiliPalaX) 和 [PiliPala](https://github.com/guozhigq/pilipala)。BiliFox 自 2026 年 11 月 28 日起使用独立的项目标识、图标和发布配置，并移除了会向外部应用传递登录 Cookie 的评论检查集成。
+安装包发布后可从 [Releases](https://github.com/Linming-XHL/BiliFox/releases) 下载。也可以查看 [Actions](https://github.com/Linming-XHL/BiliFox/actions) 的构建产物，或按 [.fvmrc](.fvmrc) 和 [.github/workflows](.github/workflows) 中的配置从源码构建。
+
+<br/>
+
+## 声明
+
+BiliFox 是第三方客户端。项目按 [GNU GPL v3](LICENSE) 分发。
+
+<br/>
+
+## 致谢
+
+- [bilibili-API-collect](https://github.com/SocialSisterYi/bilibili-API-collect)
+- [flutter_meedu_videoplayer](https://github.com/zezo357/flutter_meedu_videoplayer)
+- [media-kit](https://github.com/media-kit/media-kit)
+- [dio](https://pub.dev/packages/dio)
+- 等等
+
+<br/>
+<br/>
+<br/>
+
+## Star History
+
+<a href="https://star-history.dera.page/#Linming-XHL/BiliFox&Date">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://star-history.dera.page/svg?repos=Linming-XHL/BiliFox&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://star-history.dera.page/svg?repos=Linming-XHL/BiliFox&type=Date" />
+   <img alt="Star History Chart" src="https://star-history.dera.page/svg?repos=Linming-XHL/BiliFox&type=Date" />
+ </picture>
+</a>
+
+## 上游
+
+BiliFox 基于 [PiliPlus](https://github.com/bggRGjQaUbCoE/PiliPlus) 开发，感谢 [PiliPalaX](https://github.com/orz12/PiliPalaX)、[PiliPala](https://github.com/guozhigq/pilipala) 及上游贡献者。

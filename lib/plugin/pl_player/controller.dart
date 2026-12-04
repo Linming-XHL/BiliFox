@@ -871,7 +871,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       configuration: VideoControllerConfiguration(
         enableHardwareAcceleration: hwdec != null,
         androidAttachSurfaceAfterVideoParameters: false,
-        hwdec: hwdec,
+        hwdec: hwdec ?? 'no',
       ),
     );
 
