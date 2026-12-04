@@ -1,10 +1,10 @@
 import 'dart:math';
 
-import 'package:PiliPlus/models/common/search/article_search_type.dart';
-import 'package:PiliPlus/models/search/result.dart';
-import 'package:PiliPlus/pages/article/view.dart';
-import 'package:PiliPlus/pages/search/widgets/search_text.dart';
-import 'package:PiliPlus/pages/search_panel/controller.dart';
+import 'package:bilifox/models/common/search/article_search_type.dart';
+import 'package:bilifox/models/search/result.dart';
+import 'package:bilifox/pages/article/view.dart';
+import 'package:bilifox/pages/search/widgets/search_text.dart';
+import 'package:bilifox/pages/search_panel/controller.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

@@ -1,15 +1,15 @@
-import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/common/widgets/scroll_physics.dart';
-import 'package:PiliPlus/common/widgets/view_safe_area.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models/common/member/contribute_type.dart';
-import 'package:PiliPlus/models_new/space/space_season_series/season.dart'
+import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/scroll_physics.dart';
+import 'package:bilifox/common/widgets/view_safe_area.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models/common/member/contribute_type.dart';
+import 'package:bilifox/models_new/space/space_season_series/season.dart'
     show SpaceSsModel;
-import 'package:PiliPlus/pages/member_season_series/controller.dart';
-import 'package:PiliPlus/pages/member_season_series/widget/season_series_card.dart';
-import 'package:PiliPlus/pages/member_video/view.dart';
-import 'package:PiliPlus/utils/grid.dart';
+import 'package:bilifox/pages/member_season_series/controller.dart';
+import 'package:bilifox/pages/member_season_series/widget/season_series_card.dart';
+import 'package:bilifox/pages/member_video/view.dart';
+import 'package:bilifox/utils/grid.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

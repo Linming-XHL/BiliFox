@@ -1,13 +1,13 @@
-import 'package:PiliPlus/common/style.dart';
-import 'package:PiliPlus/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/selection_text.dart';
-import 'package:PiliPlus/http/dynamics.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models/dynamics/result.dart';
-import 'package:PiliPlus/pages/dynamics/widgets/vote.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/num_utils.dart';
+import 'package:bilifox/common/style.dart';
+import 'package:bilifox/common/widgets/gesture/tap_gesture_recognizer.dart';
+import 'package:bilifox/common/widgets/image/network_img_layer.dart';
+import 'package:bilifox/common/widgets/selection_text.dart';
+import 'package:bilifox/http/dynamics.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models/dynamics/result.dart';
+import 'package:bilifox/pages/dynamics/widgets/vote.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/num_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,7 +33,7 @@ Widget? addWidget(
           borderRadius: borderRadius,
           onTap: ugc.jumpUrl == null
               ? null
-              : () => PiliScheme.routePushFromUrl(ugc.jumpUrl!),
+              : () => BiliFoxScheme.routePushFromUrl(ugc.jumpUrl!),
           child: Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: 12,
@@ -171,7 +171,7 @@ Widget? addWidget(
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
                           onPressed: canJump
-                              ? () => PiliScheme.routePushFromUrl(
+                              ? () => BiliFoxScheme.routePushFromUrl(
                                   btn.jumpUrl!,
                                 )
                               : btn.disable == 1
@@ -220,7 +220,7 @@ Widget? addWidget(
           borderRadius: borderRadius,
           onTap: content.jumpUrl == null
               ? null
-              : () => PiliScheme.routePushFromUrl(content.jumpUrl!),
+              : () => BiliFoxScheme.routePushFromUrl(content.jumpUrl!),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
@@ -282,7 +282,7 @@ Widget? addWidget(
                   FilledButton.tonal(
                     onPressed: content.button!.jumpUrl == null
                         ? null
-                        : () => PiliScheme.routePushFromUrl(
+                        : () => BiliFoxScheme.routePushFromUrl(
                             content.button!.jumpUrl!,
                           ),
                     style: FilledButton.styleFrom(
@@ -317,7 +317,7 @@ Widget? addWidget(
             children: content.items!.map((e) {
               return InkWell(
                 borderRadius: borderRadius,
-                onTap: () => PiliScheme.routePushFromUrl(e.jumpUrl!),
+                onTap: () => BiliFoxScheme.routePushFromUrl(e.jumpUrl!),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
@@ -369,7 +369,7 @@ Widget? addWidget(
                         const SizedBox(width: 10),
                         FilledButton.tonal(
                           onPressed: () =>
-                              PiliScheme.routePushFromUrl(e.jumpUrl!),
+                              BiliFoxScheme.routePushFromUrl(e.jumpUrl!),
                           style: FilledButton.styleFrom(
                             shape: const RoundedRectangleBorder(
                               borderRadius: BorderRadius.all(
@@ -490,7 +490,7 @@ Widget? addWidget(
           borderRadius: borderRadius,
           onTap: content.jumpUrl == null
               ? null
-              : () => PiliScheme.routePushFromUrl(content.jumpUrl!),
+              : () => BiliFoxScheme.routePushFromUrl(content.jumpUrl!),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
@@ -536,7 +536,7 @@ Widget? addWidget(
                 if (content.button?.jumpUrl?.isNotEmpty == true) ...[
                   const SizedBox(width: 10),
                   FilledButton.tonal(
-                    onPressed: () => PiliScheme.routePushFromUrl(
+                    onPressed: () => BiliFoxScheme.routePushFromUrl(
                       content.button!.jumpUrl!,
                     ),
                     style: FilledButton.styleFrom(
@@ -614,7 +614,7 @@ Widget? addWidget(
           borderRadius: borderRadius,
           onTap: content.jumpUrl == null
               ? null
-              : () => PiliScheme.routePushFromUrl(content.jumpUrl!),
+              : () => BiliFoxScheme.routePushFromUrl(content.jumpUrl!),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
@@ -659,7 +659,7 @@ Widget? addWidget(
                 if (content.button case final button?)
                   FilledButton.tonal(
                     onPressed: () =>
-                        PiliScheme.routePushFromUrl(button.jumpUrl!),
+                        BiliFoxScheme.routePushFromUrl(button.jumpUrl!),
                     style: FilledButton.styleFrom(
                       shape: const RoundedRectangleBorder(
                         borderRadius: BorderRadius.all(Radius.circular(6)),

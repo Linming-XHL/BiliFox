@@ -1,4 +1,4 @@
-package com.example.piliplus
+package io.github.linming_xhl.bilifox
 
 import android.content.res.Configuration
 import android.os.Build

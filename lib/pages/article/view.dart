@@ -1,40 +1,40 @@
 import 'dart:math';
 
-import 'package:PiliPlus/common/style.dart';
-import 'package:PiliPlus/common/widgets/badge.dart';
-import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
-import 'package:PiliPlus/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
-import 'package:PiliPlus/common/widgets/scaffold/mini_scaffold.dart';
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/common/widgets/scroll_physics.dart'
+import 'package:bilifox/common/style.dart';
+import 'package:bilifox/common/widgets/badge.dart';
+import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
+import 'package:bilifox/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
+import 'package:bilifox/common/widgets/image/network_img_layer.dart';
+import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/common/widgets/scaffold/mini_scaffold.dart';
+import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
-import 'package:PiliPlus/common/widgets/sliver/sliver_to_box_adapter.dart';
-import 'package:PiliPlus/models/common/dynamic/article_type.dart';
-import 'package:PiliPlus/models/common/image_preview_type.dart';
-import 'package:PiliPlus/models/dynamics/article_content_model.dart' show Pic;
-import 'package:PiliPlus/models/dynamics/result.dart' show DynamicStat, Tribee;
-import 'package:PiliPlus/pages/article/controller.dart';
-import 'package:PiliPlus/pages/article/widgets/article_ops.dart';
-import 'package:PiliPlus/pages/article/widgets/html_render.dart';
-import 'package:PiliPlus/pages/article/widgets/opus_content.dart';
-import 'package:PiliPlus/common/widgets/sliver/sliver_reverse.dart';
-import 'package:PiliPlus/pages/article/widgets/sliver_to_box_adapter.dart';
-import 'package:PiliPlus/pages/common/dyn/common_dyn_page.dart';
-import 'package:PiliPlus/pages/dynamics_repost/view.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/date_utils.dart';
-import 'package:PiliPlus/utils/extension/get_ext.dart';
-import 'package:PiliPlus/utils/extension/num_ext.dart';
-import 'package:PiliPlus/utils/extension/scroll_controller_ext.dart';
-import 'package:PiliPlus/utils/grid.dart';
-import 'package:PiliPlus/utils/image_utils.dart';
-import 'package:PiliPlus/utils/num_utils.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/reply_scheme_helper.dart';
-import 'package:PiliPlus/utils/share_utils.dart';
-import 'package:PiliPlus/utils/utils.dart';
+import 'package:bilifox/common/widgets/sliver/sliver_to_box_adapter.dart';
+import 'package:bilifox/models/common/dynamic/article_type.dart';
+import 'package:bilifox/models/common/image_preview_type.dart';
+import 'package:bilifox/models/dynamics/article_content_model.dart' show Pic;
+import 'package:bilifox/models/dynamics/result.dart' show DynamicStat, Tribee;
+import 'package:bilifox/pages/article/controller.dart';
+import 'package:bilifox/pages/article/widgets/article_ops.dart';
+import 'package:bilifox/pages/article/widgets/html_render.dart';
+import 'package:bilifox/pages/article/widgets/opus_content.dart';
+import 'package:bilifox/common/widgets/sliver/sliver_reverse.dart';
+import 'package:bilifox/pages/article/widgets/sliver_to_box_adapter.dart';
+import 'package:bilifox/pages/common/dyn/common_dyn_page.dart';
+import 'package:bilifox/pages/dynamics_repost/view.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/date_utils.dart';
+import 'package:bilifox/utils/extension/get_ext.dart';
+import 'package:bilifox/utils/extension/num_ext.dart';
+import 'package:bilifox/utils/extension/scroll_controller_ext.dart';
+import 'package:bilifox/utils/grid.dart';
+import 'package:bilifox/utils/image_utils.dart';
+import 'package:bilifox/utils/num_utils.dart';
+import 'package:bilifox/utils/page_utils.dart';
+import 'package:bilifox/utils/reply_scheme_helper.dart';
+import 'package:bilifox/utils/share_utils.dart';
+import 'package:bilifox/utils/utils.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -317,7 +317,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
             borderRadius: Style.borderRadius6,
             onTap: tribee.jumpUrl == null
                 ? null
-                : () => PiliScheme.routePushFromUrl(tribee.jumpUrl!),
+                : () => BiliFoxScheme.routePushFromUrl(tribee.jumpUrl!),
             child: Padding(
               padding: const .symmetric(horizontal: 10, vertical: 8),
               child: Row(

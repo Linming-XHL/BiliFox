@@ -1,11 +1,11 @@
-import 'package:PiliPlus/common/widgets/progress_bar/audio_video_progress_bar.dart';
-import 'package:PiliPlus/common/widgets/progress_bar/segment_progress_bar.dart';
-import 'package:PiliPlus/pages/video/controller.dart';
-import 'package:PiliPlus/plugin/pl_player/controller.dart';
-import 'package:PiliPlus/plugin/pl_player/view/view.dart';
-import 'package:PiliPlus/utils/extension/theme_ext.dart';
-import 'package:PiliPlus/utils/feed_back.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:bilifox/common/widgets/progress_bar/audio_video_progress_bar.dart';
+import 'package:bilifox/common/widgets/progress_bar/segment_progress_bar.dart';
+import 'package:bilifox/pages/video/controller.dart';
+import 'package:bilifox/plugin/pl_player/controller.dart';
+import 'package:bilifox/plugin/pl_player/view/view.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
+import 'package:bilifox/utils/feed_back.dart';
+import 'package:bilifox/utils/platform_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

@@ -1,17 +1,17 @@
 import 'dart:async' show Timer;
 import 'dart:convert' show jsonDecode;
 
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/common/widgets/button/icon_button.dart';
-import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
-import 'package:PiliPlus/common/widgets/selection_text.dart';
-import 'package:PiliPlus/services/logger.dart';
-import 'package:PiliPlus/utils/date_utils.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_key.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:PiliPlus/utils/utils.dart';
+import 'package:bilifox/common/project_info.dart';
+import 'package:bilifox/common/widgets/button/icon_button.dart';
+import 'package:bilifox/common/widgets/loading_widget/loading_widget.dart';
+import 'package:bilifox/common/widgets/selection_text.dart';
+import 'package:bilifox/services/logger.dart';
+import 'package:bilifox/utils/date_utils.dart';
+import 'package:bilifox/utils/page_utils.dart';
+import 'package:bilifox/utils/storage.dart';
+import 'package:bilifox/utils/storage_key.dart';
+import 'package:bilifox/utils/storage_pref.dart';
+import 'package:bilifox/utils/utils.dart';
 import 'package:catcher_2/catcher_2.dart';
 import 'package:catcher_2/utils/log_printer.dart';
 import 'package:flutter/foundation.dart';
@@ -145,7 +145,7 @@ class _LogsPageState extends State<LogsPage> {
               ),
               PopupMenuItem(
                 onTap: () =>
-                    PageUtils.launchURL('${Constants.sourceCodeUrl}/issues'),
+                    PageUtils.launchURL('${ProjectInfo.sourceCodeUrl}/issues'),
                 child: const Text('错误反馈'),
               ),
               PopupMenuItem(
@@ -423,7 +423,7 @@ class _ReportCard extends StatelessWidget {
                     .map(
                       (i) => TextSpan(
                         text: '$i\n',
-                        style: i.contains('(package:${Constants.appName}')
+                        style: i.contains('(package:${ProjectInfo.appName}')
                             ? TextStyle(
                                 color: colorScheme.onSurface,
                                 fontWeight: .w600,

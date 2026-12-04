@@ -1,18 +1,18 @@
 import 'dart:io' show Platform;
 
-import 'package:PiliPlus/common/style.dart';
-import 'package:PiliPlus/common/widgets/image/image_save.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/pendant_avatar.dart';
-import 'package:PiliPlus/common/widgets/stat/stat.dart';
-import 'package:PiliPlus/common/widgets/video_card/video_card_h.dart'
+import 'package:bilifox/common/style.dart';
+import 'package:bilifox/common/widgets/image/image_save.dart';
+import 'package:bilifox/common/widgets/image/network_img_layer.dart';
+import 'package:bilifox/common/widgets/pendant_avatar.dart';
+import 'package:bilifox/common/widgets/stat/stat.dart';
+import 'package:bilifox/common/widgets/video_card/video_card_h.dart'
     show pushVideoH;
-import 'package:PiliPlus/models/search/result.dart';
-import 'package:PiliPlus/utils/bili_utils.dart';
-import 'package:PiliPlus/utils/date_utils.dart';
-import 'package:PiliPlus/utils/duration_utils.dart';
-import 'package:PiliPlus/utils/num_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:bilifox/models/search/result.dart';
+import 'package:bilifox/utils/bili_utils.dart';
+import 'package:bilifox/utils/date_utils.dart';
+import 'package:bilifox/utils/duration_utils.dart';
+import 'package:bilifox/utils/num_utils.dart';
+import 'package:bilifox/utils/platform_utils.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_navigation/src/extension_navigation.dart';

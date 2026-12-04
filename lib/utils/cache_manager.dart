@@ -1,8 +1,8 @@
 import 'dart:io' show Directory, File;
 
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:bilifox/common/project_info.dart';
+import 'package:bilifox/utils/platform_utils.dart';
+import 'package:bilifox/utils/storage_pref.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
@@ -16,7 +16,7 @@ Future<Directory> _cacheDirectoryProvider() async {
     );
   }
   if (PlatformUtils.isDesktop) {
-    return Directory(path.join(tmpDirPath, Constants.appName));
+    return Directory(path.join(tmpDirPath, ProjectInfo.appName));
   }
   return Directory(tmpDirPath);
 }

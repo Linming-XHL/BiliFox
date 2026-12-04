@@ -1,19 +1,19 @@
-import 'package:PiliPlus/common/skeleton/video_reply.dart';
-import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
-import 'package:PiliPlus/common/style.dart';
-import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
-import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/common/widgets/sliver/sliver_floating_header.dart';
-import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
+import 'package:bilifox/common/skeleton/video_reply.dart';
+import 'package:bilifox/common/sliver_single_child_delegate.dart';
+import 'package:bilifox/common/style.dart';
+import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
+import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/sliver/sliver_floating_header.dart';
+import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/pages/common/fab_mixin.dart';
-import 'package:PiliPlus/pages/common/reply/reply_footer_mixin.dart';
-import 'package:PiliPlus/pages/common/reply/vote/reply_vote_item.dart';
-import 'package:PiliPlus/pages/video/reply/controller.dart';
-import 'package:PiliPlus/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:PiliPlus/utils/feed_back.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/pages/common/fab_mixin.dart';
+import 'package:bilifox/pages/common/reply/reply_footer_mixin.dart';
+import 'package:bilifox/pages/common/reply/vote/reply_vote_item.dart';
+import 'package:bilifox/pages/video/reply/controller.dart';
+import 'package:bilifox/pages/video/reply/widgets/reply_item_grpc.dart';
+import 'package:bilifox/utils/feed_back.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

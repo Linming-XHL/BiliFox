@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:PiliPlus/utils/json_file_handler.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:bilifox/utils/json_file_handler.dart';
+import 'package:bilifox/utils/storage_pref.dart';
 import 'package:catcher_2/utils/log_printer.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
@@ -23,7 +23,7 @@ abstract final class LoggerUtils {
     if (_logFile != null) return _logFile!;
 
     String dir = (await getApplicationDocumentsDirectory()).path;
-    final String filename = p.join(dir, '.pili_logs.json');
+    final String filename = p.join(dir, '.bilifox_logs.json');
     final File file = File(filename);
     if (!file.existsSync()) {
       await file.create(recursive: true);

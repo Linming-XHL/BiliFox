@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "piliplus" "\0"
+            VALUE "CompanyName", "BiliFox contributors" "\0"
+            VALUE "FileDescription", "BiliFox" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "piliplus" "\0"
+            VALUE "InternalName", "bilifox" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2023 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "piliplus.exe" "\0"
-            VALUE "ProductName", "piliplus" "\0"
+            VALUE "OriginalFilename", "bilifox.exe" "\0"
+            VALUE "ProductName", "BiliFox" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

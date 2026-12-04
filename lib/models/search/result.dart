@@ -1,14 +1,14 @@
-import 'package:PiliPlus/http/constants.dart';
-import 'package:PiliPlus/models/horizontal_video_model.dart';
-import 'package:PiliPlus/models/model_avatar.dart';
-import 'package:PiliPlus/models/model_owner.dart';
-import 'package:PiliPlus/models/model_video.dart';
-import 'package:PiliPlus/models/search/search_esports.dart';
-import 'package:PiliPlus/utils/duration_utils.dart';
-import 'package:PiliPlus/utils/em.dart';
-import 'package:PiliPlus/utils/extension/iterable_ext.dart';
-import 'package:PiliPlus/utils/global_data.dart';
-import 'package:PiliPlus/utils/parse_int.dart';
+import 'package:bilifox/http/constants.dart';
+import 'package:bilifox/models/horizontal_video_model.dart';
+import 'package:bilifox/models/model_avatar.dart';
+import 'package:bilifox/models/model_owner.dart';
+import 'package:bilifox/models/model_video.dart';
+import 'package:bilifox/models/search/search_esports.dart';
+import 'package:bilifox/utils/duration_utils.dart';
+import 'package:bilifox/utils/em.dart';
+import 'package:bilifox/utils/extension/iterable_ext.dart';
+import 'package:bilifox/utils/global_data.dart';
+import 'package:bilifox/utils/parse_int.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 
 abstract class SearchNumData<T> {

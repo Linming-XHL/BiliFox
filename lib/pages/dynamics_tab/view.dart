@@ -1,16 +1,16 @@
 import 'dart:async';
 
-import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
-import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models/common/dynamic/dynamics_type.dart';
-import 'package:PiliPlus/models/dynamics/result.dart';
-import 'package:PiliPlus/pages/dynamics/controller.dart';
-import 'package:PiliPlus/pages/dynamics/widgets/dynamic_panel.dart';
-import 'package:PiliPlus/pages/dynamics_tab/controller.dart';
-import 'package:PiliPlus/utils/extension/get_ext.dart';
-import 'package:PiliPlus/utils/global_data.dart';
-import 'package:PiliPlus/utils/waterfall.dart';
+import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
+import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models/common/dynamic/dynamics_type.dart';
+import 'package:bilifox/models/dynamics/result.dart';
+import 'package:bilifox/pages/dynamics/controller.dart';
+import 'package:bilifox/pages/dynamics/widgets/dynamic_panel.dart';
+import 'package:bilifox/pages/dynamics_tab/controller.dart';
+import 'package:bilifox/utils/extension/get_ext.dart';
+import 'package:bilifox/utils/global_data.dart';
+import 'package:bilifox/utils/waterfall.dart';
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';

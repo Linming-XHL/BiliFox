@@ -1,27 +1,27 @@
 import 'dart:math' as math;
 
-import 'package:PiliPlus/common/assets.dart';
-import 'package:PiliPlus/common/widgets/badge.dart';
-import 'package:PiliPlus/common/widgets/emote_tooltip.dart';
-import 'package:PiliPlus/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:PiliPlus/common/widgets/image/cached_network_svg_image.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/image_grid/image_grid_view.dart';
-import 'package:PiliPlus/common/widgets/image_viewer/hero.dart';
-import 'package:PiliPlus/http/constants.dart';
-import 'package:PiliPlus/models/common/image_preview_type.dart';
-import 'package:PiliPlus/models/dynamics/article_content_model.dart'
+import 'package:bilifox/common/assets.dart';
+import 'package:bilifox/common/widgets/badge.dart';
+import 'package:bilifox/common/widgets/emote_tooltip.dart';
+import 'package:bilifox/common/widgets/gesture/tap_gesture_recognizer.dart';
+import 'package:bilifox/common/widgets/image/cached_network_svg_image.dart';
+import 'package:bilifox/common/widgets/image/network_img_layer.dart';
+import 'package:bilifox/common/widgets/image_grid/image_grid_view.dart';
+import 'package:bilifox/common/widgets/image_viewer/hero.dart';
+import 'package:bilifox/http/constants.dart';
+import 'package:bilifox/models/common/image_preview_type.dart';
+import 'package:bilifox/models/dynamics/article_content_model.dart'
     show ArticleContentModel, Rich, Style, Word, Node;
-import 'package:PiliPlus/models/dynamics/result.dart';
-import 'package:PiliPlus/common/widgets/sliver/sliver_reverse.dart';
-import 'package:PiliPlus/pages/dynamics/widgets/vote.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/extension/num_ext.dart';
-import 'package:PiliPlus/utils/extension/theme_ext.dart';
-import 'package:PiliPlus/utils/image_utils.dart';
-import 'package:PiliPlus/utils/num_utils.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/parse_string.dart';
+import 'package:bilifox/models/dynamics/result.dart';
+import 'package:bilifox/common/widgets/sliver/sliver_reverse.dart';
+import 'package:bilifox/pages/dynamics/widgets/vote.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/extension/num_ext.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
+import 'package:bilifox/utils/image_utils.dart';
+import 'package:bilifox/utils/num_utils.dart';
+import 'package:bilifox/utils/page_utils.dart';
+import 'package:bilifox/utils/parse_string.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -203,7 +203,7 @@ class OpusContent extends StatelessWidget {
                           );
                         default:
                           if (rich.jumpUrl != null) {
-                            PiliScheme.routePushFromUrl(rich.jumpUrl!);
+                            BiliFoxScheme.routePushFromUrl(rich.jumpUrl!);
                           }
                       }
                     },
@@ -480,7 +480,7 @@ class OpusContent extends StatelessWidget {
                               recognizer: hasUrl
                                   ? (NoDeadlineTapGestureRecognizer()
                                       ..onTap = () =>
-                                          PiliScheme.routePushFromUrl(jumpUrl))
+                                          BiliFoxScheme.routePushFromUrl(jumpUrl))
                                   : null,
                               style: hasUrl
                                   ? TextStyle(color: colorScheme.primary)
@@ -835,7 +835,7 @@ class OpusContent extends StatelessWidget {
                       );
                       if (e.jumpUrl?.isNotEmpty ?? false) {
                         return GestureDetector(
-                          onTap: () => PiliScheme.routePushFromUrl(e.jumpUrl!),
+                          onTap: () => BiliFoxScheme.routePushFromUrl(e.jumpUrl!),
                           child: child,
                         );
                       }
@@ -1155,7 +1155,7 @@ class OpusContent extends StatelessWidget {
                         _ => null,
                       };
                       if (url != null && url.isNotEmpty) {
-                        PiliScheme.routePushFromUrl(url);
+                        BiliFoxScheme.routePushFromUrl(url);
                       }
                     } catch (_) {}
                   },
@@ -1314,7 +1314,7 @@ Widget moduleBlockedItem(
       ),
       onPressed: () {
         if (moduleBlocked.button!.jumpUrl?.isNotEmpty == true) {
-          PiliScheme.routePushFromUrl(moduleBlocked.button!.jumpUrl!);
+          BiliFoxScheme.routePushFromUrl(moduleBlocked.button!.jumpUrl!);
         }
       },
       child: Row(

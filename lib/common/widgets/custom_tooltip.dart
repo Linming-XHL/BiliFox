@@ -1,4 +1,4 @@
-import 'package:PiliPlus/utils/page_utils.dart';
+import 'package:bilifox/utils/page_utils.dart';
 import 'package:flutter/gestures.dart'
     show
         TapGestureRecognizer,

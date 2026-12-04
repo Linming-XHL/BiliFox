@@ -1,9 +1,9 @@
-import 'package:PiliPlus/http/api.dart';
-import 'package:PiliPlus/http/error_msg.dart';
-import 'package:PiliPlus/http/init.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models_new/follow/data.dart';
-import 'package:PiliPlus/utils/accounts.dart';
+import 'package:bilifox/http/api.dart';
+import 'package:bilifox/http/error_msg.dart';
+import 'package:bilifox/http/init.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models_new/follow/data.dart';
+import 'package:bilifox/utils/accounts.dart';
 import 'package:dio/dio.dart' show Options, Headers;
 
 abstract final class FollowHttp {

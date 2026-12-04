@@ -1,12 +1,12 @@
-import 'package:PiliPlus/models_new/download/bili_download_entry_info.dart';
-import 'package:PiliPlus/models_new/video/video_detail/episode.dart';
-import 'package:PiliPlus/models_new/video/video_detail/stat_detail.dart';
-import 'package:PiliPlus/pages/common/common_intro_controller.dart';
-import 'package:PiliPlus/pages/download/download/controller.dart';
-import 'package:PiliPlus/plugin/pl_player/models/play_repeat.dart';
-import 'package:PiliPlus/services/service_locator.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
-import 'package:PiliPlus/utils/scroll_offset_helper.dart';
+import 'package:bilifox/models_new/download/bili_download_entry_info.dart';
+import 'package:bilifox/models_new/video/video_detail/episode.dart';
+import 'package:bilifox/models_new/video/video_detail/stat_detail.dart';
+import 'package:bilifox/pages/common/common_intro_controller.dart';
+import 'package:bilifox/pages/download/download/controller.dart';
+import 'package:bilifox/plugin/pl_player/models/play_repeat.dart';
+import 'package:bilifox/services/service_locator.dart';
+import 'package:bilifox/utils/platform_utils.dart';
+import 'package:bilifox/utils/scroll_offset_helper.dart';
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart'
     show ExtendedNestedScrollController;
 import 'package:flutter/foundation.dart' show kDebugMode;

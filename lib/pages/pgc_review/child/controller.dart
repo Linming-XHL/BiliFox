@@ -1,9 +1,9 @@
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/pgc.dart';
-import 'package:PiliPlus/models/common/pgc_review_type.dart';
-import 'package:PiliPlus/models_new/pgc/pgc_review/data.dart';
-import 'package:PiliPlus/models_new/pgc/pgc_review/list.dart';
-import 'package:PiliPlus/pages/common/common_list_controller.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/http/pgc.dart';
+import 'package:bilifox/models/common/pgc_review_type.dart';
+import 'package:bilifox/models_new/pgc/pgc_review/data.dart';
+import 'package:bilifox/models_new/pgc/pgc_review/list.dart';
+import 'package:bilifox/pages/common/common_list_controller.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 

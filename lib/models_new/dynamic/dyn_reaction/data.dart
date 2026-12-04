@@ -1,4 +1,4 @@
-import 'package:PiliPlus/models_new/dynamic/dyn_reaction/item.dart';
+import 'package:bilifox/models_new/dynamic/dyn_reaction/item.dart';
 
 class DynReactionData {
   bool? hasMore;

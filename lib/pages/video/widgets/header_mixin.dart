@@ -1,10 +1,10 @@
-import 'package:PiliPlus/common/widgets/button/icon_button.dart';
-import 'package:PiliPlus/pages/video/introduction/ugc/widgets/menu_row.dart';
-import 'package:PiliPlus/plugin/pl_player/controller.dart';
-import 'package:PiliPlus/plugin/pl_player/utils/danmaku_options.dart';
-import 'package:PiliPlus/utils/extension/num_ext.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/theme_utils.dart';
+import 'package:bilifox/common/widgets/button/icon_button.dart';
+import 'package:bilifox/pages/video/introduction/ugc/widgets/menu_row.dart';
+import 'package:bilifox/plugin/pl_player/controller.dart';
+import 'package:bilifox/plugin/pl_player/utils/danmaku_options.dart';
+import 'package:bilifox/utils/extension/num_ext.dart';
+import 'package:bilifox/utils/page_utils.dart';
+import 'package:bilifox/utils/theme_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

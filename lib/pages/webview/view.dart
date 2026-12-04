@@ -1,20 +1,20 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
-import 'package:PiliPlus/common/widgets/route_aware_mixin.dart'
+import 'package:bilifox/common/widgets/route_aware_mixin.dart'
     show routeObserver;
-import 'package:PiliPlus/common/widgets/selection_text.dart';
-import 'package:PiliPlus/http/browser_ua.dart';
-import 'package:PiliPlus/main.dart' show webViewEnvironment;
-import 'package:PiliPlus/models/common/webview_menu_type.dart';
-import 'package:PiliPlus/plugin/linux_webview.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/extension/num_ext.dart';
-import 'package:PiliPlus/utils/extension/string_ext.dart';
-import 'package:PiliPlus/utils/linux_cookie_manager.dart';
-import 'package:PiliPlus/utils/login_utils.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/utils.dart';
+import 'package:bilifox/common/widgets/selection_text.dart';
+import 'package:bilifox/http/browser_ua.dart';
+import 'package:bilifox/main.dart' show webViewEnvironment;
+import 'package:bilifox/models/common/webview_menu_type.dart';
+import 'package:bilifox/plugin/linux_webview.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/extension/num_ext.dart';
+import 'package:bilifox/utils/extension/string_ext.dart';
+import 'package:bilifox/utils/linux_cookie_manager.dart';
+import 'package:bilifox/utils/login_utils.dart';
+import 'package:bilifox/utils/page_utils.dart';
+import 'package:bilifox/utils/utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -216,12 +216,12 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
 document.addEventListener('click', function(e) {
   var finishBtn = e.target && e.target.closest ? e.target.closest('.finish-btn') : null;
   if (finishBtn) {
-    window.PiliPlus.postMessage('finishButtonClicked');
+    window.BiliFox.postMessage('finishButtonClicked');
     return;
   }
   var infoBar = e.target && e.target.closest ? e.target.closest('.info-bar') : null;
   if (infoBar) {
-    window.PiliPlus.postMessage('infoBarClicked');
+    window.BiliFox.postMessage('infoBarClicked');
     return;
   }
 }, true);
@@ -302,7 +302,7 @@ document.addEventListener('click', function(e) {
             final targetOid =
                 uri?.queryParameters['oid'] ?? widget.oid?.toString();
             if (targetOid != null) {
-              PiliScheme.videoPush(int.parse(targetOid), null);
+              BiliFoxScheme.videoPush(int.parse(targetOid), null);
             }
           }
         },
@@ -321,7 +321,7 @@ document.addEventListener('click', function(e) {
             return NavigationDecision.navigate;
           }
           if (!_inApp) {
-            final handled = await PiliScheme.routePush(
+            final handled = await BiliFoxScheme.routePush(
               uri,
               selfHandle: true,
               off: _off,
@@ -394,7 +394,7 @@ document.addEventListener('click', function(e) {
                         if (uri != null) {
                           String? oid = uri.queryParameters['oid'];
                           if (oid != null) {
-                            PiliScheme.videoPush(int.parse(oid), null);
+                            BiliFoxScheme.videoPush(int.parse(oid), null);
                           }
                         }
                       },
@@ -512,7 +512,7 @@ document.styleSheets[0].insertRule('#app__display-area > div.control-panel {disp
                 },
                 shouldOverrideUrlLoading: (controller, navigationAction) async {
                   if (!_inApp) {
-                    final hasMatch = await PiliScheme.routePush(
+                    final hasMatch = await BiliFoxScheme.routePush(
                       navigationAction.request.url?.uriValue ?? Uri(),
                       selfHandle: true,
                       off: _off,
@@ -562,7 +562,7 @@ class _LinuxContextMenuButton extends StatefulWidget {
 
 class _LinuxContextMenuButtonState extends State<_LinuxContextMenuButton> {
   static const _channel = MethodChannel(
-    'com.example.piliplus/linux_context_menu',
+    'io.github.linming_xhl.bilifox/linux_context_menu',
   );
   static int _nextRequestId = 0;
   int? _requestId;

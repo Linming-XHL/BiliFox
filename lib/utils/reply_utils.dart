@@ -1,20 +1,14 @@
-import 'dart:io' show Platform;
-
-import 'package:PiliPlus/common/widgets/selection_text.dart';
-import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
+import 'package:bilifox/common/widgets/selection_text.dart';
+import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/reply.dart';
-import 'package:PiliPlus/models/common/reply/reply_sort_type.dart';
-import 'package:PiliPlus/utils/accounts.dart';
-import 'package:PiliPlus/utils/accounts/account.dart';
-import 'package:PiliPlus/utils/android/android_helper.dart';
-import 'package:PiliPlus/utils/extension/iterable_ext.dart';
-import 'package:PiliPlus/utils/extension/theme_ext.dart';
-import 'package:PiliPlus/utils/id_utils.dart';
-import 'package:PiliPlus/utils/theme_utils.dart';
-import 'package:PiliPlus/utils/utils.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/http/reply.dart';
+import 'package:bilifox/models/common/reply/reply_sort_type.dart';
+import 'package:bilifox/utils/extension/iterable_ext.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
+import 'package:bilifox/utils/id_utils.dart';
+import 'package:bilifox/utils/theme_utils.dart';
+import 'package:bilifox/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,8 +16,6 @@ import 'package:material_ui/material_ui.dart';
 abstract final class ReplyUtils {
   static void onCheckReply({
     required ReplyInfo replyInfo,
-    required bool biliSendCommAntifraud,
-    required sourceId,
     required bool isManual,
   }) {
     try {
@@ -32,68 +24,22 @@ abstract final class ReplyUtils {
         type: replyInfo.type.toInt(),
         id: replyInfo.id.toInt(),
         message: replyInfo.content.message,
-        //
         root: replyInfo.root.toInt(),
-        parent: replyInfo.parent.toInt(),
-        ctime: replyInfo.ctime.toInt(),
-        pictures: replyInfo.content.pictures
-            .map((item) => item.toProto3Json())
-            .toList(),
-        mid: replyInfo.mid.toInt(),
-        //
         isManual: isManual,
-        biliSendCommAntifraud: biliSendCommAntifraud,
-        sourceId: sourceId,
       );
     } catch (e) {
       SmartDialog.showToast(e.toString());
     }
   }
 
-  // ref https://github.com/freedom-introvert/biliSendCommAntifraud
   static Future<void> _checkReply({
     required int oid,
     required int type,
     required int id,
     required String message,
     required int root,
-    required int parent,
-    required int ctime,
-    required List pictures,
-    required int mid,
-    bool isManual = false,
-    required bool biliSendCommAntifraud,
-    required sourceId,
+    required bool isManual,
   }) async {
-    // biliSendCommAntifraud
-    if (Platform.isAndroid && biliSendCommAntifraud) {
-      try {
-        final cookieString = Accounts.main.cookieJar
-            .toJson()
-            .entries
-            .map((i) => '${i.key}=${i.value}')
-            .join(';');
-        PiliAndroidHelper.biliSendCommAntifraud(
-          0,
-          oid,
-          type,
-          id,
-          root,
-          parent,
-          ctime,
-          message,
-          pictures,
-          sourceId,
-          mid,
-          cookieString,
-        );
-      } catch (e) {
-        if (kDebugMode) debugPrint('biliSendCommAntifraud: $e');
-      }
-      return;
-    }
-
-    // CommAntifraud
     if (!isManual) {
       await Future.pause(const Duration(seconds: 8));
     }

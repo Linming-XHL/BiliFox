@@ -1,18 +1,18 @@
-import 'package:PiliPlus/common/skeleton/msg_feed_sys_msg_.dart';
-import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
-import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
-import 'package:PiliPlus/common/widgets/flutter/list_tile.dart';
-import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
-import 'package:PiliPlus/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models_new/msg/msg_sys/data.dart';
-import 'package:PiliPlus/pages/msg_feed_top/sys_msg/controller.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/id_utils.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:bilifox/common/skeleton/msg_feed_sys_msg_.dart';
+import 'package:bilifox/common/sliver_single_child_delegate.dart';
+import 'package:bilifox/common/widgets/dialog/dialog.dart';
+import 'package:bilifox/common/widgets/flutter/list_tile.dart';
+import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
+import 'package:bilifox/common/widgets/gesture/tap_gesture_recognizer.dart';
+import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models_new/msg/msg_sys/data.dart';
+import 'package:bilifox/pages/msg_feed_top/sys_msg/controller.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/id_utils.dart';
+import 'package:bilifox/utils/page_utils.dart';
+import 'package:bilifox/utils/platform_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
@@ -158,7 +158,7 @@ class _SysMsgPageState extends State<SysMsgPage> {
                 recognizer: NoDeadlineTapGestureRecognizer()
                   ..onTap = () {
                     try {
-                      PiliScheme.routePushFromUrl(url);
+                      BiliFoxScheme.routePushFromUrl(url);
                     } catch (err) {
                       SmartDialog.showToast(err.toString());
                     }
@@ -188,7 +188,7 @@ class _SysMsgPageState extends State<SysMsgPage> {
                   style: TextStyle(color: theme.colorScheme.primary),
                   recognizer: NoDeadlineTapGestureRecognizer()
                     ..onTap = () {
-                      PiliScheme.videoPush(validAv, validBv);
+                      BiliFoxScheme.videoPush(validAv, validBv);
                     },
                 ),
               )
@@ -224,7 +224,7 @@ class _SysMsgPageState extends State<SysMsgPage> {
               style: TextStyle(color: theme.colorScheme.primary),
               recognizer: NoDeadlineTapGestureRecognizer()
                 ..onTap = () {
-                  PiliScheme.routePushFromUrl(matchStr);
+                  BiliFoxScheme.routePushFromUrl(matchStr);
                 },
             ),
           );

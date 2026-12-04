@@ -1,38 +1,38 @@
 import 'dart:io';
 
-import 'package:PiliPlus/build_config.dart';
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/common/widgets/back_detector.dart';
-import 'package:PiliPlus/common/widgets/custom_toast.dart';
-import 'package:PiliPlus/common/widgets/route_aware_mixin.dart';
-import 'package:PiliPlus/common/widgets/scale_app.dart';
-import 'package:PiliPlus/common/widgets/scroll_behavior.dart';
-import 'package:PiliPlus/http/init.dart';
-import 'package:PiliPlus/models/common/theme/theme_color_type.dart';
-import 'package:PiliPlus/plugin/pl_player/utils/fullscreen.dart';
-import 'package:PiliPlus/router/app_pages.dart';
-import 'package:PiliPlus/services/account_service.dart';
-import 'package:PiliPlus/services/download/download_service.dart';
-import 'package:PiliPlus/services/logger.dart';
-import 'package:PiliPlus/services/service_locator.dart';
-import 'package:PiliPlus/utils/cache_manager.dart';
-import 'package:PiliPlus/utils/date_utils.dart';
-import 'package:PiliPlus/utils/desktop/calc_window_position.dart';
-import 'package:PiliPlus/utils/device_utils.dart';
-import 'package:PiliPlus/utils/extension/core_palettes_ext.dart';
-import 'package:PiliPlus/utils/extension/theme_ext.dart';
-import 'package:PiliPlus/utils/font_utils.dart';
-import 'package:PiliPlus/utils/ios/pip_helper.dart';
-import 'package:PiliPlus/utils/json_file_handler.dart';
-import 'package:PiliPlus/utils/max_screen_size.dart';
-import 'package:PiliPlus/utils/path_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
-import 'package:PiliPlus/utils/request_utils.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_key.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:PiliPlus/utils/theme_utils.dart';
-import 'package:PiliPlus/utils/utils.dart';
+import 'package:bilifox/build_config.dart';
+import 'package:bilifox/common/project_info.dart';
+import 'package:bilifox/common/widgets/back_detector.dart';
+import 'package:bilifox/common/widgets/custom_toast.dart';
+import 'package:bilifox/common/widgets/route_aware_mixin.dart';
+import 'package:bilifox/common/widgets/scale_app.dart';
+import 'package:bilifox/common/widgets/scroll_behavior.dart';
+import 'package:bilifox/http/init.dart';
+import 'package:bilifox/models/common/theme/theme_color_type.dart';
+import 'package:bilifox/plugin/pl_player/utils/fullscreen.dart';
+import 'package:bilifox/router/app_pages.dart';
+import 'package:bilifox/services/account_service.dart';
+import 'package:bilifox/services/download/download_service.dart';
+import 'package:bilifox/services/logger.dart';
+import 'package:bilifox/services/service_locator.dart';
+import 'package:bilifox/utils/cache_manager.dart';
+import 'package:bilifox/utils/date_utils.dart';
+import 'package:bilifox/utils/desktop/calc_window_position.dart';
+import 'package:bilifox/utils/device_utils.dart';
+import 'package:bilifox/utils/extension/core_palettes_ext.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
+import 'package:bilifox/utils/font_utils.dart';
+import 'package:bilifox/utils/ios/pip_helper.dart';
+import 'package:bilifox/utils/json_file_handler.dart';
+import 'package:bilifox/utils/max_screen_size.dart';
+import 'package:bilifox/utils/path_utils.dart';
+import 'package:bilifox/utils/platform_utils.dart';
+import 'package:bilifox/utils/request_utils.dart';
+import 'package:bilifox/utils/storage.dart';
+import 'package:bilifox/utils/storage_key.dart';
+import 'package:bilifox/utils/storage_pref.dart';
+import 'package:bilifox/utils/theme_utils.dart';
+import 'package:bilifox/utils/utils.dart';
 import 'package:catcher_2/catcher_2.dart';
 import 'package:collection/collection.dart';
 import 'package:dynamic_color/dynamic_color.dart' show DynamicColorPlugin;
@@ -210,7 +210,7 @@ void main() async {
         ..bounds = calcWindowBounds()
         ..minimumSize = DeviceUtils.desktopMinSize
         ..isVisibleInTaskbar = true
-        ..title = Constants.appName;
+        ..title = ProjectInfo.appName;
       if (useContentUnderTitleBar) window.setContentUnderTitleBar(true);
       if (Pref.isWindowMaximized) window.maximize();
       void show([_]) => window
@@ -294,7 +294,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     final (light, dark) = getAllTheme();
     return GetMaterialApp(
-      title: Constants.appName,
+      title: ProjectInfo.appName,
       theme: light,
       darkTheme: dark,
       themeMode: ThemeUtils.themeMode = Pref.themeMode,

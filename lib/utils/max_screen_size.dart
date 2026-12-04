@@ -1,7 +1,7 @@
 import 'dart:io' show Platform;
 
-import 'package:PiliPlus/utils/android/android_helper.dart';
-import 'package:PiliPlus/utils/android/bindings.g.dart';
+import 'package:bilifox/utils/android/android_helper.dart';
+import 'package:bilifox/utils/android/bindings.g.dart';
 
 abstract final class MaxScreenSize {
   static int? _maxWidth;
@@ -17,7 +17,7 @@ abstract final class MaxScreenSize {
   }
 
   static void _initScreenSize() {
-    final size = PiliAndroidHelper.maxScreenSize();
+    final size = BiliFoxAndroidHelper.maxScreenSize();
     if (size != null) {
       _maxWidth = size.$1;
       _maxHeight = size.$2;

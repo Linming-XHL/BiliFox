@@ -1,13 +1,13 @@
 import 'dart:math';
 
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models/common/search/video_search_type.dart';
-import 'package:PiliPlus/models/search/result.dart';
-import 'package:PiliPlus/pages/search/widgets/search_text.dart';
-import 'package:PiliPlus/pages/search_panel/controller.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/date_utils.dart';
-import 'package:PiliPlus/utils/id_utils.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models/common/search/video_search_type.dart';
+import 'package:bilifox/models/search/result.dart';
+import 'package:bilifox/pages/search/widgets/search_text.dart';
+import 'package:bilifox/pages/search_panel/controller.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/date_utils.dart';
+import 'package:bilifox/utils/id_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,7 +34,7 @@ mixin SearchVideoMixin on SearchVideoController {
     try {
       final aid = int.tryParse(keyword);
       if (aid != null && resultList?.firstOrNull?.aid == aid) {
-        PiliScheme.videoPush(aid, null, showDialog: false);
+        BiliFoxScheme.videoPush(aid, null, showDialog: false);
       }
     } catch (_) {}
   }
@@ -42,14 +42,14 @@ mixin SearchVideoMixin on SearchVideoController {
   void _jump2Video() {
     if (IdUtils.avRegexExact.hasMatch(keyword)) {
       _hasJump2Video = true;
-      PiliScheme.videoPush(
+      BiliFoxScheme.videoPush(
         int.parse(keyword.substring(2)),
         null,
         showDialog: false,
       );
     } else if (IdUtils.bvRegexExact.hasMatch(keyword)) {
       _hasJump2Video = true;
-      PiliScheme.videoPush(null, keyword, showDialog: false);
+      BiliFoxScheme.videoPush(null, keyword, showDialog: false);
     }
   }
 }

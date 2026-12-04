@@ -1,12 +1,12 @@
-import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
-import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/common/widgets/view_sliver_safe_area.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models_new/sub/sub/list.dart';
-import 'package:PiliPlus/pages/subscription/controller.dart';
-import 'package:PiliPlus/pages/subscription/widgets/item.dart';
-import 'package:PiliPlus/utils/grid.dart';
+import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
+import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models_new/sub/sub/list.dart';
+import 'package:bilifox/pages/subscription/controller.dart';
+import 'package:bilifox/pages/subscription/widgets/item.dart';
+import 'package:bilifox/utils/grid.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

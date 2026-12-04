@@ -1,18 +1,18 @@
-import 'package:PiliPlus/common/widgets/colored_box_transition.dart';
-import 'package:PiliPlus/common/widgets/flutter/text_field/controller.dart';
-import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
+import 'package:bilifox/common/widgets/colored_box_transition.dart';
+import 'package:bilifox/common/widgets/flutter/text_field/controller.dart';
+import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply, ReplyInfo, SubjectControl, Mode, CursorReply;
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/reply.dart';
-import 'package:PiliPlus/models/common/reply/reply_sort_type.dart';
-import 'package:PiliPlus/models_new/dynamic/dyn_mention/item.dart';
-import 'package:PiliPlus/pages/common/common_list_controller.dart';
-import 'package:PiliPlus/pages/common/publish/publish_route.dart';
-import 'package:PiliPlus/pages/video/reply_new/view.dart';
-import 'package:PiliPlus/utils/feed_back.dart';
-import 'package:PiliPlus/utils/reply_scheme_helper.dart';
-import 'package:PiliPlus/utils/reply_utils.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/http/reply.dart';
+import 'package:bilifox/models/common/reply/reply_sort_type.dart';
+import 'package:bilifox/models_new/dynamic/dyn_mention/item.dart';
+import 'package:bilifox/pages/common/common_list_controller.dart';
+import 'package:bilifox/pages/common/publish/publish_route.dart';
+import 'package:bilifox/pages/video/reply_new/view.dart';
+import 'package:bilifox/utils/feed_back.dart';
+import 'package:bilifox/utils/reply_scheme_helper.dart';
+import 'package:bilifox/utils/reply_utils.dart';
+import 'package:bilifox/utils/storage_pref.dart';
 import 'package:collection/collection.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -118,12 +118,7 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
   @override
   bool get hasFooter => true;
 
-  // comment antifraud
-  late final _enableCommAntifraud = Pref.enableCommAntifraud;
-  late final _biliSendCommAntifraud = Pref.biliSendCommAntifraud;
-  bool get enableCommAntifraud =>
-      _enableCommAntifraud || _biliSendCommAntifraud;
-  dynamic get sourceId;
+  late final bool enableCommAntifraud = Pref.enableCommAntifraud;
 
   ReplySortType get prefSortType => Pref.replySortType;
 
@@ -334,8 +329,6 @@ abstract class ReplyController<R> extends CommonListController<R, ReplyInfo> {
   void onCheckReply(ReplyInfo replyInfo, {bool isManual = true}) {
     ReplyUtils.onCheckReply(
       replyInfo: replyInfo,
-      biliSendCommAntifraud: _biliSendCommAntifraud,
-      sourceId: sourceId,
       isManual: isManual,
     );
   }

@@ -1,7 +1,7 @@
-import 'package:PiliPlus/common/widgets/flutter/vertical_tabs.dart';
-import 'package:PiliPlus/models/common/rank_type.dart';
-import 'package:PiliPlus/pages/rank/controller.dart';
-import 'package:PiliPlus/pages/rank/zone/view.dart';
+import 'package:bilifox/common/widgets/flutter/vertical_tabs.dart';
+import 'package:bilifox/models/common/rank_type.dart';
+import 'package:bilifox/pages/rank/controller.dart';
+import 'package:bilifox/pages/rank/zone/view.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

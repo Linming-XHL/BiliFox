@@ -1,14 +1,13 @@
-Package: PiliPlus
+Package: bilifox
 Version: version_need_change
-Maintainer: gh-MzA4Nzk <githubaccount2333@proton.me>
-Original-Maintainer: bggRGjQaUbCoE <githubaccount56556@proton.me>
+Maintainer: BiliFox contributors <226932368+Linming-XHL@users.noreply.github.com>
 Section: x11
 Priority: optional
 Architecture: amd64
 Essential: no
 Installed-Size: size_need_change
 Description: third-party Bilibili client developed in Flutter
-Homepage: https://github.com/bggRGjQaUbCoE/PiliPlus
+Homepage: https://github.com/Linming-XHL/BiliFox
 Depends: libgtk-3-0t64,
          libmpv2
 

@@ -1,15 +1,15 @@
 import 'dart:math';
 
-import 'package:PiliPlus/common/style.dart';
-import 'package:PiliPlus/common/widgets/button/icon_button.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/progress_bar/segment_progress_bar.dart';
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/pages/common/slide/common_slide_page.dart';
-import 'package:PiliPlus/pages/video/controller.dart';
-import 'package:PiliPlus/plugin/pl_player/controller.dart';
-import 'package:PiliPlus/utils/duration_utils.dart';
-import 'package:PiliPlus/utils/scroll_offset_helper.dart';
+import 'package:bilifox/common/style.dart';
+import 'package:bilifox/common/widgets/button/icon_button.dart';
+import 'package:bilifox/common/widgets/image/network_img_layer.dart';
+import 'package:bilifox/common/widgets/progress_bar/segment_progress_bar.dart';
+import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/pages/common/slide/common_slide_page.dart';
+import 'package:bilifox/pages/video/controller.dart';
+import 'package:bilifox/plugin/pl_player/controller.dart';
+import 'package:bilifox/utils/duration_utils.dart';
+import 'package:bilifox/utils/scroll_offset_helper.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

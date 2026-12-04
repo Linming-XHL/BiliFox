@@ -1,9 +1,9 @@
 import 'dart:io' show Platform;
 
-import 'package:PiliPlus/common/assets.dart';
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/utils/desktop/window_controller.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:bilifox/common/assets.dart';
+import 'package:bilifox/common/project_info.dart';
+import 'package:bilifox/utils/desktop/window_controller.dart';
+import 'package:bilifox/utils/storage_pref.dart';
 import 'package:tray_manager/tray_manager.dart' as tray_manager show Image;
 import 'package:tray_manager/tray_manager.dart';
 
@@ -35,7 +35,7 @@ class TrayController {
     );
     trayIcon
       ..icon = _icon
-      ..setTooltip(Constants.appName);
+      ..setTooltip(ProjectInfo.appName);
 
     final trayMenu = Menu.create();
     if (trayMenu != null) {
@@ -44,7 +44,7 @@ class TrayController {
       trayMenu.addSeparator();
       _addTrayMenuItem(
         trayMenu,
-        '退出 ${Constants.appName}',
+        '退出 ${ProjectInfo.appName}',
         WindowController.instance.onClose,
       );
       trayIcon.setContextMenu(_trayMenu);

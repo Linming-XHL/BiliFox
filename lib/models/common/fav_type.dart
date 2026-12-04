@@ -1,9 +1,9 @@
-import 'package:PiliPlus/pages/fav/article/view.dart';
-import 'package:PiliPlus/pages/fav/cheese/view.dart';
-import 'package:PiliPlus/pages/fav/note/view.dart';
-import 'package:PiliPlus/pages/fav/pgc/view.dart';
-import 'package:PiliPlus/pages/fav/topic/view.dart';
-import 'package:PiliPlus/pages/fav/video/view.dart';
+import 'package:bilifox/pages/fav/article/view.dart';
+import 'package:bilifox/pages/fav/cheese/view.dart';
+import 'package:bilifox/pages/fav/note/view.dart';
+import 'package:bilifox/pages/fav/pgc/view.dart';
+import 'package:bilifox/pages/fav/topic/view.dart';
+import 'package:bilifox/pages/fav/video/view.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum FavTabType {

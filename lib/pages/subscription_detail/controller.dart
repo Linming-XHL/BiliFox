@@ -1,10 +1,10 @@
-import 'package:PiliPlus/http/fav.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models_new/sub/sub/list.dart';
-import 'package:PiliPlus/models_new/sub/sub_detail/data.dart';
-import 'package:PiliPlus/models_new/sub/sub_detail/media.dart';
-import 'package:PiliPlus/pages/common/common_list_controller.dart';
-import 'package:PiliPlus/pages/common/page_order/page_order_mixin.dart';
+import 'package:bilifox/http/fav.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models_new/sub/sub/list.dart';
+import 'package:bilifox/models_new/sub/sub_detail/data.dart';
+import 'package:bilifox/models_new/sub/sub_detail/media.dart';
+import 'package:bilifox/pages/common/common_list_controller.dart';
+import 'package:bilifox/pages/common/page_order/page_order_mixin.dart';
 import 'package:get/get.dart';
 
 class SubDetailController

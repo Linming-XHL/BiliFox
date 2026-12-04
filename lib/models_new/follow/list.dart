@@ -1,5 +1,5 @@
-import 'package:PiliPlus/models/dynamics/up.dart';
-import 'package:PiliPlus/models/model_avatar.dart';
+import 'package:bilifox/models/dynamics/up.dart';
+import 'package:bilifox/models/model_avatar.dart';
 
 class FollowItemModel extends UpItem {
   int? attribute;

@@ -1,12 +1,12 @@
 import 'dart:math';
 
-import 'package:PiliPlus/http/live.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models_new/live/live_feed_index/card_data_list_item.dart';
-import 'package:PiliPlus/models_new/live/live_second_list/data.dart';
-import 'package:PiliPlus/models_new/live/live_second_list/tag.dart';
-import 'package:PiliPlus/pages/common/common_list_controller.dart';
-import 'package:PiliPlus/utils/extension/scroll_controller_ext.dart';
+import 'package:bilifox/http/live.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models_new/live/live_feed_index/card_data_list_item.dart';
+import 'package:bilifox/models_new/live/live_second_list/data.dart';
+import 'package:bilifox/models_new/live/live_second_list/tag.dart';
+import 'package:bilifox/pages/common/common_list_controller.dart';
+import 'package:bilifox/utils/extension/scroll_controller_ext.dart';
 import 'package:get/get.dart';
 
 class LiveAreaChildController

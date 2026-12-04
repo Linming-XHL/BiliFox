@@ -1,4 +1,4 @@
-import 'package:PiliPlus/models_new/live/live_follow/item.dart';
+import 'package:bilifox/models_new/live/live_follow/item.dart';
 
 class LiveFollowData {
   String? title;

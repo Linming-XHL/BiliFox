@@ -1,25 +1,25 @@
-import 'package:PiliPlus/common/skeleton/video_reply.dart';
-import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
-import 'package:PiliPlus/common/style.dart';
-import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
-import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
-import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
-import 'package:PiliPlus/common/widgets/scaffold/mini_scaffold.dart';
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/common/widgets/simple_colored_box.dart';
-import 'package:PiliPlus/common/widgets/sliver/sliver_pinned_header.dart';
-import 'package:PiliPlus/common/widgets/view_safe_area.dart';
-import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
+import 'package:bilifox/common/skeleton/video_reply.dart';
+import 'package:bilifox/common/sliver_single_child_delegate.dart';
+import 'package:bilifox/common/style.dart';
+import 'package:bilifox/common/widgets/dialog/dialog.dart';
+import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
+import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/common/widgets/scaffold/mini_scaffold.dart';
+import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/simple_colored_box.dart';
+import 'package:bilifox/common/widgets/sliver/sliver_pinned_header.dart';
+import 'package:bilifox/common/widgets/view_safe_area.dart';
+import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/pages/common/reply/reply_footer_mixin.dart';
-import 'package:PiliPlus/pages/common/slide/common_slide_page.dart';
-import 'package:PiliPlus/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:PiliPlus/pages/video/reply_reply/controller.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/extension/widget_ext.dart';
-import 'package:PiliPlus/utils/num_utils.dart';
-import 'package:PiliPlus/utils/utils.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/pages/common/reply/reply_footer_mixin.dart';
+import 'package:bilifox/pages/common/slide/common_slide_page.dart';
+import 'package:bilifox/pages/video/reply/widgets/reply_item_grpc.dart';
+import 'package:bilifox/pages/video/reply_reply/controller.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/extension/widget_ext.dart';
+import 'package:bilifox/utils/num_utils.dart';
+import 'package:bilifox/utils/utils.dart';
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -74,7 +74,7 @@ class VideoReplyReplyPanel extends CommonSlidePage {
               tooltip: '前往',
               onPressed: uri == null
                   ? null
-                  : () => PiliScheme.routePush(uri, businessId: type),
+                  : () => BiliFoxScheme.routePush(uri, businessId: type),
               icon: const Icon(Icons.open_in_browser),
             ),
           ],

@@ -2,33 +2,33 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' show max;
 
-import 'package:PiliPlus/common/widgets/button/toolbar_icon_button.dart';
-import 'package:PiliPlus/common/widgets/custom_icon.dart';
-import 'package:PiliPlus/common/widgets/flutter/text_field/controller.dart'
+import 'package:bilifox/common/widgets/button/toolbar_icon_button.dart';
+import 'package:bilifox/common/widgets/custom_icon.dart';
+import 'package:bilifox/common/widgets/flutter/text_field/controller.dart'
     show RichTextType, RichTextEditingDeltaReplacement;
-import 'package:PiliPlus/common/widgets/flutter/text_field/text_field.dart';
-import 'package:PiliPlus/common/widgets/scroll_physics.dart'
+import 'package:bilifox/common/widgets/flutter/text_field/text_field.dart';
+import 'package:bilifox/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;
-import 'package:PiliPlus/common/widgets/view_safe_area.dart';
-import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
+import 'package:bilifox/common/widgets/view_safe_area.dart';
+import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/video.dart';
-import 'package:PiliPlus/models/dynamics/result.dart' show FilePicModel;
-import 'package:PiliPlus/models_new/dynamic/dyn_mention/item.dart';
-import 'package:PiliPlus/pages/common/publish/common_rich_text_pub_page.dart';
-import 'package:PiliPlus/pages/dynamics_mention/controller.dart';
-import 'package:PiliPlus/pages/emote/controller.dart';
-import 'package:PiliPlus/pages/emote/view.dart';
-import 'package:PiliPlus/pages/video/controller.dart';
-import 'package:PiliPlus/pages/video/reply_search_item/view.dart';
-import 'package:PiliPlus/utils/duration_utils.dart';
-import 'package:PiliPlus/utils/grid.dart';
-import 'package:PiliPlus/utils/latex_to_unicode.dart';
-import 'package:PiliPlus/utils/path_utils.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:PiliPlus/utils/theme_utils.dart';
-import 'package:PiliPlus/utils/utils.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/http/video.dart';
+import 'package:bilifox/models/dynamics/result.dart' show FilePicModel;
+import 'package:bilifox/models_new/dynamic/dyn_mention/item.dart';
+import 'package:bilifox/pages/common/publish/common_rich_text_pub_page.dart';
+import 'package:bilifox/pages/dynamics_mention/controller.dart';
+import 'package:bilifox/pages/emote/controller.dart';
+import 'package:bilifox/pages/emote/view.dart';
+import 'package:bilifox/pages/video/controller.dart';
+import 'package:bilifox/pages/video/reply_search_item/view.dart';
+import 'package:bilifox/utils/duration_utils.dart';
+import 'package:bilifox/utils/grid.dart';
+import 'package:bilifox/utils/latex_to_unicode.dart';
+import 'package:bilifox/utils/path_utils.dart';
+import 'package:bilifox/utils/storage_pref.dart';
+import 'package:bilifox/utils/theme_utils.dart';
+import 'package:bilifox/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide TextField;

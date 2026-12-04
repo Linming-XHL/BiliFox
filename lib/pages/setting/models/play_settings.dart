@@ -1,27 +1,27 @@
 import 'dart:io' show Platform;
 
-import 'package:PiliPlus/common/widgets/custom_icon.dart';
-import 'package:PiliPlus/common/widgets/image_grid/image_grid_view.dart';
-import 'package:PiliPlus/models/common/audio_normalization.dart';
-import 'package:PiliPlus/models/common/super_chat_type.dart';
-import 'package:PiliPlus/models/common/super_resolution_type.dart';
-import 'package:PiliPlus/models/common/video/subtitle_pref_type.dart';
-import 'package:PiliPlus/pages/setting/models/model.dart';
-import 'package:PiliPlus/pages/setting/pages/fullscreen_sc.dart';
-import 'package:PiliPlus/pages/setting/widgets/select_dialog.dart';
-import 'package:PiliPlus/pages/setting/widgets/slider_dialog.dart';
-import 'package:PiliPlus/plugin/pl_player/models/bottom_progress_behavior.dart';
-import 'package:PiliPlus/plugin/pl_player/models/fullscreen_mode.dart';
-import 'package:PiliPlus/plugin/pl_player/models/play_repeat.dart';
-import 'package:PiliPlus/services/service_locator.dart';
-import 'package:PiliPlus/utils/android/android_helper.dart';
-import 'package:PiliPlus/utils/desktop/window_controller.dart';
-import 'package:PiliPlus/utils/extension/num_ext.dart';
-import 'package:PiliPlus/utils/ios/pip_helper.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_key.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:bilifox/common/widgets/custom_icon.dart';
+import 'package:bilifox/common/widgets/image_grid/image_grid_view.dart';
+import 'package:bilifox/models/common/audio_normalization.dart';
+import 'package:bilifox/models/common/super_chat_type.dart';
+import 'package:bilifox/models/common/super_resolution_type.dart';
+import 'package:bilifox/models/common/video/subtitle_pref_type.dart';
+import 'package:bilifox/pages/setting/models/model.dart';
+import 'package:bilifox/pages/setting/pages/fullscreen_sc.dart';
+import 'package:bilifox/pages/setting/widgets/select_dialog.dart';
+import 'package:bilifox/pages/setting/widgets/slider_dialog.dart';
+import 'package:bilifox/plugin/pl_player/models/bottom_progress_behavior.dart';
+import 'package:bilifox/plugin/pl_player/models/fullscreen_mode.dart';
+import 'package:bilifox/plugin/pl_player/models/play_repeat.dart';
+import 'package:bilifox/services/service_locator.dart';
+import 'package:bilifox/utils/android/android_helper.dart';
+import 'package:bilifox/utils/desktop/window_controller.dart';
+import 'package:bilifox/utils/extension/num_ext.dart';
+import 'package:bilifox/utils/ios/pip_helper.dart';
+import 'package:bilifox/utils/platform_utils.dart';
+import 'package:bilifox/utils/storage.dart';
+import 'package:bilifox/utils/storage_key.dart';
+import 'package:bilifox/utils/storage_pref.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -333,7 +333,7 @@ List<SettingsModel> get playSettings => [
       setKey: SettingBoxKey.continuePlayInBackground,
       defaultVal: false,
     ),
-  if ((Platform.isAndroid && PiliAndroidHelper.isPipAvailable) ||
+  if ((Platform.isAndroid && BiliFoxAndroidHelper.isPipAvailable) ||
       (Platform.isIOS && IOSPipHelper.isAvailable))
     SwitchModel(
       title: '后台画中画',

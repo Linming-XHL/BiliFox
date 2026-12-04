@@ -1,4 +1,4 @@
-part of 'package:PiliPlus/pages/live_room/controller.dart';
+part of 'package:bilifox/pages/live_room/controller.dart';
 
 mixin _LiveSizeMixin on GetxController, _LiveDataMixin {
   StreamSubscription? _sizeSub;

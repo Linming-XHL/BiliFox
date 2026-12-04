@@ -1,9 +1,9 @@
-import 'package:PiliPlus/http/live.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models/common/live/live_search_type.dart';
-import 'package:PiliPlus/models_new/live/live_search/data.dart';
-import 'package:PiliPlus/pages/common/common_list_controller.dart';
-import 'package:PiliPlus/pages/live_search/controller.dart';
+import 'package:bilifox/http/live.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models/common/live/live_search_type.dart';
+import 'package:bilifox/models_new/live/live_search/data.dart';
+import 'package:bilifox/pages/common/common_list_controller.dart';
+import 'package:bilifox/pages/live_search/controller.dart';
 
 class LiveSearchChildController
     extends CommonListController<LiveSearchData, dynamic> {

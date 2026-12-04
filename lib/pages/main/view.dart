@@ -1,22 +1,22 @@
 import 'dart:io';
 
-import 'package:PiliPlus/common/style.dart';
-import 'package:PiliPlus/common/widgets/floating_navigation_bar.dart';
-import 'package:PiliPlus/common/widgets/flutter/pop_scope.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/main_layout.dart';
-import 'package:PiliPlus/common/widgets/route_aware_mixin.dart';
-import 'package:PiliPlus/models/common/nav_bar_config.dart';
-import 'package:PiliPlus/pages/home/view.dart';
-import 'package:PiliPlus/pages/main/controller.dart';
-import 'package:PiliPlus/utils/android/bindings.g.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/desktop/tray_controller.dart';
-import 'package:PiliPlus/utils/desktop/window_controller.dart';
-import 'package:PiliPlus/utils/extension/theme_ext.dart';
-import 'package:PiliPlus/utils/mobile_observer.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
-import 'package:PiliPlus/utils/storage.dart';
+import 'package:bilifox/common/style.dart';
+import 'package:bilifox/common/widgets/floating_navigation_bar.dart';
+import 'package:bilifox/common/widgets/flutter/pop_scope.dart';
+import 'package:bilifox/common/widgets/image/network_img_layer.dart';
+import 'package:bilifox/common/widgets/main_layout.dart';
+import 'package:bilifox/common/widgets/route_aware_mixin.dart';
+import 'package:bilifox/models/common/nav_bar_config.dart';
+import 'package:bilifox/pages/home/view.dart';
+import 'package:bilifox/pages/main/controller.dart';
+import 'package:bilifox/utils/android/bindings.g.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/desktop/tray_controller.dart';
+import 'package:bilifox/utils/desktop/window_controller.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
+import 'package:bilifox/utils/mobile_observer.dart';
+import 'package:bilifox/utils/platform_utils.dart';
+import 'package:bilifox/utils/storage.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,7 +51,7 @@ class _MainAppState extends PopScopeState<MainApp>
       TrayController.instance.init();
     }
     if (!Platform.isMacOS) {
-      PiliScheme.init();
+      BiliFoxScheme.init();
     }
   }
 
@@ -112,7 +112,7 @@ class _MainAppState extends PopScopeState<MainApp>
       TrayController.instance.dispose();
     }
     removeObserverMobile(this);
-    PiliScheme.listener?.cancel();
+    BiliFoxScheme.listener?.cancel();
     GStorage.close();
     super.dispose();
   }

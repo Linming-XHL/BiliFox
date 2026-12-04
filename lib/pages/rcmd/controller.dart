@@ -1,11 +1,11 @@
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/video.dart';
-import 'package:PiliPlus/models/common/rcmd_source.dart';
-import 'package:PiliPlus/pages/common/common_controller.dart'
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/http/video.dart';
+import 'package:bilifox/models/common/rcmd_source.dart';
+import 'package:bilifox/pages/common/common_controller.dart'
     show RefreshImplMixin;
-import 'package:PiliPlus/pages/common/common_list_controller.dart';
-import 'package:PiliPlus/utils/extension/scroll_controller_ext.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:bilifox/pages/common/common_list_controller.dart';
+import 'package:bilifox/utils/extension/scroll_controller_ext.dart';
+import 'package:bilifox/utils/storage_pref.dart';
 
 class RcmdController extends CommonListController with RefreshImplMixin {
   late bool enableSaveLastData = Pref.enableSaveLastData;

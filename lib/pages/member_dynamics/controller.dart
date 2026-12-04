@@ -1,9 +1,9 @@
-import 'package:PiliPlus/http/dynamics.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/member.dart';
-import 'package:PiliPlus/http/msg.dart';
-import 'package:PiliPlus/models/dynamics/result.dart';
-import 'package:PiliPlus/pages/common/common_list_controller.dart';
+import 'package:bilifox/http/dynamics.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/http/member.dart';
+import 'package:bilifox/http/msg.dart';
+import 'package:bilifox/models/dynamics/result.dart';
+import 'package:bilifox/pages/common/common_list_controller.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 class MemberDynamicsController

@@ -1,2 +1,2 @@
--keep class com.example.piliplus.AndroidHelper { public *; }
--keep class com.example.piliplus.AndroidHelper$ToDart { public *; }
+-keep class io.github.linming_xhl.bilifox.AndroidHelper { public *; }
+-keep class io.github.linming_xhl.bilifox.AndroidHelper$ToDart { public *; }

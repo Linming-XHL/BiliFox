@@ -1,14 +1,14 @@
 import 'dart:io' show Platform;
 
-import 'package:PiliPlus/build_config.dart';
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/http/api.dart';
-import 'package:PiliPlus/http/browser_ua.dart';
-import 'package:PiliPlus/http/init.dart';
-import 'package:PiliPlus/utils/accounts/account.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_key.dart';
+import 'package:bilifox/build_config.dart';
+import 'package:bilifox/common/project_info.dart';
+import 'package:bilifox/http/api.dart';
+import 'package:bilifox/http/browser_ua.dart';
+import 'package:bilifox/http/init.dart';
+import 'package:bilifox/utils/accounts/account.dart';
+import 'package:bilifox/utils/page_utils.dart';
+import 'package:bilifox/utils/storage.dart';
+import 'package:bilifox/utils/storage_key.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -66,7 +66,7 @@ abstract final class Update {
                       Text('${data['body']}'),
                       TextButton(
                         onPressed: () => PageUtils.launchURL(
-                          '${Constants.sourceCodeUrl}/commits/main',
+                          '${ProjectInfo.sourceCodeUrl}/commits/main',
                         ),
                         child: Text(
                           "点此查看完整更新(即commit)内容",
@@ -143,7 +143,7 @@ abstract final class Update {
       }
     } catch (e) {
       if (kDebugMode) debugPrint('download error: $e');
-      PageUtils.launchURL('${Constants.sourceCodeUrl}/releases/latest');
+      PageUtils.launchURL('${ProjectInfo.sourceCodeUrl}/releases/latest');
     }
   }
 }

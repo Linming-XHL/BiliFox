@@ -3,20 +3,20 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:PiliPlus/build_config.dart';
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
+import 'package:bilifox/build_config.dart';
+import 'package:bilifox/common/project_info.dart';
+import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
-import 'package:PiliPlus/pages/my_reply/view.dart';
-import 'package:PiliPlus/pages/search/controller.dart';
-import 'package:PiliPlus/utils/accounts.dart';
-import 'package:PiliPlus/utils/device_utils.dart';
-import 'package:PiliPlus/utils/font_utils.dart';
-import 'package:PiliPlus/utils/global_data.dart';
-import 'package:PiliPlus/utils/parse_int.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_key.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:bilifox/pages/my_reply/view.dart';
+import 'package:bilifox/pages/search/controller.dart';
+import 'package:bilifox/utils/accounts.dart';
+import 'package:bilifox/utils/device_utils.dart';
+import 'package:bilifox/utils/font_utils.dart';
+import 'package:bilifox/utils/global_data.dart';
+import 'package:bilifox/utils/parse_int.dart';
+import 'package:bilifox/utils/storage.dart';
+import 'package:bilifox/utils/storage_key.dart';
+import 'package:bilifox/utils/storage_pref.dart';
 import 'package:archive/archive.dart';
 import 'package:get/get.dart';
 
@@ -175,7 +175,7 @@ abstract final class ConfigArchive {
     }
 
     final sourceApp = meta['appName'];
-    if (sourceApp != Constants.appName) {
+    if (sourceApp != ProjectInfo.appName) {
       warnings.writeln('此数据包来自「$sourceApp」，与当前应用不同，可能不完全兼容');
     }
 
@@ -222,7 +222,7 @@ abstract final class ConfigArchive {
       _majorVersion,
       _minorVersion,
     ),
-    'appName': Constants.appName,
+    'appName': ProjectInfo.appName,
     'versionCode': BuildConfig.versionCode,
     'versionName': BuildConfig.versionName,
     'commitHash': BuildConfig.commitHash,

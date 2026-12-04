@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
-import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
-import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/common/widgets/view_sliver_safe_area.dart';
-import 'package:PiliPlus/utils/device_utils.dart';
-import 'package:PiliPlus/utils/dlna_utils.dart';
-import 'package:PiliPlus/utils/permission_handler.dart';
+import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/common/widgets/loading_widget/loading_widget.dart';
+import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
+import 'package:bilifox/utils/device_utils.dart';
+import 'package:bilifox/utils/dlna_utils.dart';
+import 'package:bilifox/utils/permission_handler.dart';
 import 'package:dlna_dart/dlna.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,7 +49,7 @@ class _DLNAPageState extends State<DLNAPage> {
       setState(() {});
     }
     try {
-      // PiliPlus targets API 37; older systems do not require this permission.
+      // BiliFox targets API 37; older systems do not require this permission.
       if (Platform.isAndroid && DeviceUtils.sdkInt >= 37) {
         final status = await Permission.accessLocalNetwork.request();
         if (!mounted) return;

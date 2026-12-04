@@ -1,15 +1,15 @@
-import 'package:PiliPlus/common/skeleton/video_card_v.dart';
-import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
-import 'package:PiliPlus/common/style.dart';
-import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
-import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
-import 'package:PiliPlus/common/widgets/sliver/sliver_pinned_header.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models_new/live/live_feed_index/card_data_list_item.dart';
-import 'package:PiliPlus/pages/live/widgets/live_item_app.dart';
-import 'package:PiliPlus/pages/live_area_detail/child/controller.dart';
-import 'package:PiliPlus/pages/search/widgets/search_text.dart';
-import 'package:PiliPlus/utils/grid.dart';
+import 'package:bilifox/common/skeleton/video_card_v.dart';
+import 'package:bilifox/common/sliver_single_child_delegate.dart';
+import 'package:bilifox/common/style.dart';
+import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
+import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/common/widgets/sliver/sliver_pinned_header.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models_new/live/live_feed_index/card_data_list_item.dart';
+import 'package:bilifox/pages/live/widgets/live_item_app.dart';
+import 'package:bilifox/pages/live_area_detail/child/controller.dart';
+import 'package:bilifox/pages/search/widgets/search_text.dart';
+import 'package:bilifox/utils/grid.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

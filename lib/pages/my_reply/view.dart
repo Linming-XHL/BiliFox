@@ -1,24 +1,22 @@
 import 'dart:typed_data';
 
-import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
-import 'package:PiliPlus/common/widgets/dialog/export_import.dart';
-import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/common/widgets/view_sliver_safe_area.dart';
-import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
+import 'package:bilifox/common/widgets/dialog/dialog.dart';
+import 'package:bilifox/common/widgets/dialog/export_import.dart';
+import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
+import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
-import 'package:PiliPlus/pages/article/view.dart';
-import 'package:PiliPlus/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:PiliPlus/pages/video/reply_reply/view.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/bili_utils.dart';
-import 'package:PiliPlus/utils/id_utils.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/reply_utils.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:PiliPlus/utils/utils.dart';
-import 'package:PiliPlus/utils/waterfall.dart';
+import 'package:bilifox/pages/article/view.dart';
+import 'package:bilifox/pages/video/reply/widgets/reply_item_grpc.dart';
+import 'package:bilifox/pages/video/reply_reply/view.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/bili_utils.dart';
+import 'package:bilifox/utils/page_utils.dart';
+import 'package:bilifox/utils/reply_utils.dart';
+import 'package:bilifox/utils/storage.dart';
+import 'package:bilifox/utils/utils.dart';
+import 'package:bilifox/utils/waterfall.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:get/get.dart';
@@ -130,7 +128,7 @@ class _MyReplyState extends State<MyReply> with DynMixin {
     final type = replyInfo.type.toInt();
     switch (type) {
       case 1:
-        PiliScheme.videoPush(
+        BiliFoxScheme.videoPush(
           replyInfo.oid.toInt(),
           null,
           rootRpId: rootRpId,
@@ -169,14 +167,8 @@ class _MyReplyState extends State<MyReply> with DynMixin {
   }
 
   void _onCheckReply(ReplyInfo replyInfo) {
-    final oid = replyInfo.oid.toInt();
     ReplyUtils.onCheckReply(
       replyInfo: replyInfo,
-      biliSendCommAntifraud: Pref.biliSendCommAntifraud,
-      sourceId: switch (oid) {
-        1 => IdUtils.av2bv(oid),
-        _ => oid.toString(),
-      },
       isManual: true,
     );
   }

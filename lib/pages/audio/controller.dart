@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
-import 'package:PiliPlus/grpc/audio.dart';
-import 'package:PiliPlus/grpc/bilibili/app/listener/v1.pb.dart'
+import 'package:bilifox/common/constants.dart';
+import 'package:bilifox/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:bilifox/grpc/audio.dart';
+import 'package:bilifox/grpc/bilibili/app/listener/v1.pb.dart'
     show
         DetailItem,
         PlayURLResp,
@@ -14,38 +14,38 @@ import 'package:PiliPlus/grpc/bilibili/app/listener/v1.pb.dart'
         ListOrder,
         DashItem,
         ResponseUrl;
-import 'package:PiliPlus/http/browser_ua.dart';
-import 'package:PiliPlus/http/constants.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models/common/audio_normalization.dart';
-import 'package:PiliPlus/models/video/play/url.dart' as http_model show Volume;
-import 'package:PiliPlus/pages/common/common_intro_controller.dart'
+import 'package:bilifox/http/browser_ua.dart';
+import 'package:bilifox/http/constants.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models/common/audio_normalization.dart';
+import 'package:bilifox/models/video/play/url.dart' as http_model show Volume;
+import 'package:bilifox/pages/common/common_intro_controller.dart'
     show FavMixin;
-import 'package:PiliPlus/pages/dynamics_repost/view.dart';
-import 'package:PiliPlus/pages/main_reply/view.dart';
-import 'package:PiliPlus/pages/sponsor_block/block_mixin.dart';
-import 'package:PiliPlus/pages/video/controller.dart';
-import 'package:PiliPlus/pages/video/introduction/ugc/widgets/triple_mixin.dart';
-import 'package:PiliPlus/plugin/pl_player/controller.dart';
-import 'package:PiliPlus/plugin/pl_player/models/play_repeat.dart';
-import 'package:PiliPlus/plugin/pl_player/models/play_status.dart';
-import 'package:PiliPlus/services/service_locator.dart';
-import 'package:PiliPlus/services/shutdown_timer_service.dart';
-import 'package:PiliPlus/utils/accounts.dart';
-import 'package:PiliPlus/utils/android/android_helper.dart';
-import 'package:PiliPlus/utils/connectivity_utils.dart';
-import 'package:PiliPlus/utils/extension/iterable_ext.dart';
-import 'package:PiliPlus/utils/extension/num_ext.dart';
-import 'package:PiliPlus/utils/global_data.dart';
-import 'package:PiliPlus/utils/id_utils.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
-import 'package:PiliPlus/utils/share_utils.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_key.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:PiliPlus/utils/utils.dart';
-import 'package:PiliPlus/utils/video_utils.dart';
+import 'package:bilifox/pages/dynamics_repost/view.dart';
+import 'package:bilifox/pages/main_reply/view.dart';
+import 'package:bilifox/pages/sponsor_block/block_mixin.dart';
+import 'package:bilifox/pages/video/controller.dart';
+import 'package:bilifox/pages/video/introduction/ugc/widgets/triple_mixin.dart';
+import 'package:bilifox/plugin/pl_player/controller.dart';
+import 'package:bilifox/plugin/pl_player/models/play_repeat.dart';
+import 'package:bilifox/plugin/pl_player/models/play_status.dart';
+import 'package:bilifox/services/service_locator.dart';
+import 'package:bilifox/services/shutdown_timer_service.dart';
+import 'package:bilifox/utils/accounts.dart';
+import 'package:bilifox/utils/android/android_helper.dart';
+import 'package:bilifox/utils/connectivity_utils.dart';
+import 'package:bilifox/utils/extension/iterable_ext.dart';
+import 'package:bilifox/utils/extension/num_ext.dart';
+import 'package:bilifox/utils/global_data.dart';
+import 'package:bilifox/utils/id_utils.dart';
+import 'package:bilifox/utils/page_utils.dart';
+import 'package:bilifox/utils/platform_utils.dart';
+import 'package:bilifox/utils/share_utils.dart';
+import 'package:bilifox/utils/storage.dart';
+import 'package:bilifox/utils/storage_key.dart';
+import 'package:bilifox/utils/storage_pref.dart';
+import 'package:bilifox/utils/utils.dart';
+import 'package:bilifox/utils/video_utils.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -635,7 +635,7 @@ class AudioController extends GetxController
             child: const Text('其它app打开', style: TextStyle(fontSize: 14)),
             onPressed: () {
               Get.back();
-              PiliAndroidHelper.openUrl(audioUrl);
+              BiliFoxAndroidHelper.openUrl(audioUrl);
             },
           ),
           if (PlatformUtils.isMobile)

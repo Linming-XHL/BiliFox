@@ -1,35 +1,35 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
-import 'package:PiliPlus/http/constants.dart';
-import 'package:PiliPlus/http/fav.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/pgc.dart';
-import 'package:PiliPlus/http/search.dart';
-import 'package:PiliPlus/http/video.dart';
-import 'package:PiliPlus/models/common/pgc_episode_type.dart';
-import 'package:PiliPlus/models/common/video/source_type.dart';
-import 'package:PiliPlus/models/common/video/video_type.dart';
-import 'package:PiliPlus/models_new/pgc/pgc_info_model/episode.dart';
-import 'package:PiliPlus/models_new/pgc/pgc_info_model/result.dart';
-import 'package:PiliPlus/models_new/video/video_detail/episode.dart'
+import 'package:bilifox/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:bilifox/http/constants.dart';
+import 'package:bilifox/http/fav.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/http/pgc.dart';
+import 'package:bilifox/http/search.dart';
+import 'package:bilifox/http/video.dart';
+import 'package:bilifox/models/common/pgc_episode_type.dart';
+import 'package:bilifox/models/common/video/source_type.dart';
+import 'package:bilifox/models/common/video/video_type.dart';
+import 'package:bilifox/models_new/pgc/pgc_info_model/episode.dart';
+import 'package:bilifox/models_new/pgc/pgc_info_model/result.dart';
+import 'package:bilifox/models_new/video/video_detail/episode.dart'
     hide EpisodeItem;
-import 'package:PiliPlus/models_new/video/video_detail/stat_detail.dart';
-import 'package:PiliPlus/pages/common/common_intro_controller.dart';
-import 'package:PiliPlus/pages/dynamics_repost/view.dart';
-import 'package:PiliPlus/pages/video/reply/controller.dart';
-import 'package:PiliPlus/plugin/pl_player/models/play_repeat.dart';
-import 'package:PiliPlus/services/service_locator.dart';
-import 'package:PiliPlus/utils/android/android_helper.dart';
-import 'package:PiliPlus/utils/bili_utils.dart';
-import 'package:PiliPlus/utils/feed_back.dart';
-import 'package:PiliPlus/utils/global_data.dart';
-import 'package:PiliPlus/utils/id_utils.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
-import 'package:PiliPlus/utils/share_utils.dart';
-import 'package:PiliPlus/utils/utils.dart';
+import 'package:bilifox/models_new/video/video_detail/stat_detail.dart';
+import 'package:bilifox/pages/common/common_intro_controller.dart';
+import 'package:bilifox/pages/dynamics_repost/view.dart';
+import 'package:bilifox/pages/video/reply/controller.dart';
+import 'package:bilifox/plugin/pl_player/models/play_repeat.dart';
+import 'package:bilifox/services/service_locator.dart';
+import 'package:bilifox/utils/android/android_helper.dart';
+import 'package:bilifox/utils/bili_utils.dart';
+import 'package:bilifox/utils/feed_back.dart';
+import 'package:bilifox/utils/global_data.dart';
+import 'package:bilifox/utils/id_utils.dart';
+import 'package:bilifox/utils/page_utils.dart';
+import 'package:bilifox/utils/platform_utils.dart';
+import 'package:bilifox/utils/share_utils.dart';
+import 'package:bilifox/utils/utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -167,7 +167,7 @@ class PgcIntroController extends CommonIntroController {
             child: const Text('其它app打开', style: TextStyle(fontSize: 14)),
             onPressed: () {
               Get.back();
-              PiliAndroidHelper.openUrl(videoUrl);
+              BiliFoxAndroidHelper.openUrl(videoUrl);
             },
           ),
           if (PlatformUtils.isMobile)

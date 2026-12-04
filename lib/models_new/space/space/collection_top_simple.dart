@@ -1,4 +1,4 @@
-import 'package:PiliPlus/models_new/space/space/top.dart';
+import 'package:bilifox/models_new/space/space/top.dart';
 
 class CollectionTopSimple {
   Top? top;

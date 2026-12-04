@@ -1,25 +1,25 @@
-import 'package:PiliPlus/common/assets.dart';
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/common/style.dart';
-import 'package:PiliPlus/common/widgets/button/icon_button.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
+import 'package:bilifox/common/assets.dart';
+import 'package:bilifox/common/project_info.dart';
+import 'package:bilifox/common/style.dart';
+import 'package:bilifox/common/widgets/button/icon_button.dart';
+import 'package:bilifox/common/widgets/image/network_img_layer.dart';
+import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
-import 'package:PiliPlus/models/common/video/video_type.dart';
-import 'package:PiliPlus/models/dynamics/result.dart';
-import 'package:PiliPlus/pages/common/publish/publish_route.dart';
-import 'package:PiliPlus/pages/dynamics/widgets/dynamic_panel.dart';
-import 'package:PiliPlus/pages/music/controller.dart';
-import 'package:PiliPlus/pages/video/introduction/pgc/controller.dart';
-import 'package:PiliPlus/pages/video/introduction/ugc/controller.dart';
-import 'package:PiliPlus/pages/video/reply/widgets/reply_item_grpc.dart';
-import 'package:PiliPlus/utils/date_utils.dart';
-import 'package:PiliPlus/utils/extension/num_ext.dart';
-import 'package:PiliPlus/utils/extension/theme_ext.dart';
-import 'package:PiliPlus/utils/image_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
-import 'package:PiliPlus/utils/share_utils.dart';
-import 'package:PiliPlus/utils/utils.dart';
+import 'package:bilifox/models/common/video/video_type.dart';
+import 'package:bilifox/models/dynamics/result.dart';
+import 'package:bilifox/pages/common/publish/publish_route.dart';
+import 'package:bilifox/pages/dynamics/widgets/dynamic_panel.dart';
+import 'package:bilifox/pages/music/controller.dart';
+import 'package:bilifox/pages/video/introduction/pgc/controller.dart';
+import 'package:bilifox/pages/video/introduction/ugc/controller.dart';
+import 'package:bilifox/pages/video/reply/widgets/reply_item_grpc.dart';
+import 'package:bilifox/utils/date_utils.dart';
+import 'package:bilifox/utils/extension/num_ext.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
+import 'package:bilifox/utils/image_utils.dart';
+import 'package:bilifox/utils/platform_utils.dart';
+import 'package:bilifox/utils/share_utils.dart';
+import 'package:bilifox/utils/utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -306,7 +306,7 @@ class _SavePanelState extends State<SavePanel> {
       image.dispose();
       final pngBytes = byteData!.buffer.asUint8List();
       final picName =
-          "${Constants.appName}_${itemType}_${DateFormatUtils.only0_9.format(DateTime.now())}";
+          "${ProjectInfo.appName}_${itemType}_${DateFormatUtils.only0_9.format(DateTime.now())}";
       if (isShare) {
         Get.back();
         SmartDialog.dismiss();

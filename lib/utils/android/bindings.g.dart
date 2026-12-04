@@ -185,10 +185,10 @@ final class $Runnable$Type$ extends jni$_.JType<Runnable> {
   String get signature => r'Ljava/lang/Runnable;';
 }
 
-/// from: `com.example.piliplus.AndroidHelper`
+/// from: `io.github.linming_xhl.bilifox.AndroidHelper`
 extension type AndroidHelper._(jni$_.JObject _$this) implements jni$_.JObject {
   static final _class = jni$_.JClass.forName(
-    r'com/example/piliplus/AndroidHelper',
+    r'io/github/linming_xhl/bilifox/AndroidHelper',
   );
 
   /// The type which includes information such as the signature of this class.
@@ -277,93 +277,6 @@ extension type AndroidHelper._(jni$_.JObject _$this) implements jni$_.JObject {
   static void back() {
     final _$$classRef = _class.reference;
     _back(_$$classRef.pointer, _id_back.pointer).check();
-  }
-
-  static final _id_biliSendCommAntifraud = _class.staticMethodId(
-    r'biliSendCommAntifraud',
-    r'(IJIJJJJLjava/lang/String;Ljava/lang/String;Ljava/lang/String;JLjava/lang/String;)V',
-  );
-
-  static final _biliSendCommAntifraud =
-      jni$_.ProtectedJniExtensions.lookup<
-            jni$_.NativeFunction<
-              jni$_.JThrowablePtr Function(
-                jni$_.Pointer<jni$_.Void>,
-                jni$_.JMethodIDPtr,
-                jni$_.VarArgs<
-                  (
-                    jni$_.Int32,
-                    jni$_.Int64,
-                    jni$_.Int32,
-                    jni$_.Int64,
-                    jni$_.Int64,
-                    jni$_.Int64,
-                    jni$_.Int64,
-                    jni$_.Pointer<jni$_.Void>,
-                    jni$_.Pointer<jni$_.Void>,
-                    jni$_.Pointer<jni$_.Void>,
-                    jni$_.Int64,
-                    jni$_.Pointer<jni$_.Void>,
-                  )
-                >,
-              )
-            >
-          >('globalEnv_CallStaticVoidMethod')
-          .asFunction<
-            jni$_.JThrowablePtr Function(
-              jni$_.Pointer<jni$_.Void>,
-              jni$_.JMethodIDPtr,
-              core$_.int,
-              core$_.int,
-              core$_.int,
-              core$_.int,
-              core$_.int,
-              core$_.int,
-              core$_.int,
-              jni$_.Pointer<jni$_.Void>,
-              jni$_.Pointer<jni$_.Void>,
-              jni$_.Pointer<jni$_.Void>,
-              core$_.int,
-              jni$_.Pointer<jni$_.Void>,
-            )
-          >();
-
-  /// from: `static public void biliSendCommAntifraud(int action, long oid, int type, long rpId, long root, long parent, long ctime, java.lang.String commentText, java.lang.String pictures, java.lang.String sourceId, long uid, java.lang.String cookie)`
-  static void biliSendCommAntifraud(
-    core$_.int action,
-    core$_.int oid,
-    core$_.int type,
-    core$_.int rpId,
-    core$_.int root,
-    core$_.int parent,
-    core$_.int ctime,
-    jni$_.JString commentText,
-    jni$_.JString? pictures,
-    jni$_.JString sourceId,
-    core$_.int uid,
-    jni$_.JString cookie,
-  ) {
-    final _$$classRef = _class.reference;
-    final _$commentText = commentText.reference;
-    final _$pictures = pictures?.reference ?? jni$_.jNullReference;
-    final _$sourceId = sourceId.reference;
-    final _$cookie = cookie.reference;
-    _biliSendCommAntifraud(
-      _$$classRef.pointer,
-      _id_biliSendCommAntifraud.pointer,
-      action,
-      oid,
-      type,
-      rpId,
-      root,
-      parent,
-      ctime,
-      _$commentText.pointer,
-      _$pictures.pointer,
-      _$sourceId.pointer,
-      uid,
-      _$cookie.pointer,
-    ).check();
   }
 
   static final _id_openLinkVerifySettings = _class.staticMethodId(
@@ -874,14 +787,14 @@ final class $AndroidHelper$Type$ extends jni$_.JType<AndroidHelper> {
 
   @jni$_.internal
   @core$_.override
-  String get signature => r'Lcom/example/piliplus/AndroidHelper;';
+  String get signature => r'Lio/github/linming_xhl/bilifox/AndroidHelper;';
 }
 
-/// from: `com.example.piliplus.AndroidHelper$ToDart`
+/// from: `io.github.linming_xhl.bilifox.AndroidHelper$ToDart`
 extension type AndroidHelper$ToDart._(jni$_.JObject _$this)
     implements jni$_.JObject {
   static final _class = jni$_.JClass.forName(
-    r'com/example/piliplus/AndroidHelper$ToDart',
+    r'io/github/linming_xhl/bilifox/AndroidHelper$ToDart',
   );
 
   /// The type which includes information such as the signature of this class.
@@ -926,5 +839,5 @@ final class $AndroidHelper$ToDart$Type$
 
   @jni$_.internal
   @core$_.override
-  String get signature => r'Lcom/example/piliplus/AndroidHelper$ToDart;';
+  String get signature => r'Lio/github/linming_xhl/bilifox/AndroidHelper$ToDart;';
 }

@@ -1,5 +1,5 @@
-import 'package:PiliPlus/models/common/stat_type.dart';
-import 'package:PiliPlus/utils/num_utils.dart';
+import 'package:bilifox/models/common/stat_type.dart';
+import 'package:bilifox/utils/num_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class StatWidget extends StatelessWidget {

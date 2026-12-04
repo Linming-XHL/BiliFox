@@ -1,9 +1,9 @@
-import 'package:PiliPlus/common/widgets/emote_tooltip.dart';
-import 'package:PiliPlus/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/image_grid/image_grid_view.dart';
-import 'package:PiliPlus/common/widgets/pendant_avatar.dart';
-import 'package:PiliPlus/grpc/bilibili/app/dynamic/v2.pb.dart'
+import 'package:bilifox/common/widgets/emote_tooltip.dart';
+import 'package:bilifox/common/widgets/gesture/tap_gesture_recognizer.dart';
+import 'package:bilifox/common/widgets/image/network_img_layer.dart';
+import 'package:bilifox/common/widgets/image_grid/image_grid_view.dart';
+import 'package:bilifox/common/widgets/pendant_avatar.dart';
+import 'package:bilifox/grpc/bilibili/app/dynamic/v2.pb.dart'
     show
         DynamicItem,
         ModuleAuthor,
@@ -11,11 +11,11 @@ import 'package:PiliPlus/grpc/bilibili/app/dynamic/v2.pb.dart'
         Description,
         ModuleOpusSummary,
         TextNode;
-import 'package:PiliPlus/pages/dynamics/widgets/vote.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/bili_utils.dart';
-import 'package:PiliPlus/utils/extension/theme_ext.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
+import 'package:bilifox/pages/dynamics/widgets/vote.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/bili_utils.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
+import 'package:bilifox/utils/page_utils.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -285,7 +285,7 @@ List<InlineSpan> _parseSummary(
                   text: link.hasShowText() ? link.showText.words : e.rawText,
                   style: TextStyle(color: colorScheme.primary),
                   recognizer: (NoDeadlineTapGestureRecognizer()
-                    ..onTap = () => PiliScheme.routePushFromUrl(link.link)),
+                    ..onTap = () => BiliFoxScheme.routePushFromUrl(link.link)),
                 ),
               );
           }
@@ -327,7 +327,7 @@ List<InlineSpan> _parseDesc(ColorScheme colorScheme, List<Description> desc) {
             style: hasUri ? TextStyle(color: colorScheme.primary) : null,
             recognizer: hasUri
                 ? (NoDeadlineTapGestureRecognizer()
-                    ..onTap = () => PiliScheme.routePushFromUrl(e.uri))
+                    ..onTap = () => BiliFoxScheme.routePushFromUrl(e.uri))
                 : null,
           ),
         );

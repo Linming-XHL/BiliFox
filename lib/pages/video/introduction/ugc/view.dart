@@ -1,48 +1,48 @@
-import 'package:PiliPlus/common/assets.dart';
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/common/style.dart';
-import 'package:PiliPlus/common/widgets/animated_height.dart';
-import 'package:PiliPlus/common/widgets/custom_icon.dart';
-import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
-import 'package:PiliPlus/common/widgets/expandable.dart';
-import 'package:PiliPlus/common/widgets/gesture/tap_gesture_recognizer.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/pendant_avatar.dart';
-import 'package:PiliPlus/common/widgets/scroll_physics.dart'
+import 'package:bilifox/common/assets.dart';
+import 'package:bilifox/common/constants.dart';
+import 'package:bilifox/common/style.dart';
+import 'package:bilifox/common/widgets/animated_height.dart';
+import 'package:bilifox/common/widgets/custom_icon.dart';
+import 'package:bilifox/common/widgets/dialog/dialog.dart';
+import 'package:bilifox/common/widgets/expandable.dart';
+import 'package:bilifox/common/widgets/gesture/tap_gesture_recognizer.dart';
+import 'package:bilifox/common/widgets/image/network_img_layer.dart';
+import 'package:bilifox/common/widgets/pendant_avatar.dart';
+import 'package:bilifox/common/widgets/scroll_physics.dart'
     show ReloadScrollPhysics;
-import 'package:PiliPlus/common/widgets/selection_text.dart';
-import 'package:PiliPlus/common/widgets/stat/stat.dart';
-import 'package:PiliPlus/common/widgets/translucent_column.dart';
-import 'package:PiliPlus/http/sponsor_block.dart';
-import 'package:PiliPlus/models_new/video/video_ai_conclusion/model_result.dart';
-import 'package:PiliPlus/models_new/video/video_detail/data.dart';
-import 'package:PiliPlus/models_new/video/video_detail/desc_v2.dart';
-import 'package:PiliPlus/models_new/video/video_detail/episode.dart';
-import 'package:PiliPlus/models_new/video/video_detail/staff.dart';
-import 'package:PiliPlus/models_new/video/video_detail/stat.dart';
-import 'package:PiliPlus/models_new/video/video_tag/data.dart';
-import 'package:PiliPlus/pages/mine/controller.dart';
-import 'package:PiliPlus/pages/search/widgets/search_text.dart';
-import 'package:PiliPlus/pages/video/controller.dart';
-import 'package:PiliPlus/pages/video/introduction/ugc/controller.dart';
-import 'package:PiliPlus/pages/video/introduction/ugc/widgets/action_item.dart';
-import 'package:PiliPlus/pages/video/introduction/ugc/widgets/page.dart';
-import 'package:PiliPlus/pages/video/introduction/ugc/widgets/season.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/bili_colors.dart';
-import 'package:PiliPlus/utils/date_utils.dart';
-import 'package:PiliPlus/utils/duration_utils.dart';
-import 'package:PiliPlus/utils/extension/get_ext.dart';
-import 'package:PiliPlus/utils/extension/num_ext.dart';
-import 'package:PiliPlus/utils/extension/string_ext.dart';
-import 'package:PiliPlus/utils/extension/theme_ext.dart';
-import 'package:PiliPlus/utils/feed_back.dart';
-import 'package:PiliPlus/utils/id_utils.dart';
-import 'package:PiliPlus/utils/num_utils.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
-import 'package:PiliPlus/utils/request_utils.dart';
-import 'package:PiliPlus/utils/utils.dart';
+import 'package:bilifox/common/widgets/selection_text.dart';
+import 'package:bilifox/common/widgets/stat/stat.dart';
+import 'package:bilifox/common/widgets/translucent_column.dart';
+import 'package:bilifox/http/sponsor_block.dart';
+import 'package:bilifox/models_new/video/video_ai_conclusion/model_result.dart';
+import 'package:bilifox/models_new/video/video_detail/data.dart';
+import 'package:bilifox/models_new/video/video_detail/desc_v2.dart';
+import 'package:bilifox/models_new/video/video_detail/episode.dart';
+import 'package:bilifox/models_new/video/video_detail/staff.dart';
+import 'package:bilifox/models_new/video/video_detail/stat.dart';
+import 'package:bilifox/models_new/video/video_tag/data.dart';
+import 'package:bilifox/pages/mine/controller.dart';
+import 'package:bilifox/pages/search/widgets/search_text.dart';
+import 'package:bilifox/pages/video/controller.dart';
+import 'package:bilifox/pages/video/introduction/ugc/controller.dart';
+import 'package:bilifox/pages/video/introduction/ugc/widgets/action_item.dart';
+import 'package:bilifox/pages/video/introduction/ugc/widgets/page.dart';
+import 'package:bilifox/pages/video/introduction/ugc/widgets/season.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/bili_colors.dart';
+import 'package:bilifox/utils/date_utils.dart';
+import 'package:bilifox/utils/duration_utils.dart';
+import 'package:bilifox/utils/extension/get_ext.dart';
+import 'package:bilifox/utils/extension/num_ext.dart';
+import 'package:bilifox/utils/extension/string_ext.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
+import 'package:bilifox/utils/feed_back.dart';
+import 'package:bilifox/utils/id_utils.dart';
+import 'package:bilifox/utils/num_utils.dart';
+import 'package:bilifox/utils/page_utils.dart';
+import 'package:bilifox/utils/platform_utils.dart';
+import 'package:bilifox/utils/request_utils.dart';
+import 'package:bilifox/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
@@ -647,7 +647,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                       text: matchStr,
                       style: TextStyle(color: colorScheme.primary),
                       recognizer: NoDeadlineTapGestureRecognizer()
-                        ..onTap = () => PiliScheme.videoPush(aid, null),
+                        ..onTap = () => BiliFoxScheme.videoPush(aid, null),
                     ),
                   );
                 } catch (e) {
@@ -661,7 +661,7 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                       text: matchStr,
                       style: TextStyle(color: colorScheme.primary),
                       recognizer: NoDeadlineTapGestureRecognizer()
-                        ..onTap = () => PiliScheme.videoPush(null, matchStr),
+                        ..onTap = () => BiliFoxScheme.videoPush(null, matchStr),
                     ),
                   );
                 } catch (e) {

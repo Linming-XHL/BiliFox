@@ -1,15 +1,15 @@
-import 'package:PiliPlus/common/widgets/scroll_physics.dart' show tabBarView;
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models/common/dynamic/dynamics_type.dart';
-import 'package:PiliPlus/models/common/dynamic/up_panel_position.dart';
-import 'package:PiliPlus/models/dynamics/up.dart';
-import 'package:PiliPlus/pages/common/common_page.dart';
-import 'package:PiliPlus/pages/dynamics/controller.dart';
-import 'package:PiliPlus/pages/dynamics/widgets/up_panel.dart';
-import 'package:PiliPlus/pages/dynamics_create/view.dart';
-import 'package:PiliPlus/pages/dynamics_tab/view.dart';
-import 'package:PiliPlus/pages/main/controller.dart';
-import 'package:PiliPlus/utils/extension/get_ext.dart';
+import 'package:bilifox/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models/common/dynamic/dynamics_type.dart';
+import 'package:bilifox/models/common/dynamic/up_panel_position.dart';
+import 'package:bilifox/models/dynamics/up.dart';
+import 'package:bilifox/pages/common/common_page.dart';
+import 'package:bilifox/pages/dynamics/controller.dart';
+import 'package:bilifox/pages/dynamics/widgets/up_panel.dart';
+import 'package:bilifox/pages/dynamics_create/view.dart';
+import 'package:bilifox/pages/dynamics_tab/view.dart';
+import 'package:bilifox/pages/main/controller.dart';
+import 'package:bilifox/utils/extension/get_ext.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide DraggableScrollableSheet;
 

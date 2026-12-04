@@ -1,36 +1,36 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:PiliPlus/common/widgets/badge.dart';
-import 'package:PiliPlus/common/widgets/custom_icon.dart';
-import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/image_viewer/hero.dart';
-import 'package:PiliPlus/common/widgets/marquee.dart';
-import 'package:PiliPlus/common/widgets/scaffold/mini_scaffold.dart';
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/common/widgets/selection_text.dart';
-import 'package:PiliPlus/common/widgets/sliver/sliver_to_box_adapter.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/music.dart';
-import 'package:PiliPlus/models/common/image_preview_type.dart';
-import 'package:PiliPlus/models/common/image_type.dart';
-import 'package:PiliPlus/models_new/music/bgm_detail.dart';
-import 'package:PiliPlus/pages/common/dyn/common_dyn_page.dart';
-import 'package:PiliPlus/pages/music/controller.dart';
-import 'package:PiliPlus/pages/music/video/view.dart';
-import 'package:PiliPlus/utils/accounts.dart';
-import 'package:PiliPlus/utils/android/android_helper.dart';
-import 'package:PiliPlus/utils/date_utils.dart';
-import 'package:PiliPlus/utils/extension/get_ext.dart';
-import 'package:PiliPlus/utils/extension/iterable_ext.dart';
-import 'package:PiliPlus/utils/extension/num_ext.dart';
-import 'package:PiliPlus/utils/extension/string_ext.dart';
-import 'package:PiliPlus/utils/grid.dart';
-import 'package:PiliPlus/utils/num_utils.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/share_utils.dart';
-import 'package:PiliPlus/utils/utils.dart';
+import 'package:bilifox/common/widgets/badge.dart';
+import 'package:bilifox/common/widgets/custom_icon.dart';
+import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
+import 'package:bilifox/common/widgets/image/network_img_layer.dart';
+import 'package:bilifox/common/widgets/image_viewer/hero.dart';
+import 'package:bilifox/common/widgets/marquee.dart';
+import 'package:bilifox/common/widgets/scaffold/mini_scaffold.dart';
+import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/selection_text.dart';
+import 'package:bilifox/common/widgets/sliver/sliver_to_box_adapter.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/http/music.dart';
+import 'package:bilifox/models/common/image_preview_type.dart';
+import 'package:bilifox/models/common/image_type.dart';
+import 'package:bilifox/models_new/music/bgm_detail.dart';
+import 'package:bilifox/pages/common/dyn/common_dyn_page.dart';
+import 'package:bilifox/pages/music/controller.dart';
+import 'package:bilifox/pages/music/video/view.dart';
+import 'package:bilifox/utils/accounts.dart';
+import 'package:bilifox/utils/android/android_helper.dart';
+import 'package:bilifox/utils/date_utils.dart';
+import 'package:bilifox/utils/extension/get_ext.dart';
+import 'package:bilifox/utils/extension/iterable_ext.dart';
+import 'package:bilifox/utils/extension/num_ext.dart';
+import 'package:bilifox/utils/extension/string_ext.dart';
+import 'package:bilifox/utils/grid.dart';
+import 'package:bilifox/utils/num_utils.dart';
+import 'package:bilifox/utils/page_utils.dart';
+import 'package:bilifox/utils/share_utils.dart';
+import 'package:bilifox/utils/utils.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
@@ -681,7 +681,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
 
   void _searchMusic(MusicDetail item) {
     if (!Platform.isAndroid ||
-        !PiliAndroidHelper.openMusic(
+        !BiliFoxAndroidHelper.openMusic(
           item.musicTitle!,
           item.originArtist ?? item.originArtistList,
           item.album,

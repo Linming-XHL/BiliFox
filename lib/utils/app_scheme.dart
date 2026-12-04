@@ -2,40 +2,40 @@
 
 import 'dart:async' show StreamSubscription;
 
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/common/widgets/view_safe_area.dart';
-import 'package:PiliPlus/grpc/bilibili/app/listener/v1.pbenum.dart'
+import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/view_safe_area.dart';
+import 'package:bilifox/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
-import 'package:PiliPlus/http/search.dart';
-import 'package:PiliPlus/models/common/fav_type.dart';
-import 'package:PiliPlus/models/common/video/source_type.dart';
-import 'package:PiliPlus/pages/article/view.dart';
-import 'package:PiliPlus/pages/audio/view.dart';
-import 'package:PiliPlus/pages/dynamics/widgets/vote.dart';
-import 'package:PiliPlus/pages/fan/view.dart';
-import 'package:PiliPlus/pages/follow/view.dart';
-import 'package:PiliPlus/pages/follow_type/followed/view.dart';
-import 'package:PiliPlus/pages/live/view.dart';
-import 'package:PiliPlus/pages/rank/view.dart';
-import 'package:PiliPlus/pages/subscription_detail/view.dart';
-import 'package:PiliPlus/pages/video/reply_reply/view.dart';
-import 'package:PiliPlus/utils/bili_utils.dart';
-import 'package:PiliPlus/utils/desktop/window_controller.dart';
-import 'package:PiliPlus/utils/id_utils.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/parse_string.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
-import 'package:PiliPlus/utils/reply_scheme_helper.dart';
-import 'package:PiliPlus/utils/request_utils.dart';
-import 'package:PiliPlus/utils/url_utils.dart';
-import 'package:PiliPlus/utils/utils.dart';
+import 'package:bilifox/http/search.dart';
+import 'package:bilifox/models/common/fav_type.dart';
+import 'package:bilifox/models/common/video/source_type.dart';
+import 'package:bilifox/pages/article/view.dart';
+import 'package:bilifox/pages/audio/view.dart';
+import 'package:bilifox/pages/dynamics/widgets/vote.dart';
+import 'package:bilifox/pages/fan/view.dart';
+import 'package:bilifox/pages/follow/view.dart';
+import 'package:bilifox/pages/follow_type/followed/view.dart';
+import 'package:bilifox/pages/live/view.dart';
+import 'package:bilifox/pages/rank/view.dart';
+import 'package:bilifox/pages/subscription_detail/view.dart';
+import 'package:bilifox/pages/video/reply_reply/view.dart';
+import 'package:bilifox/utils/bili_utils.dart';
+import 'package:bilifox/utils/desktop/window_controller.dart';
+import 'package:bilifox/utils/id_utils.dart';
+import 'package:bilifox/utils/page_utils.dart';
+import 'package:bilifox/utils/parse_string.dart';
+import 'package:bilifox/utils/platform_utils.dart';
+import 'package:bilifox/utils/reply_scheme_helper.dart';
+import 'package:bilifox/utils/request_utils.dart';
+import 'package:bilifox/utils/url_utils.dart';
+import 'package:bilifox/utils/utils.dart';
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-abstract final class PiliScheme {
+abstract final class BiliFoxScheme {
   static late AppLinks appLinks;
   static StreamSubscription? listener;
   static final uriDigitRegExp = RegExp(r'/(\d+)');

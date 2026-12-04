@@ -5,18 +5,18 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "PiliPlus",
+            "name": "BiliFox",
             "request": "launch",
             "type": "dart"
         },
         {
-            "name": "PiliPlus (profile mode)",
+            "name": "BiliFox (profile mode)",
             "request": "launch",
             "type": "dart",
             "flutterMode": "profile"
         },
         {
-            "name": "PiliPlus (release mode)",
+            "name": "BiliFox (release mode)",
             "request": "launch",
             "type": "dart",
             "flutterMode": "release"

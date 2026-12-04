@@ -1,20 +1,20 @@
-import 'package:PiliPlus/common/style.dart';
-import 'package:PiliPlus/common/widgets/badge.dart';
-import 'package:PiliPlus/common/widgets/image/image_save.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/stat/stat.dart';
-import 'package:PiliPlus/common/widgets/video_popup_menu.dart';
-import 'package:PiliPlus/http/search.dart';
-import 'package:PiliPlus/models/home/rcmd/result.dart';
-import 'package:PiliPlus/models/model_rec_video_item.dart';
-import 'package:PiliPlus/models_new/video/video_detail/dimension.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/date_utils.dart';
-import 'package:PiliPlus/utils/duration_utils.dart';
-import 'package:PiliPlus/utils/extension/dimension_ext.dart';
-import 'package:PiliPlus/utils/id_utils.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:bilifox/common/style.dart';
+import 'package:bilifox/common/widgets/badge.dart';
+import 'package:bilifox/common/widgets/image/image_save.dart';
+import 'package:bilifox/common/widgets/image/network_img_layer.dart';
+import 'package:bilifox/common/widgets/stat/stat.dart';
+import 'package:bilifox/common/widgets/video_popup_menu.dart';
+import 'package:bilifox/http/search.dart';
+import 'package:bilifox/models/home/rcmd/result.dart';
+import 'package:bilifox/models/model_rec_video_item.dart';
+import 'package:bilifox/models_new/video/video_detail/dimension.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/date_utils.dart';
+import 'package:bilifox/utils/duration_utils.dart';
+import 'package:bilifox/utils/extension/dimension_ext.dart';
+import 'package:bilifox/utils/id_utils.dart';
+import 'package:bilifox/utils/page_utils.dart';
+import 'package:bilifox/utils/platform_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,14 +67,14 @@ class VideoCardV extends StatelessWidget {
       // 动态
       case 'picture':
         try {
-          PiliScheme.routePushFromUrl(videoItem.uri!);
+          BiliFoxScheme.routePushFromUrl(videoItem.uri!);
         } catch (err) {
           SmartDialog.showToast(err.toString());
         }
         break;
       default:
         if (videoItem.uri?.isNotEmpty == true) {
-          PiliScheme.routePushFromUrl(videoItem.uri!);
+          BiliFoxScheme.routePushFromUrl(videoItem.uri!);
         }
     }
   }

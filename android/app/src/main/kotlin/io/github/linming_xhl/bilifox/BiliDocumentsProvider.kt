@@ -1,4 +1,4 @@
-package com.example.piliplus
+package io.github.linming_xhl.bilifox
 
 import android.annotation.SuppressLint
 import android.content.Context

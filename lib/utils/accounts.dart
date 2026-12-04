@@ -1,9 +1,9 @@
-import 'package:PiliPlus/http/init.dart';
-import 'package:PiliPlus/models/common/account_type.dart';
-import 'package:PiliPlus/pages/mine/controller.dart';
-import 'package:PiliPlus/utils/accounts/account.dart';
-import 'package:PiliPlus/utils/login_utils.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:bilifox/http/init.dart';
+import 'package:bilifox/models/common/account_type.dart';
+import 'package:bilifox/pages/mine/controller.dart';
+import 'package:bilifox/utils/accounts/account.dart';
+import 'package:bilifox/utils/login_utils.dart';
+import 'package:bilifox/utils/storage_pref.dart';
 import 'package:hive_ce/hive.dart';
 
 abstract final class Accounts {

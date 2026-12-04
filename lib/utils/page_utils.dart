@@ -1,36 +1,36 @@
 import 'dart:math';
 
-import 'package:PiliPlus/common/widgets/fractionally_sized_box.dart';
-import 'package:PiliPlus/common/widgets/image_viewer/gallery_viewer.dart';
-import 'package:PiliPlus/common/widgets/image_viewer/hero_dialog_route.dart';
-import 'package:PiliPlus/grpc/im.dart';
-import 'package:PiliPlus/http/dynamics.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/search.dart';
-import 'package:PiliPlus/http/video.dart';
-import 'package:PiliPlus/models/common/image_preview_type.dart';
-import 'package:PiliPlus/models/common/video/video_type.dart';
-import 'package:PiliPlus/models/dynamics/result.dart';
-import 'package:PiliPlus/models_new/pgc/pgc_info_model/episode.dart';
-import 'package:PiliPlus/models_new/video/video_detail/dimension.dart';
-import 'package:PiliPlus/pages/article/view.dart';
-import 'package:PiliPlus/pages/common/common_intro_controller.dart';
-import 'package:PiliPlus/pages/common/publish/publish_route.dart';
-import 'package:PiliPlus/pages/contact/view.dart';
-import 'package:PiliPlus/pages/fav_panel/view.dart';
-import 'package:PiliPlus/pages/share/view.dart';
-import 'package:PiliPlus/utils/android/android_helper.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/extension/get_ext.dart';
-import 'package:PiliPlus/utils/extension/string_ext.dart';
-import 'package:PiliPlus/utils/feed_back.dart';
-import 'package:PiliPlus/utils/global_data.dart';
-import 'package:PiliPlus/utils/id_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
-import 'package:PiliPlus/utils/reply_scheme_helper.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:PiliPlus/utils/url_utils.dart';
-import 'package:PiliPlus/utils/utils.dart';
+import 'package:bilifox/common/widgets/fractionally_sized_box.dart';
+import 'package:bilifox/common/widgets/image_viewer/gallery_viewer.dart';
+import 'package:bilifox/common/widgets/image_viewer/hero_dialog_route.dart';
+import 'package:bilifox/grpc/im.dart';
+import 'package:bilifox/http/dynamics.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/http/search.dart';
+import 'package:bilifox/http/video.dart';
+import 'package:bilifox/models/common/image_preview_type.dart';
+import 'package:bilifox/models/common/video/video_type.dart';
+import 'package:bilifox/models/dynamics/result.dart';
+import 'package:bilifox/models_new/pgc/pgc_info_model/episode.dart';
+import 'package:bilifox/models_new/video/video_detail/dimension.dart';
+import 'package:bilifox/pages/article/view.dart';
+import 'package:bilifox/pages/common/common_intro_controller.dart';
+import 'package:bilifox/pages/common/publish/publish_route.dart';
+import 'package:bilifox/pages/contact/view.dart';
+import 'package:bilifox/pages/fav_panel/view.dart';
+import 'package:bilifox/pages/share/view.dart';
+import 'package:bilifox/utils/android/android_helper.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/extension/get_ext.dart';
+import 'package:bilifox/utils/extension/string_ext.dart';
+import 'package:bilifox/utils/feed_back.dart';
+import 'package:bilifox/utils/global_data.dart';
+import 'package:bilifox/utils/id_utils.dart';
+import 'package:bilifox/utils/platform_utils.dart';
+import 'package:bilifox/utils/reply_scheme_helper.dart';
+import 'package:bilifox/utils/storage_pref.dart';
+import 'package:bilifox/utils/url_utils.dart';
+import 'package:bilifox/utils/utils.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -216,7 +216,7 @@ abstract final class PageUtils {
         height = 9;
       }
     }
-    PiliAndroidHelper.enterPip(
+    BiliFoxAndroidHelper.enterPip(
       width ?? 16,
       height ?? 9,
       autoEnter: autoEnter,
@@ -449,11 +449,11 @@ abstract final class PageUtils {
     Map? parameters,
   }) async {
     if (!inApp && Pref.openInBrowser) {
-      if (!await PiliScheme.routePushFromUrl(url, selfHandle: true)) {
+      if (!await BiliFoxScheme.routePushFromUrl(url, selfHandle: true)) {
         launchURL(url);
       }
     } else {
-      PiliScheme.routePushFromUrl(url, parameters: parameters);
+      BiliFoxScheme.routePushFromUrl(url, parameters: parameters);
     }
   }
 

@@ -1,8 +1,8 @@
-import 'package:PiliPlus/common/assets.dart';
-import 'package:PiliPlus/models_new/video/video_detail/episode.dart';
-import 'package:PiliPlus/models_new/video/video_detail/ugc_season.dart';
-import 'package:PiliPlus/pages/video/introduction/ugc/controller.dart';
-import 'package:PiliPlus/utils/extension/num_ext.dart';
+import 'package:bilifox/common/assets.dart';
+import 'package:bilifox/models_new/video/video_detail/episode.dart';
+import 'package:bilifox/models_new/video/video_detail/ugc_season.dart';
+import 'package:bilifox/pages/video/introduction/ugc/controller.dart';
+import 'package:bilifox/utils/extension/num_ext.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SeasonPanel extends StatefulWidget {

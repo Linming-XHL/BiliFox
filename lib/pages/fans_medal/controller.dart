@@ -1,9 +1,9 @@
-import 'package:PiliPlus/http/live.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models_new/live/live_config_plugs/data.dart';
-import 'package:PiliPlus/models_new/live/live_fans_medal/data.dart';
-import 'package:PiliPlus/models_new/live/live_fans_medal/item.dart';
-import 'package:PiliPlus/pages/common/common_list_controller.dart';
+import 'package:bilifox/http/live.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models_new/live/live_config_plugs/data.dart';
+import 'package:bilifox/models_new/live/live_fans_medal/data.dart';
+import 'package:bilifox/models_new/live/live_fans_medal/item.dart';
+import 'package:bilifox/pages/common/common_list_controller.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:get/get.dart' show RxnInt;
 

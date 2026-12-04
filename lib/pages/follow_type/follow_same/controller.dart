@@ -1,7 +1,7 @@
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/user.dart';
-import 'package:PiliPlus/models_new/follow/data.dart';
-import 'package:PiliPlus/pages/follow_type/controller.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/http/user.dart';
+import 'package:bilifox/models_new/follow/data.dart';
+import 'package:bilifox/pages/follow_type/controller.dart';
 
 class FollowSameController extends FollowTypeController {
   @override

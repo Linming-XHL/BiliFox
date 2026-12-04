@@ -1,22 +1,22 @@
-import 'package:PiliPlus/http/dynamics.dart';
-import 'package:PiliPlus/http/fav.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/video.dart';
-import 'package:PiliPlus/models/common/dynamic/article_type.dart';
-import 'package:PiliPlus/models/common/image_preview_type.dart';
-import 'package:PiliPlus/models/dynamics/article_content_model.dart'
+import 'package:bilifox/http/dynamics.dart';
+import 'package:bilifox/http/fav.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/http/video.dart';
+import 'package:bilifox/models/common/dynamic/article_type.dart';
+import 'package:bilifox/models/common/image_preview_type.dart';
+import 'package:bilifox/models/dynamics/article_content_model.dart'
     show ArticleContentModel;
-import 'package:PiliPlus/models/dynamics/result.dart';
-import 'package:PiliPlus/models/model_avatar.dart';
-import 'package:PiliPlus/models_new/article/article_view/data.dart';
-import 'package:PiliPlus/models_new/dynamic/dyn_mention/item.dart';
-import 'package:PiliPlus/pages/common/dyn/common_dyn_controller.dart';
-import 'package:PiliPlus/pages/common/reply/reply_controller.dart';
-import 'package:PiliPlus/utils/accounts.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/extension/get_ext.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:PiliPlus/utils/url_utils.dart';
+import 'package:bilifox/models/dynamics/result.dart';
+import 'package:bilifox/models/model_avatar.dart';
+import 'package:bilifox/models_new/article/article_view/data.dart';
+import 'package:bilifox/models_new/dynamic/dyn_mention/item.dart';
+import 'package:bilifox/pages/common/dyn/common_dyn_controller.dart';
+import 'package:bilifox/pages/common/reply/reply_controller.dart';
+import 'package:bilifox/utils/accounts.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/extension/get_ext.dart';
+import 'package:bilifox/utils/storage_pref.dart';
+import 'package:bilifox/utils/url_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 
@@ -41,9 +41,6 @@ class ArticleController extends CommonDynController
   MentionItem? get mentionItem => summary.author?.mentionItem;
 
   late final RxInt topIndex = 0.obs;
-
-  @override
-  dynamic get sourceId => commentType == 12 ? 'cv$commentId' : id;
 
   final RxBool isLoaded = false.obs;
   DynamicItemModel? opusData; // 标题信息从summary获取, 动态没有favorite
@@ -71,7 +68,7 @@ class ArticleController extends CommonDynController
         url,
       ) {
         if (url != null) {
-          final opusId = PiliScheme.uriDigitRegExp.firstMatch(url)?.group(1);
+          final opusId = BiliFoxScheme.uriDigitRegExp.firstMatch(url)?.group(1);
           if (opusId != null) {
             id = opusId;
             type = .opus;

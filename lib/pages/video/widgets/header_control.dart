@@ -3,56 +3,56 @@ import 'dart:convert' show utf8;
 import 'dart:io' show Platform;
 import 'dart:typed_data' show Uint8List;
 
-import 'package:PiliPlus/common/widgets/button/icon_button.dart';
-import 'package:PiliPlus/common/widgets/custom_icon.dart';
-import 'package:PiliPlus/common/widgets/dialog/report.dart';
-import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
-import 'package:PiliPlus/common/widgets/marquee.dart';
-import 'package:PiliPlus/common/widgets/player_bar.dart';
-import 'package:PiliPlus/http/danmaku.dart';
-import 'package:PiliPlus/http/danmaku_block.dart';
-import 'package:PiliPlus/http/live.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/video.dart';
-import 'package:PiliPlus/models/common/super_resolution_type.dart';
-import 'package:PiliPlus/models/common/video/base_quality.dart';
-import 'package:PiliPlus/models/common/video/cdn_type.dart';
-import 'package:PiliPlus/models/common/video/video_decode_type.dart';
-import 'package:PiliPlus/models/video/play/url.dart';
-import 'package:PiliPlus/models_new/video/video_play_info/subtitle.dart';
-import 'package:PiliPlus/pages/common/common_intro_controller.dart';
-import 'package:PiliPlus/pages/danmaku/danmaku_model.dart';
-import 'package:PiliPlus/pages/setting/models/play_settings.dart'
+import 'package:bilifox/common/widgets/button/icon_button.dart';
+import 'package:bilifox/common/widgets/custom_icon.dart';
+import 'package:bilifox/common/widgets/dialog/report.dart';
+import 'package:bilifox/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:bilifox/common/widgets/marquee.dart';
+import 'package:bilifox/common/widgets/player_bar.dart';
+import 'package:bilifox/http/danmaku.dart';
+import 'package:bilifox/http/danmaku_block.dart';
+import 'package:bilifox/http/live.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/http/video.dart';
+import 'package:bilifox/models/common/super_resolution_type.dart';
+import 'package:bilifox/models/common/video/base_quality.dart';
+import 'package:bilifox/models/common/video/cdn_type.dart';
+import 'package:bilifox/models/common/video/video_decode_type.dart';
+import 'package:bilifox/models/video/play/url.dart';
+import 'package:bilifox/models_new/video/video_play_info/subtitle.dart';
+import 'package:bilifox/pages/common/common_intro_controller.dart';
+import 'package:bilifox/pages/danmaku/danmaku_model.dart';
+import 'package:bilifox/pages/setting/models/play_settings.dart'
     show showPlayerVolumeDialog;
-import 'package:PiliPlus/pages/setting/widgets/popup_item.dart';
-import 'package:PiliPlus/pages/setting/widgets/select_dialog.dart';
-import 'package:PiliPlus/pages/video/controller.dart';
-import 'package:PiliPlus/pages/video/introduction/local/controller.dart';
-import 'package:PiliPlus/pages/video/introduction/pgc/controller.dart';
-import 'package:PiliPlus/pages/video/introduction/ugc/controller.dart';
-import 'package:PiliPlus/pages/video/introduction/ugc/widgets/action_item.dart';
-import 'package:PiliPlus/pages/video/introduction/ugc/widgets/menu_row.dart';
-import 'package:PiliPlus/pages/video/widgets/header_mixin.dart';
-import 'package:PiliPlus/plugin/pl_player/controller.dart';
-import 'package:PiliPlus/plugin/pl_player/models/data_source.dart';
-import 'package:PiliPlus/plugin/pl_player/models/play_repeat.dart';
-import 'package:PiliPlus/services/shutdown_timer_service.dart'
+import 'package:bilifox/pages/setting/widgets/popup_item.dart';
+import 'package:bilifox/pages/setting/widgets/select_dialog.dart';
+import 'package:bilifox/pages/video/controller.dart';
+import 'package:bilifox/pages/video/introduction/local/controller.dart';
+import 'package:bilifox/pages/video/introduction/pgc/controller.dart';
+import 'package:bilifox/pages/video/introduction/ugc/controller.dart';
+import 'package:bilifox/pages/video/introduction/ugc/widgets/action_item.dart';
+import 'package:bilifox/pages/video/introduction/ugc/widgets/menu_row.dart';
+import 'package:bilifox/pages/video/widgets/header_mixin.dart';
+import 'package:bilifox/plugin/pl_player/controller.dart';
+import 'package:bilifox/plugin/pl_player/models/data_source.dart';
+import 'package:bilifox/plugin/pl_player/models/play_repeat.dart';
+import 'package:bilifox/services/shutdown_timer_service.dart'
     show shutdownTimerService, ShutdownPanel;
-import 'package:PiliPlus/utils/accounts.dart';
-import 'package:PiliPlus/utils/android/android_helper.dart';
-import 'package:PiliPlus/utils/connectivity_utils.dart';
-import 'package:PiliPlus/utils/extension/num_ext.dart';
-import 'package:PiliPlus/utils/image_utils.dart';
-import 'package:PiliPlus/utils/ios/pip_helper.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
-import 'package:PiliPlus/utils/storage.dart';
-import 'package:PiliPlus/utils/storage_key.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:PiliPlus/utils/storage_utils.dart';
-import 'package:PiliPlus/utils/subtitle_utils.dart';
-import 'package:PiliPlus/utils/utils.dart';
-import 'package:PiliPlus/utils/video_utils.dart';
+import 'package:bilifox/utils/accounts.dart';
+import 'package:bilifox/utils/android/android_helper.dart';
+import 'package:bilifox/utils/connectivity_utils.dart';
+import 'package:bilifox/utils/extension/num_ext.dart';
+import 'package:bilifox/utils/image_utils.dart';
+import 'package:bilifox/utils/ios/pip_helper.dart';
+import 'package:bilifox/utils/page_utils.dart';
+import 'package:bilifox/utils/platform_utils.dart';
+import 'package:bilifox/utils/storage.dart';
+import 'package:bilifox/utils/storage_key.dart';
+import 'package:bilifox/utils/storage_pref.dart';
+import 'package:bilifox/utils/storage_utils.dart';
+import 'package:bilifox/utils/subtitle_utils.dart';
+import 'package:bilifox/utils/utils.dart';
+import 'package:bilifox/utils/video_utils.dart';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:collection/collection.dart';
@@ -1880,7 +1880,7 @@ class HeaderControlState extends State<HeaderControl>
                     ),
                   ),
                 ),
-                if ((Platform.isAndroid && PiliAndroidHelper.isPipAvailable) ||
+                if ((Platform.isAndroid && BiliFoxAndroidHelper.isPipAvailable) ||
                     (Platform.isIOS && IOSPipHelper.isAvailable) ||
                     (PlatformUtils.isDesktop && !isFullScreen))
                   SizedBox(

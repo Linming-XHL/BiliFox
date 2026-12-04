@@ -1,23 +1,23 @@
-import 'package:PiliPlus/common/skeleton/msg_feed_top.dart';
-import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
-import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
-import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
-import 'package:PiliPlus/common/widgets/flutter/list_tile.dart';
-import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
-import 'package:PiliPlus/common/widgets/pair.dart';
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/grpc/bilibili/app/im/v1.pbenum.dart'
+import 'package:bilifox/common/skeleton/msg_feed_top.dart';
+import 'package:bilifox/common/sliver_single_child_delegate.dart';
+import 'package:bilifox/common/widgets/dialog/dialog.dart';
+import 'package:bilifox/common/widgets/dialog/simple_dialog_option.dart';
+import 'package:bilifox/common/widgets/flutter/list_tile.dart';
+import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
+import 'package:bilifox/common/widgets/image/network_img_layer.dart';
+import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/common/widgets/pair.dart';
+import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/grpc/bilibili/app/im/v1.pbenum.dart'
     show IMSettingType;
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models/common/image_type.dart';
-import 'package:PiliPlus/models_new/msg/msg_like/item.dart';
-import 'package:PiliPlus/pages/msg_feed_top/like_me/controller.dart';
-import 'package:PiliPlus/pages/whisper_settings/view.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/date_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models/common/image_type.dart';
+import 'package:bilifox/models_new/msg/msg_like/item.dart';
+import 'package:bilifox/pages/msg_feed_top/like_me/controller.dart';
+import 'package:bilifox/pages/whisper_settings/view.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/date_utils.dart';
+import 'package:bilifox/utils/platform_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 
@@ -263,7 +263,7 @@ class _LikeMePageState extends State<LikeMePage> {
         if (isInvalid) {
           return;
         }
-        PiliScheme.routePushFromUrl(nativeUri);
+        BiliFoxScheme.routePushFromUrl(nativeUri);
       },
       onLongPress: onLongPress,
       onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,

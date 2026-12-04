@@ -1,7 +1,7 @@
-package com.example.piliplus;
+package io.github.linming_xhl.bilifox;
 
-import static com.example.piliplus.MediaHelper.getCustomRemoteAction;
-import static com.example.piliplus.MediaHelper.getRemoteAction;
+import static io.github.linming_xhl.bilifox.MediaHelper.getCustomRemoteAction;
+import static io.github.linming_xhl.bilifox.MediaHelper.getRemoteAction;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -70,35 +70,6 @@ public final class AndroidHelper {
         Intent intent = new Intent(Intent.ACTION_MAIN);
         intent.addCategory(Intent.CATEGORY_HOME);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        getContext().startActivity(intent);
-    }
-
-    public static void biliSendCommAntifraud(
-            int action, long oid, int type, long rpId, long root, long parent, long ctime, @NonNull String commentText,
-            String pictures, @NonNull String sourceId, long uid, @NonNull String cookie
-    ) {
-        Intent intent = new Intent();
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        intent.setComponent(new ComponentName(
-                "icu.freedomIntrovert.biliSendCommAntifraud",
-                "icu.freedomIntrovert.biliSendCommAntifraud.ByXposedLaunchedActivity"
-        ));
-        intent.putExtra("action", action);
-        intent.putExtra("oid", oid);
-        intent.putExtra("type", type);
-        intent.putExtra("rpid", rpId);
-        intent.putExtra("root", root);
-        intent.putExtra("parent", parent);
-        intent.putExtra("ctime", ctime);
-        intent.putExtra("comment_text", commentText);
-        if (pictures != null) {
-            intent.putExtra("pictures", pictures);
-        }
-        intent.putExtra("source_id", sourceId);
-        intent.putExtra("uid", uid);
-        ArrayList<String> cookiesList = new ArrayList<>(1);
-        cookiesList.add(cookie);
-        intent.putStringArrayListExtra("cookies", cookiesList);
         getContext().startActivity(intent);
     }
 

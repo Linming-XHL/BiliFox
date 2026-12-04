@@ -1,4 +1,4 @@
-import 'package:PiliPlus/common/widgets/svg/level_icon.dart';
+import 'package:bilifox/common/widgets/svg/level_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 abstract final class BiliUtils {

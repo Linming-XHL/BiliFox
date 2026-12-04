@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.example.piliplus;
+package io.github.linming_xhl.bilifox;
 
 import android.app.PendingIntent;
 import android.app.RemoteAction;

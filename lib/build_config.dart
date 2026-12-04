@@ -1,16 +1,16 @@
 abstract final class BuildConfig {
   static const int versionCode = int.fromEnvironment(
-    'pili.code',
+    'bilifox.code',
     defaultValue: 1,
   );
   static const String versionName = String.fromEnvironment(
-    'pili.name',
+    'bilifox.name',
     defaultValue: 'SNAPSHOT',
   );
 
-  static const int buildTime = int.fromEnvironment('pili.time');
+  static const int buildTime = int.fromEnvironment('bilifox.time');
   static const String commitHash = String.fromEnvironment(
-    'pili.hash',
+    'bilifox.hash',
     defaultValue: 'N/A',
   );
 }

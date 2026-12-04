@@ -1,4 +1,4 @@
-part of 'package:PiliPlus/pages/live_room/controller.dart';
+part of 'package:bilifox/pages/live_room/controller.dart';
 
 mixin _LiveLikeMixin on GetxController, _LiveDataMixin {
   Timer? _likeClickTimer;

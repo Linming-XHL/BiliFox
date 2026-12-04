@@ -1,11 +1,11 @@
-import 'package:PiliPlus/common/style.dart';
-import 'package:PiliPlus/common/widgets/image/image_save.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/stat/stat.dart';
-import 'package:PiliPlus/models/common/stat_type.dart';
-import 'package:PiliPlus/models_new/space/space_article/item.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:bilifox/common/style.dart';
+import 'package:bilifox/common/widgets/image/image_save.dart';
+import 'package:bilifox/common/widgets/image/network_img_layer.dart';
+import 'package:bilifox/common/widgets/stat/stat.dart';
+import 'package:bilifox/models/common/stat_type.dart';
+import 'package:bilifox/models_new/space/space_article/item.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class MemberArticleItem extends StatelessWidget {
@@ -26,7 +26,7 @@ class MemberArticleItem extends StatelessWidget {
       child: InkWell(
         onTap: () {
           if (item.uri?.isNotEmpty == true) {
-            PiliScheme.routePushFromUrl(item.uri!);
+            BiliFoxScheme.routePushFromUrl(item.uri!);
           }
         },
         onLongPress: onLongPress,

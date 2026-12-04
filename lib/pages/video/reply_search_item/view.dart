@@ -1,10 +1,10 @@
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/common/widgets/scroll_physics.dart' show tabBarView;
-import 'package:PiliPlus/common/widgets/view_safe_area.dart';
-import 'package:PiliPlus/models/common/reply/reply_search_type.dart';
-import 'package:PiliPlus/pages/video/reply_search_item/child/view.dart';
-import 'package:PiliPlus/pages/video/reply_search_item/controller.dart';
-import 'package:PiliPlus/utils/utils.dart';
+import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:bilifox/common/widgets/view_safe_area.dart';
+import 'package:bilifox/models/common/reply/reply_search_type.dart';
+import 'package:bilifox/pages/video/reply_search_item/child/view.dart';
+import 'package:bilifox/pages/video/reply_search_item/controller.dart';
+import 'package:bilifox/utils/utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

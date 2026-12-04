@@ -1,15 +1,15 @@
-import 'package:PiliPlus/models/common/enum_with_label.dart';
-import 'package:PiliPlus/pages/common/common_controller.dart';
-import 'package:PiliPlus/pages/hot/controller.dart';
-import 'package:PiliPlus/pages/hot/view.dart';
-import 'package:PiliPlus/pages/live/controller.dart';
-import 'package:PiliPlus/pages/live/view.dart';
-import 'package:PiliPlus/pages/pgc/controller.dart';
-import 'package:PiliPlus/pages/pgc/view.dart';
-import 'package:PiliPlus/pages/rank/controller.dart';
-import 'package:PiliPlus/pages/rank/view.dart';
-import 'package:PiliPlus/pages/rcmd/controller.dart';
-import 'package:PiliPlus/pages/rcmd/view.dart';
+import 'package:bilifox/models/common/enum_with_label.dart';
+import 'package:bilifox/pages/common/common_controller.dart';
+import 'package:bilifox/pages/hot/controller.dart';
+import 'package:bilifox/pages/hot/view.dart';
+import 'package:bilifox/pages/live/controller.dart';
+import 'package:bilifox/pages/live/view.dart';
+import 'package:bilifox/pages/pgc/controller.dart';
+import 'package:bilifox/pages/pgc/view.dart';
+import 'package:bilifox/pages/rank/controller.dart';
+import 'package:bilifox/pages/rank/view.dart';
+import 'package:bilifox/pages/rcmd/controller.dart';
+import 'package:bilifox/pages/rcmd/view.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

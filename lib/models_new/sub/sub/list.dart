@@ -1,5 +1,5 @@
-import 'package:PiliPlus/models/model_owner.dart';
-import 'package:PiliPlus/models_new/fav/fav_detail/cnt_info.dart';
+import 'package:bilifox/models/model_owner.dart';
+import 'package:bilifox/models_new/fav/fav_detail/cnt_info.dart';
 
 class SubItemModel {
   int? id;

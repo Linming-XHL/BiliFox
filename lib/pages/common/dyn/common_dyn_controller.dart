@@ -1,12 +1,12 @@
-import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart';
-import 'package:PiliPlus/grpc/reply.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models_new/dynamic/dyn_mention/item.dart';
-import 'package:PiliPlus/pages/common/reply/fold/reply_fold_mixin.dart';
-import 'package:PiliPlus/pages/common/reply/reply_controller.dart';
-import 'package:PiliPlus/pages/common/reply/vote/reply_vote_mixin.dart';
-import 'package:PiliPlus/utils/reply_scheme_helper.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart';
+import 'package:bilifox/grpc/reply.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models_new/dynamic/dyn_mention/item.dart';
+import 'package:bilifox/pages/common/reply/fold/reply_fold_mixin.dart';
+import 'package:bilifox/pages/common/reply/reply_controller.dart';
+import 'package:bilifox/pages/common/reply/vote/reply_vote_mixin.dart';
+import 'package:bilifox/utils/reply_scheme_helper.dart';
+import 'package:bilifox/utils/storage_pref.dart';
 import 'package:get/get.dart';
 
 mixin DynReplyLocateMixin on MainReplyLocateMixin {

@@ -1,10 +1,10 @@
-import 'package:PiliPlus/common/widgets/pair.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/msg.dart';
-import 'package:PiliPlus/models_new/msg/msg_like/data.dart';
-import 'package:PiliPlus/models_new/msg/msg_like/item.dart';
-import 'package:PiliPlus/pages/common/common_data_controller.dart';
-import 'package:PiliPlus/utils/extension/iterable_ext.dart';
+import 'package:bilifox/common/widgets/pair.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/http/msg.dart';
+import 'package:bilifox/models_new/msg/msg_like/data.dart';
+import 'package:bilifox/models_new/msg/msg_like/item.dart';
+import 'package:bilifox/pages/common/common_data_controller.dart';
+import 'package:bilifox/utils/extension/iterable_ext.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 
 class LikeMeController

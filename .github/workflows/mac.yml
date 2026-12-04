@@ -2,13 +2,10 @@ name: Build for Mac
 
 on:
   workflow_call:
-    inputs:
-      tag:
-        description: "tag"
-        required: false
-        default: ""
-        type: string
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-mac-app:
@@ -18,6 +15,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Setup flutter
@@ -35,29 +33,20 @@ jobs:
         run: lib/scripts/patch.ps1 macOS
 
       - name: Build Mac
-        run: flutter build macos --release --dart-define-from-file=pili_release.json --no-pub
+        run: flutter build macos --release --dart-define-from-file=bilifox_release.json --no-pub
 
       - name: Prepare Upload
         run: |
           npm install --global create-dmg
-          create-dmg build/macos/Build/Products/Release/PiliPlus.app || true
+          create-dmg build/macos/Build/Products/Release/BiliFox.app || true
         continue-on-error: true
 
       - name: Rename DMG
-        run: mv PiliPlus*.dmg PiliPlus_macos_${{ env.version }}.dmg
-
-      - name: Release
-        if: ${{ github.event.inputs.tag != '' }}
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ github.event.inputs.tag }}
-          name: ${{ github.event.inputs.tag }}
-          files: |
-            PiliPlus_macos_*.dmg
+        run: mv BiliFox*.dmg BiliFox_macos_${{ env.version }}.dmg
 
       - name: Upload macos release
         uses: actions/upload-artifact@v7
         with:
           archive: false
           name: macOS-release
-          path: PiliPlus_macos_*.dmg
+          path: BiliFox_macos_*.dmg

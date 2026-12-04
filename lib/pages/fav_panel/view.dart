@@ -1,10 +1,10 @@
-import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models_new/fav/fav_folder/list.dart';
-import 'package:PiliPlus/pages/common/common_intro_controller.dart';
-import 'package:PiliPlus/utils/bili_utils.dart';
-import 'package:PiliPlus/utils/feed_back.dart';
-import 'package:PiliPlus/utils/num_utils.dart';
+import 'package:bilifox/common/widgets/loading_widget/loading_widget.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models_new/fav/fav_folder/list.dart';
+import 'package:bilifox/pages/common/common_intro_controller.dart';
+import 'package:bilifox/utils/bili_utils.dart';
+import 'package:bilifox/utils/feed_back.dart';
+import 'package:bilifox/utils/num_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

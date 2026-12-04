@@ -1,10 +1,10 @@
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/models_new/match/match_info/contest.dart';
-import 'package:PiliPlus/models_new/match/match_info/team.dart';
-import 'package:PiliPlus/pages/match_info/widgets/team_info_layout.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/date_utils.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
+import 'package:bilifox/common/widgets/image/network_img_layer.dart';
+import 'package:bilifox/models_new/match/match_info/contest.dart';
+import 'package:bilifox/models_new/match/match_info/team.dart';
+import 'package:bilifox/pages/match_info/widgets/team_info_layout.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/date_utils.dart';
+import 'package:bilifox/utils/page_utils.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -102,7 +102,7 @@ Widget? buildMatchBtn(ColorScheme colorScheme, MatchContest contest) {
     if (contest.playback?.isNotEmpty ?? false) {
       final playbackBtn = OutlinedButton(
         style: outlinedStyle,
-        onPressed: () => PiliScheme.routePushFromUrl(contest.playback!),
+        onPressed: () => BiliFoxScheme.routePushFromUrl(contest.playback!),
         child: const Text('回放'),
       );
       if (btn != null) {

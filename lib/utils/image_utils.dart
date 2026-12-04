@@ -3,19 +3,19 @@ import 'dart:io' show File, Platform;
 import 'dart:math' as math;
 import 'dart:typed_data' show Uint8List;
 
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/http/init.dart';
-import 'package:PiliPlus/utils/cache_manager.dart';
-import 'package:PiliPlus/utils/device_utils.dart';
-import 'package:PiliPlus/utils/extension/file_ext.dart';
-import 'package:PiliPlus/utils/extension/string_ext.dart';
-import 'package:PiliPlus/utils/global_data.dart';
-import 'package:PiliPlus/utils/path_utils.dart';
-import 'package:PiliPlus/utils/permission_handler.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
-import 'package:PiliPlus/utils/share_utils.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
-import 'package:PiliPlus/utils/utils.dart';
+import 'package:bilifox/common/project_info.dart';
+import 'package:bilifox/http/init.dart';
+import 'package:bilifox/utils/cache_manager.dart';
+import 'package:bilifox/utils/device_utils.dart';
+import 'package:bilifox/utils/extension/file_ext.dart';
+import 'package:bilifox/utils/extension/string_ext.dart';
+import 'package:bilifox/utils/global_data.dart';
+import 'package:bilifox/utils/path_utils.dart';
+import 'package:bilifox/utils/permission_handler.dart';
+import 'package:bilifox/utils/platform_utils.dart';
+import 'package:bilifox/utils/share_utils.dart';
+import 'package:bilifox/utils/storage_pref.dart';
+import 'package:bilifox/utils/utils.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:live_photo_maker/live_photo_maker.dart';
@@ -27,8 +27,8 @@ import 'package:share_plus/share_plus.dart';
 abstract final class ImageUtils {
   static bool silentDownImg = Pref.silentDownImg;
   static final _albumPath = Platform.isAndroid
-      ? 'Pictures/${Constants.appName}'
-      : Constants.appName;
+      ? 'Pictures/${ProjectInfo.appName}'
+      : ProjectInfo.appName;
 
   // 图片分享
   static Future<void> onShareImg(String url) async {

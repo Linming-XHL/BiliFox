@@ -1,5 +1,5 @@
-import 'package:PiliPlus/models/common/sponsor_block/segment_type.dart';
-import 'package:PiliPlus/utils/extension/iterable_ext.dart';
+import 'package:bilifox/models/common/sponsor_block/segment_type.dart';
+import 'package:bilifox/utils/extension/iterable_ext.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 
 class SegmentItemModel {

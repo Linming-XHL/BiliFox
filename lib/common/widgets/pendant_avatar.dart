@@ -1,11 +1,11 @@
-import 'package:PiliPlus/common/assets.dart';
-import 'package:PiliPlus/common/style.dart';
-import 'package:PiliPlus/common/widgets/extra_hittest_stack.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/models/common/avatar_badge_type.dart';
-import 'package:PiliPlus/models/common/image_type.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/storage_pref.dart';
+import 'package:bilifox/common/assets.dart';
+import 'package:bilifox/common/style.dart';
+import 'package:bilifox/common/widgets/extra_hittest_stack.dart';
+import 'package:bilifox/common/widgets/image/network_img_layer.dart';
+import 'package:bilifox/models/common/avatar_badge_type.dart';
+import 'package:bilifox/models/common/image_type.dart';
+import 'package:bilifox/utils/page_utils.dart';
+import 'package:bilifox/utils/storage_pref.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:material_ui/material_ui.dart';
 

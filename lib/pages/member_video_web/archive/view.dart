@@ -1,11 +1,11 @@
-import 'package:PiliPlus/common/widgets/self_sized_horizontal_list.dart';
-import 'package:PiliPlus/common/widgets/sliver/sliver_pinned_header.dart';
-import 'package:PiliPlus/models/common/member/archive_order_type_web.dart';
-import 'package:PiliPlus/models_new/member/search_archive/data.dart';
-import 'package:PiliPlus/models_new/member/search_archive/vlist.dart';
-import 'package:PiliPlus/pages/member_video_web/archive/controller.dart';
-import 'package:PiliPlus/pages/member_video_web/base/view.dart';
-import 'package:PiliPlus/pages/search/widgets/search_text.dart';
+import 'package:bilifox/common/widgets/self_sized_horizontal_list.dart';
+import 'package:bilifox/common/widgets/sliver/sliver_pinned_header.dart';
+import 'package:bilifox/models/common/member/archive_order_type_web.dart';
+import 'package:bilifox/models_new/member/search_archive/data.dart';
+import 'package:bilifox/models_new/member/search_archive/vlist.dart';
+import 'package:bilifox/pages/member_video_web/archive/controller.dart';
+import 'package:bilifox/pages/member_video_web/base/view.dart';
+import 'package:bilifox/pages/search/widgets/search_text.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 

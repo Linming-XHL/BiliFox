@@ -1,9 +1,9 @@
-import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
+import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show MainListReply;
-import 'package:PiliPlus/grpc/reply.dart';
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/pages/common/reply/fold/reply_fold_mixin.dart';
-import 'package:PiliPlus/pages/common/reply/reply_controller.dart';
+import 'package:bilifox/grpc/reply.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/pages/common/reply/fold/reply_fold_mixin.dart';
+import 'package:bilifox/pages/common/reply/reply_controller.dart';
 import 'package:get/get.dart';
 
 class MainReplyController extends ReplyController<MainListReply>
@@ -12,9 +12,6 @@ class MainReplyController extends ReplyController<MainListReply>
   late final int oid;
   @override
   late final int replyType;
-
-  @override
-  int get sourceId => oid;
 
   @override
   void onInit() {

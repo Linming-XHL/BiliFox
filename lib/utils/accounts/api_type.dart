@@ -1,5 +1,5 @@
-import 'package:PiliPlus/http/api.dart';
-import 'package:PiliPlus/models/common/account_type.dart';
+import 'package:bilifox/http/api.dart';
+import 'package:bilifox/models/common/account_type.dart';
 
 abstract final class ApiType {
   // TODO: grpc api type

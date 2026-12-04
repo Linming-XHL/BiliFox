@@ -1,4 +1,4 @@
-part of 'package:PiliPlus/pages/live_room/superchat/superchat_card.dart';
+part of 'package:bilifox/pages/live_room/superchat/superchat_card.dart';
 
 Widget scMenuBuilder(
   BuildContext context,
@@ -13,7 +13,7 @@ Widget scMenuBuilder(
           label: '视频',
           onPressed: () {
             state.onMenuPressed(
-              (text) => PiliScheme.videoPush(null, text),
+              (text) => BiliFoxScheme.videoPush(null, text),
             );
           },
         ),

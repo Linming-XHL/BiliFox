@@ -1,21 +1,21 @@
-import 'package:PiliPlus/common/skeleton/msg_feed_top.dart';
-import 'package:PiliPlus/common/sliver_single_child_delegate.dart';
-import 'package:PiliPlus/common/widgets/dialog/dialog.dart';
-import 'package:PiliPlus/common/widgets/flutter/list_tile.dart';
-import 'package:PiliPlus/common/widgets/flutter/refresh_indicator.dart';
-import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
-import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
-import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/grpc/bilibili/app/im/v1.pbenum.dart'
+import 'package:bilifox/common/skeleton/msg_feed_top.dart';
+import 'package:bilifox/common/sliver_single_child_delegate.dart';
+import 'package:bilifox/common/widgets/dialog/dialog.dart';
+import 'package:bilifox/common/widgets/flutter/list_tile.dart';
+import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
+import 'package:bilifox/common/widgets/image/network_img_layer.dart';
+import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/grpc/bilibili/app/im/v1.pbenum.dart'
     show IMSettingType;
-import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models/common/image_type.dart';
-import 'package:PiliPlus/models_new/msg/msg_reply/item.dart';
-import 'package:PiliPlus/pages/msg_feed_top/reply_me/controller.dart';
-import 'package:PiliPlus/pages/whisper_settings/view.dart';
-import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/date_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/models/common/image_type.dart';
+import 'package:bilifox/models_new/msg/msg_reply/item.dart';
+import 'package:bilifox/pages/msg_feed_top/reply_me/controller.dart';
+import 'package:bilifox/pages/whisper_settings/view.dart';
+import 'package:bilifox/utils/app_scheme.dart';
+import 'package:bilifox/utils/date_utils.dart';
+import 'package:bilifox/utils/platform_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 
@@ -115,7 +115,7 @@ class _ReplyMePageState extends State<ReplyMePage> {
                       nativeUri.startsWith('?')) {
                     return;
                   }
-                  PiliScheme.routePushFromUrl(
+                  BiliFoxScheme.routePushFromUrl(
                     nativeUri,
                     businessId: item.item?.businessId,
                     oid: item.item?.subjectId,
