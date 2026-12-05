@@ -55,7 +55,7 @@ import 'package:canvas_danmaku/canvas_danmaku.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart'
-    show DeviceOrientation, HapticFeedback, KeyDownEvent;
+    show DeviceOrientation, HapticFeedback, KeyDownEvent, MethodChannel;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:get/get.dart';
@@ -842,9 +842,15 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   Future<Player> _initPlayer() async {
     assert(_videoPlayerController == null);
+    final videoSync = Pref.videoSync;
     final opt = {
-      'video-sync': Pref.videoSync,
-      if (Platform.isAndroid) 'ao': Pref.audioOutput,
+      'video-sync': videoSync,
+      if (Platform.isAndroid) ...{
+        'ao': Pref.audioOutput,
+        // Flutter presents the texture on its own vsync. Let mpv pace
+        // texture production against the audio clock.
+        if (videoSync == 'audio') 'opengl-swapinterval': '0',
+      },
     };
     final autosync = Pref.autosync;
     if (autosync != '0') {
@@ -1023,13 +1029,44 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     _updateIOSPip(position);
   }
 
+  static const _displayChannel = MethodChannel(
+    'io.github.linming_xhl.bilifox/video_display',
+  );
+  double _requestedVideoRefreshRate = 0;
+
+  Future<void> _updateAndroidRefreshRate([NativePlayer? player]) async {
+    if (!Platform.isAndroid) return;
+    double refreshRate = 0;
+    if (player != null && player.state.playing && !onlyPlayAudio.value) {
+      final fps = double.tryParse(player.getProperty('container-fps'));
+      final playbackFps = (fps ?? 0) * player.state.rate;
+      if (playbackFps.isFinite && playbackFps > 60) {
+        refreshRate = playbackFps;
+      }
+    }
+    if (refreshRate == _requestedVideoRefreshRate) return;
+    _requestedVideoRefreshRate = refreshRate;
+    try {
+      await _displayChannel.invokeMethod<void>(
+        'setVideoRefreshRate',
+        refreshRate,
+      );
+    } catch (error) {
+      if (kDebugMode) debugPrint('Video refresh rate request failed: $error');
+    }
+  }
+
   /// 播放事件监听
   void _startListeners(NativePlayer player) {
     assert(_subscriptions == null);
     final stream = player.stream;
     _subscriptions = [
+      if (Platform.isAndroid)
+        stream.videoParams.listen((_) => _updateAndroidRefreshRate(player)),
+
       /// playing
       stream.playing.listen((bool playing) {
+        _updateAndroidRefreshRate(playing ? player : null);
         if (playing) {
           playerStatus = .playing;
           _stopWakeLockTimer();
@@ -1063,6 +1100,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       ///completed
       stream.completed.listen((bool completed) {
         if (completed) {
+          _updateAndroidRefreshRate();
           playerStatus = .completed;
           _startWakeLockTimer();
 
@@ -1174,6 +1212,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
   /// 移除事件监听
   void _removeListeners() {
+    _updateAndroidRefreshRate();
     _subscriptions?.forEach((e) => e.cancel());
     _subscriptions?.clear();
     _subscriptions = null;
@@ -1201,6 +1240,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (speed == _videoPlayerController?.state.rate) return;
 
     await _videoPlayerController?.setRate(speed);
+    _updateAndroidRefreshRate(_videoPlayerController);
     if (!isLive) _playbackSpeed.value = speed;
     _updatePlaybackState();
     if (danmakuController != null) {
