@@ -268,10 +268,9 @@ abstract final class Pref {
     defaultValue: HwDecType.kHwdec,
   );
 
-  static String get videoSync => _setting.get(
-    SettingBoxKey.videoSync,
-    defaultValue: Platform.isAndroid ? 'audio' : 'display-resample',
-  );
+  // The embedded texture backends don't report actual presentation to mpv.
+  static String get videoSync =>
+      _setting.get(SettingBoxKey.videoSync, defaultValue: 'audio');
 
   static String get autosync =>
       _setting.get(SettingBoxKey.autosync, defaultValue: '0');

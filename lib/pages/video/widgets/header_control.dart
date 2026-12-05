@@ -776,15 +776,23 @@ class HeaderControlState extends State<HeaderControl>
   }) {
     final hwdec = player.getProperty('hwdec-current');
     final volume = player.getProperty('volume');
+    final outputWidth = player.getProperty('osd-width');
+    final outputHeight = player.getProperty('osd-height');
     final playbackStats = <String, String>{
       '视频帧率': player.getProperty('container-fps'),
+      '视频估算帧率': player.getProperty('estimated-vf-fps'),
+      '播放速度': player.getProperty('speed'),
       '显示刷新率': player.getProperty('display-fps'),
+      '显示估算刷新率': player.getProperty('estimated-display-fps'),
+      if (outputWidth.isNotEmpty && outputHeight.isNotEmpty)
+        '视频渲染尺寸': '${outputWidth}x$outputHeight',
       '视频同步模式': player.getProperty('options/video-sync'),
       '视频输出后端': player.getProperty('current-vo'),
       '硬解互操作': player.getProperty('hwdec-interop'),
       '解码丢帧': player.getProperty('decoder-frame-drop-count'),
       '输出丢帧': player.getProperty('frame-drop-count'),
       '输出延迟帧': player.getProperty('vo-delayed-frame-count'),
+      '输出呈现延迟（秒）': player.getProperty('vo-presentation-delay'),
       '显示同步': player.getProperty('display-sync-active'),
       'AV 同步偏差（秒）': player.getProperty('avsync'),
     };
