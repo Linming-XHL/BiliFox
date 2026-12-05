@@ -1659,7 +1659,7 @@ class VideoDetailController extends GetxController
       if (res case Success(:final response)) {
         final first = response.durl?.firstOrNull;
         if (first != null && first.playUrls.isNotEmpty &&
-            response.quality > (castQuality ?? 0)) {
+            (response.quality ?? 0) > (castQuality ?? 0)) {
           url = VideoUtils.getCdnUrl(first.playUrls);
           castQuality = response.quality;
         } else if (url == null && first != null && first.playUrls.isNotEmpty) {
