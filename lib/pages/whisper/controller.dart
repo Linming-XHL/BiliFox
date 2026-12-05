@@ -4,6 +4,7 @@ import 'package:bilifox/grpc/im.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models_new/msg/msgfeed_unread.dart';
 import 'package:bilifox/pages/common/common_whisper_controller.dart';
+import 'package:bilifox/pages/main/controller.dart';
 import 'package:bilifox/utils/storage_pref.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
@@ -24,6 +25,7 @@ class WhisperController extends CommonWhisperController<SessionMainReply> {
   late final List<MsgFeedTopItem> msgFeedTopItems;
   final disableLikeMsg = Pref.disableLikeMsg;
   late final RxList<int> unreadCounts;
+  int _feedUnreadRequestId = 0;
 
   PbMap<int, Offset>? offset;
 
@@ -64,8 +66,15 @@ class WhisperController extends CommonWhisperController<SessionMainReply> {
     queryData();
   }
 
+  void dismissFeedBadge(int index) {
+    _feedUnreadRequestId++;
+    unreadCounts[index] = 0;
+  }
+
   Future<void> queryMsgFeedUnread() async {
+    final requestId = ++_feedUnreadRequestId;
     final res = await ImGrpc.getTotalUnread(unreadType: 2);
+    if (isClosed || requestId != _feedUnreadRequestId) return;
     if (res case Success(:final response)) {
       final data = MsgFeedUnread.fromJson(response.msgFeedUnread.unread);
       final unreadCounts = [
@@ -104,6 +113,13 @@ class WhisperController extends CommonWhisperController<SessionMainReply> {
   @override
   Future<LoadingState<SessionMainReply>> customGetData() =>
       ImGrpc.sessionMain(offset: offset);
+
+  @override
+  void onUnreadCleared() {
+    if (Get.isRegistered<MainController>()) {
+      Get.find<MainController>().refreshUnreadAfterClearingPrivateMessages();
+    }
+  }
 
   @override
   Future<void> onRefresh() {

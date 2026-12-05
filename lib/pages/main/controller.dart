@@ -20,7 +20,6 @@ import 'package:bilifox/utils/storage.dart';
 import 'package:bilifox/utils/storage_key.dart';
 import 'package:bilifox/utils/storage_pref.dart';
 import 'package:bilifox/utils/update.dart';
-import 'package:collection/collection.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -56,6 +55,7 @@ class MainController extends GetxController
   late Set<MsgUnReadType> msgUnReadTypes = Pref.msgUnReadTypeV2;
   late final RxnString msgUnReadCount = RxnString(null);
   late int lastCheckUnreadAt = 0;
+  int _unreadRequestId = 0;
 
   final enableMYBar = Pref.enableMYBar;
   final floatingNavBar = Pref.floatingNavBar;
@@ -122,11 +122,11 @@ class MainController extends GetxController
     if (msgUnReadTypes.contains(MsgUnReadType.pm)) {
       final res = await MsgHttp.msgUnread();
       if (res case Success(:final response)) {
+        // Push reminders are separate from unread conversations.
         return response.followUnread +
             response.unfollowUnread +
             response.bizMsgFollowUnread +
             response.bizMsgUnfollowUnread +
-            response.unfollowPushMsg +
             response.customUnread;
       }
     }
@@ -164,10 +164,23 @@ class MainController extends GetxController
   }
 
   void clearUnreadMsg() {
+    _unreadRequestId++;
     msgUnReadCount.value = null;
   }
 
-  Future<void> queryUnreadMsg([bool isChangeType = false]) async {
+  Future<void> refreshUnreadAfterClearingPrivateMessages() {
+    clearUnreadMsg();
+    lastCheckUnreadAt = DateTime.now().millisecondsSinceEpoch;
+    return _queryUnreadMsg(includePrivateMessages: false);
+  }
+
+  Future<void> queryUnreadMsg([bool isChangeType = false]) =>
+      _queryUnreadMsg(isChangeType: isChangeType);
+
+  Future<void> _queryUnreadMsg({
+    bool isChangeType = false,
+    bool includePrivateMessages = true,
+  }) async {
     if (!accountService.isLogin.value ||
         !hasHome ||
         msgUnReadTypes.isEmpty ||
@@ -176,9 +189,14 @@ class MainController extends GetxController
       return;
     }
 
-    final res = await Future.wait([_msgUnread(), _msgFeedUnread()]);
+    final requestId = ++_unreadRequestId;
+    final counts = await Future.wait([
+      if (includePrivateMessages) _msgUnread(),
+      _msgFeedUnread(),
+    ]);
+    if (isClosed || requestId != _unreadRequestId) return;
 
-    final count = res.sum;
+    final count = counts.fold(0, (total, count) => total + count);
 
     final countStr = count == 0
         ? null
@@ -357,6 +375,7 @@ class MainController extends GetxController
       queryUnreadMsg();
       getUnreadDynamic();
     } else {
+      clearUnreadMsg();
       setDynCount();
     }
   }
