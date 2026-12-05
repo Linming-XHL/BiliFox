@@ -61,6 +61,10 @@ abstract final class GrpcUrl {
   static const audioTripleLike = '$audio/TripleLike';
   static const audioCoinAdd = '$audio/CoinAdd';
 
+  // video
+  static const playurl = '/bilibili.app.playurl.v1.PlayURL';
+  static const project = '$playurl/Project';
+
   // space
   static const space = '/bilibili.app.interface.v1.Space';
   static const searchArchive = '$space/SearchArchive';
