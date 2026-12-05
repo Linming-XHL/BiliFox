@@ -1632,7 +1632,9 @@ class VideoDetailController extends GetxController
       if (projectResult case Success(:final response)) {
         if (response.hasProject()) {
           final project = response.project;
-          final first = project.durl.firstOrNull;
+          // DLNA receives one URI; do not pass only the first part of a
+          // multi-part response and silently truncate the video.
+          final first = project.durl.length == 1 ? project.durl.first : null;
           if (first != null) {
             final urls = [
               if (first.url.isNotEmpty) first.url,
