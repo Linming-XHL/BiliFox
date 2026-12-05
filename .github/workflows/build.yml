@@ -79,16 +79,22 @@ jobs:
               shell: pwsh
               run: lib/scripts/patch.ps1 android
 
-            - name: Write key
+            - name: Prepare Android release signing
               if: github.event_name == 'workflow_dispatch'
+              env:
+                  BILIFOX_SIGNING_KEYSTORE: ${{ secrets.BILIFOX_SIGNING_KEYSTORE }}
+                  BILIFOX_SIGNING_PASSWORD: ${{ secrets.BILIFOX_SIGNING_PASSWORD }}
+                  BILIFOX_SIGNING_CERT_SHA256: ${{ vars.BILIFOX_SIGNING_CERT_SHA256 }}
               run: |
-                  if [ ! -z "${{ secrets.SIGN_KEYSTORE_BASE64 }}" ]; then
-                    echo "${{ secrets.SIGN_KEYSTORE_BASE64 }}" | base64 --decode > android/app/key.jks
-                    echo storeFile='key.jks' >> android/key.properties
-                    echo storePassword='${{ secrets.KEYSTORE_PASSWORD }}' >> android/key.properties
-                    echo keyAlias='${{ secrets.KEY_ALIAS }}' >> android/key.properties
-                    echo keyPassword='${{ secrets.KEY_PASSWORD }}' >> android/key.properties
+                  set -euo pipefail
+                  : "${BILIFOX_SIGNING_KEYSTORE:?Missing BILIFOX_SIGNING_KEYSTORE secret}"
+                  : "${BILIFOX_SIGNING_PASSWORD:?Missing BILIFOX_SIGNING_PASSWORD secret}"
+                  if [[ ! "$BILIFOX_SIGNING_CERT_SHA256" =~ ^[[:xdigit:]]{64}$ ]]; then
+                    echo "::error::Set BILIFOX_SIGNING_CERT_SHA256 to the release certificate SHA-256."
+                    exit 1
                   fi
+                  umask 077
+                  printf '%s' "$BILIFOX_SIGNING_KEYSTORE" | base64 --decode > "$RUNNER_TEMP/bilifox-release.p12"
 
             - name: Set and Extract version
               if: ${{ github.event_name == 'workflow_dispatch' }}
@@ -97,12 +103,38 @@ jobs:
 
             - name: Flutter Build Release Apk
               if: ${{ github.event_name == 'workflow_dispatch' }}
-              run: flutter build apk --release --split-per-abi --dart-define-from-file=bilifox_release.json --no-pub
+              env:
+                  BILIFOX_SIGNING_PASSWORD: ${{ secrets.BILIFOX_SIGNING_PASSWORD }}
+              run: |
+                  export BILIFOX_SIGNING_FILE="$RUNNER_TEMP/bilifox-release.p12"
+                  flutter build apk --release --split-per-abi --dart-define-from-file=bilifox_release.json --no-pub
 
             - name: Flutter Build Dev Apk
               if: ${{ github.event_name == 'pull_request' }}
               run: |
                   flutter build apk --release --split-per-abi --android-project-arg dev=1 --no-pub
+
+            - name: Verify Android release signatures
+              if: github.event_name == 'workflow_dispatch'
+              env:
+                  BILIFOX_SIGNING_CERT_SHA256: ${{ vars.BILIFOX_SIGNING_CERT_SHA256 }}
+              run: |
+                  set -euo pipefail
+                  apksigner=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+                  : "${apksigner:?Android SDK Build Tools apksigner is missing}"
+                  for abi in arm64-v8a armeabi-v7a x86_64; do
+                    apk="build/app/outputs/flutter-apk/app-$abi-release.apk"
+                    verification=$("$apksigner" verify --print-certs "$apk")
+                    actual=$(sed -nE 's/^Signer #[0-9]+ certificate SHA-256 digest: ([[:xdigit:]]{64})$/\1/p' <<< "$verification")
+                    if [[ "${actual,,}" != "${BILIFOX_SIGNING_CERT_SHA256,,}" ]]; then
+                      echo "::error file=$apk::APK signer does not match the pinned Android release certificate."
+                      exit 1
+                    fi
+                  done
+
+            - name: Remove Android signing keystore
+              if: always() && github.event_name == 'workflow_dispatch'
+              run: rm -f "$RUNNER_TEMP/bilifox-release.p12"
 
             - name: Rename
               run: |
