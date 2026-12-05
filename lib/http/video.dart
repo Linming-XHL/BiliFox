@@ -1111,7 +1111,7 @@ abstract final class VideoHttp {
     required int cid,
     required int objectId, // aid, epid
     required int playurlType, // ugc 1, pgc 2
-    int? qn,
+    required int qn,
   }) async {
     final accessKey = Accounts.get(AccountType.video).accessKey;
     final params = {
@@ -1126,7 +1126,7 @@ abstract final class VideoHttp {
       'platform': 'android',
       'playurl_type': playurlType,
       'protocol': 0,
-      'qn': qn ?? 80,
+      'qn': qn,
     };
     AppSign.appSign(params);
     final res = await Request().get(Api.tvPlayUrl, queryParameters: params);

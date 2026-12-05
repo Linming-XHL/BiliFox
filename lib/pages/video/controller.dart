@@ -1619,7 +1619,8 @@ class VideoDetailController extends GetxController
       cid: cid.value,
       objectId: epId ?? aid,
       playurlType: epId != null ? 2 : 1,
-      qn: currentVideoQa.value?.code,
+      // Use the stream currently loaded by the player, not the default 1080p/720p preference.
+      qn: firstVideo.id,
     );
     SmartDialog.dismiss();
     if (res case Success(:final response)) {
