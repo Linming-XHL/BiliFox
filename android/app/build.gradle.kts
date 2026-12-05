@@ -40,18 +40,20 @@ android {
     val keyProperties = Properties().also {
         val properties = rootProject.file("key.properties")
         if (properties.exists())
-            it.load(properties.inputStream())
+            properties.inputStream().use(it::load)
     }
 
-    val config = keyProperties.getProperty("storeFile")?.let {
-        signingConfigs.create("release") {
-            storeFile = file(it)
-            storePassword = keyProperties.getProperty("storePassword")
-            keyAlias = keyProperties.getProperty("keyAlias")
-            keyPassword = keyProperties.getProperty("keyPassword")
-            enableV1Signing = true
-            enableV2Signing = true
-        }
+    val devBuild = project.hasProperty("dev")
+    val releaseKeyFile = providers.environmentVariable("BILIFOX_SIGNING_FILE").orNull
+    val releaseKeyPassword = providers.environmentVariable("BILIFOX_SIGNING_PASSWORD").orNull
+
+    val releaseSigning = signingConfigs.create("release") {
+        storeFile = file(releaseKeyFile ?: keyProperties.getProperty("storeFile", "release.jks"))
+        storePassword = releaseKeyPassword ?: keyProperties.getProperty("storePassword")
+        keyAlias = if (releaseKeyFile != null) "bilifox-release" else keyProperties.getProperty("keyAlias")
+        keyPassword = releaseKeyPassword ?: keyProperties.getProperty("keyPassword")
+        enableV1Signing = true
+        enableV2Signing = true
     }
 
     buildFeatures {
@@ -61,11 +63,9 @@ android {
     }
 
     buildTypes {
-        all {
-            signingConfig = config ?: signingConfigs["debug"]
-        }
         release {
-            if (project.hasProperty("dev")) {
+            signingConfig = if (devBuild) signingConfigs["debug"] else releaseSigning
+            if (devBuild) {
                 applicationIdSuffix = ".dev"
                 resValue(
                     type = "string",
