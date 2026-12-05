@@ -208,7 +208,7 @@ class _WhisperPageState extends State<WhisperPage> {
                   SmartDialog.showToast('已禁用');
                   return;
                 }
-                _controller.unreadCounts[index] = 0;
+                _controller.dismissFeedBadge(index);
                 Get.toNamed(item.route);
               },
             );

@@ -75,11 +75,14 @@ abstract class CommonWhisperController<R>
           loadingState.refresh();
         }
       }
+      onUnreadCleared();
       SmartDialog.showToast('已标记为已读');
     } else {
       res.toast();
     }
   }
+
+  void onUnreadCleared() {}
 
   Future<void> onDeleteList() async {
     final res = await ImGrpc.deleteSessionList(pageType: sessionPageType);
