@@ -250,20 +250,12 @@ flutter_launcher_icons:
     generate: true
     image_path: assets/images/logo/logo.png
 
-flutter_native_splash:
-  android_12:
-    color: "#ffffff"
-    color_dark: "#212121"
-  color: "#ffffff"
-  color_dark: "#212121"
-  image: assets/images/logo/logo_2.png
-  image_dark: assets/images/logo/logo_2.png
-
 flutter:
   uses-material-design: true
 
   assets:
     - path: assets/images/
+    - path: assets/images/splash/
     - path: assets/images/logo/
     - path: assets/images/logo/ico/
       platforms: [windows]

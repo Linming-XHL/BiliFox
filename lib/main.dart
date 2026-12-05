@@ -1,9 +1,11 @@
+import 'dart:async' show Completer;
 import 'dart:io';
 
 import 'package:bilifox/build_config.dart';
 import 'package:bilifox/common/project_info.dart';
 import 'package:bilifox/common/widgets/back_detector.dart';
 import 'package:bilifox/common/widgets/custom_toast.dart';
+import 'package:bilifox/common/widgets/launch_splash.dart';
 import 'package:bilifox/common/widgets/route_aware_mixin.dart';
 import 'package:bilifox/common/widgets/scale_app.dart';
 import 'package:bilifox/common/widgets/scroll_behavior.dart';
@@ -93,6 +95,14 @@ Future<void> _initAppPath() async {
 
 void main() async {
   ScaledWidgetsFlutterBinding.ensureInitialized();
+  final splashReady = Completer<void>();
+  runApp(
+    LaunchSplash(
+      onReady: () {
+        if (!splashReady.isCompleted) splashReady.complete();
+      },
+    ),
+  );
   MediaKit.ensureInitialized();
   await _initAppPath();
   try {
@@ -103,6 +113,7 @@ void main() async {
     DeviceUtils.exitApp();
   }
   ScaledWidgetsFlutterBinding.instance.scaleFactor = Pref.uiScale;
+  if (PlatformUtils.isDesktop) _showDesktopWindow();
   await Future.wait([
     _initDownPath(),
     _initTmpPath(),
@@ -173,6 +184,11 @@ void main() async {
     await MyApp.initPlatformState();
   }
 
+  await splashReady.future.timeout(
+    const Duration(milliseconds: 250),
+    onTimeout: () {},
+  );
+
   if (Pref.enableLog) {
     // 异常捕获 logo记录
     final customParameters = {
@@ -195,33 +211,33 @@ void main() async {
   } else {
     runApp(const MyApp());
   }
+}
 
-  if (PlatformUtils.isDesktop) {
-    final window = WindowManager.instance.getCurrent();
-    if (window != null) {
-      final showTitleBar = Pref.showWindowTitleBar;
-      // macOS 隐藏标题栏时改用 contentUnderTitleBar，保持窗口可拖动
-      final useContentUnderTitleBar = Platform.isMacOS && !showTitleBar;
-      window
-        ..titleBarStyle = useContentUnderTitleBar || showTitleBar
-            ? .normal
-            : .hidden
-        ..isWindowControlButtonsVisible = true
-        ..bounds = calcWindowBounds()
-        ..minimumSize = DeviceUtils.desktopMinSize
-        ..isVisibleInTaskbar = true
-        ..title = ProjectInfo.appName;
-      if (useContentUnderTitleBar) window.setContentUnderTitleBar(true);
-      if (Pref.isWindowMaximized) window.maximize();
-      void show([_]) => window
-        ..focus()
-        ..show();
-      switch (WidgetsBinding.instance.schedulerPhase) {
-        case .idle || .postFrameCallbacks:
-          WidgetsBinding.instance.scheduleFrameCallback(show);
-        case .transientCallbacks || .midFrameMicrotasks || .persistentCallbacks:
-          WidgetsBinding.instance.addPostFrameCallback(show);
-      }
+void _showDesktopWindow() {
+  final window = WindowManager.instance.getCurrent();
+  if (window != null) {
+    final showTitleBar = Pref.showWindowTitleBar;
+    // macOS 隐藏标题栏时改用 contentUnderTitleBar，保持窗口可拖动
+    final useContentUnderTitleBar = Platform.isMacOS && !showTitleBar;
+    window
+      ..titleBarStyle = useContentUnderTitleBar || showTitleBar
+          ? .normal
+          : .hidden
+      ..isWindowControlButtonsVisible = true
+      ..bounds = calcWindowBounds()
+      ..minimumSize = DeviceUtils.desktopMinSize
+      ..isVisibleInTaskbar = true
+      ..title = ProjectInfo.appName;
+    if (useContentUnderTitleBar) window.setContentUnderTitleBar(true);
+    if (Pref.isWindowMaximized) window.maximize();
+    void show([_]) => window
+      ..focus()
+      ..show();
+    switch (WidgetsBinding.instance.schedulerPhase) {
+      case .idle || .postFrameCallbacks:
+        WidgetsBinding.instance.scheduleFrameCallback(show);
+      case .transientCallbacks || .midFrameMicrotasks || .persistentCallbacks:
+        WidgetsBinding.instance.addPostFrameCallback(show);
     }
   }
 }
