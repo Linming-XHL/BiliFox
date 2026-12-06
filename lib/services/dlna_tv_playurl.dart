@@ -106,13 +106,16 @@ class DlnaTvPlayUrl {
       if (backups is List)
         ...backups.whereType<String>().where((url) => url.isNotEmpty),
     ];
-    final uri = candidates
-        .map(Uri.tryParse)
-        .whereType<Uri>()
-        .where((value) =>
-            (value.scheme == 'http' || value.scheme == 'https') &&
-            value.host.isNotEmpty)
-        .firstOrNull;
+    Uri? uri;
+    for (final candidate in candidates) {
+      final parsed = Uri.tryParse(candidate);
+      if (parsed != null &&
+          (parsed.scheme == 'http' || parsed.scheme == 'https') &&
+          parsed.host.isNotEmpty) {
+        uri = parsed;
+        break;
+      }
+    }
 
     if (uri == null) {
       throw const DlnaTvPlayUrlException('电视端返回的播放地址不可用');
