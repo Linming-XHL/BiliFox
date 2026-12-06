@@ -3,7 +3,7 @@ import 'package:bilifox/models/common/video/base_quality.dart';
 import 'package:bilifox/models/video/play/url.dart';
 
 /// Resolves TV-side media tracks. The phone only sends a small DASH manifest
-/// to the renderer; all actual video/audio bytes stay on Bilibili CDN.
+/// to the renderer when a single-file MP4 URL is unavailable.
 class DlnaTvPlayUrl {
   static Future<DlnaTvMediaUrl> resolve({
     required int aid,
@@ -16,21 +16,35 @@ class DlnaTvPlayUrl {
       throw const DlnaTvPlayUrlException('番剧缺少剧集 ID，无法获取电视端播放地址');
     }
 
-    final result = await VideoHttp.tvPlayUrl(
-      cid: cid,
-      objectId: isPgc ? epId! : aid,
-      playurlType: isPgc ? 2 : 1,
-      qn: quality,
-      // 240P is MP4-only; all other qualities request every DASH capability.
-      // HDR, Dolby Vision, Dolby Audio and 8K are separate DASH tracks.
-      fnval: quality == 6 ? 1 : 4048,
-    );
-    final model = result.dataOrNull;
-    if (model == null) {
-      final message = result.toString().trim();
-      throw DlnaTvPlayUrlException(
-        message.isEmpty ? '获取电视端播放地址失败' : message,
+    Future<PlayUrlModel?> fetch(int fnval) async {
+      final result = await VideoHttp.tvPlayUrl(
+        cid: cid,
+        objectId: isPgc ? epId! : aid,
+        playurlType: isPgc ? 2 : 1,
+        qn: quality,
+        fnval: fnval,
       );
+      return result.dataOrNull;
+    }
+
+    // Prefer a single MP4 resource for SDR qualities. This keeps ordinary
+    // DLNA compatibility and lets the TV fetch the whole stream directly.
+    if (quality < 125) {
+      final mp4Model = await fetch(1);
+      if (mp4Model != null) {
+        final direct = _singleDurl(mp4Model, quality);
+        if (direct != null) return direct;
+      }
+      if (quality == 6) {
+        throw const DlnaTvPlayUrlException('电视端没有返回 240P MP4 单文件播放地址');
+      }
+    }
+
+    // HDR, Dolby Vision and 8K are DASH-only. Request all DASH capabilities
+    // and select the exact representation returned by the TV API.
+    final model = await fetch(4048);
+    if (model == null) {
+      throw const DlnaTvPlayUrlException('获取电视端 DASH 播放地址失败，请检查视频取流账号权限');
     }
 
     final videos = model.dash?.video ?? const <VideoItem>[];
@@ -69,8 +83,10 @@ class DlnaTvPlayUrl {
       );
     }
 
-    // Legacy MP4/DURL is still useful for low resolutions and older content.
-    // Never downgrade an HDR/Dolby Vision/8K request to an ordinary stream.
+    // Some older titles still return a single DURL alongside the DASH query.
+    final direct = _singleDurl(model, quality);
+    if (direct != null) return direct;
+
     if (quality == 125 || quality == 126 || quality == 127 || quality == 129) {
       throw DlnaTvPlayUrlException(
         '电视端没有返回所选的 ${VideoQuality.fromCode(quality).shortDesc} DASH 视频轨道',
@@ -78,34 +94,31 @@ class DlnaTvPlayUrl {
     }
 
     final segments = model.durl;
-    if (segments == null || segments.isEmpty) {
-      throw const DlnaTvPlayUrlException('电视端没有返回可播放的 DASH 或单文件地址');
-    }
-    if (segments.length != 1) {
+    if (segments != null && segments.length > 1) {
       throw const DlnaTvPlayUrlException(
         '电视端返回了多个旧式视频分段，且没有可用 DASH 轨道',
       );
     }
+    throw const DlnaTvPlayUrlException('电视端没有返回所选清晰度的可播放地址');
+  }
 
-    Uri? uri;
+  static DlnaTvMediaUrl? _singleDurl(PlayUrlModel model, int requestedQuality) {
+    final segments = model.durl;
+    if (segments == null || segments.length != 1) return null;
+
     for (final candidate in segments.single.playUrls) {
       final parsed = Uri.tryParse(candidate);
       if (parsed != null &&
           (parsed.scheme == 'http' || parsed.scheme == 'https') &&
           parsed.host.isNotEmpty) {
-        uri = parsed;
-        break;
+        return DlnaTvMediaUrl.single(
+          url: parsed,
+          quality: model.quality ?? requestedQuality,
+          format: model.format,
+        );
       }
     }
-    if (uri == null) {
-      throw const DlnaTvPlayUrlException('电视端返回的播放地址不可用');
-    }
-
-    return DlnaTvMediaUrl.single(
-      url: uri,
-      quality: model.quality ?? quality,
-      format: model.format,
-    );
+    return null;
   }
 }
 
