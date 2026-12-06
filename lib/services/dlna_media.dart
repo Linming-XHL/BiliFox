@@ -22,8 +22,16 @@ class DlnaMedia {
   final Directory _directory;
   final HttpServer _server;
   final String _token;
+  // The HTTP server may listen on a wildcard address, but the URL sent to the
+  // renderer must always advertise the interface selected for that renderer.
+  final InternetAddress _hostAddress;
 
-  DlnaMedia._(this._directory, this._server, this._token);
+  DlnaMedia._(
+    this._directory,
+    this._server,
+    this._token,
+    this._hostAddress,
+  );
 
   int? _sessionId;
   bool _closed = false;
@@ -41,7 +49,13 @@ class DlnaMedia {
             'localAddress',
             remote.rawAddress,
           );
-          if (bytes != null) return InternetAddress.fromRawAddress(bytes);
+          if (bytes == null || (bytes.length != 4 && bytes.length != 16)) {
+            continue;
+          }
+          final type = bytes.length == 16
+              ? InternetAddressType.IPv6
+              : InternetAddressType.IPv4;
+          return InternetAddress.fromRawAddress(bytes, type: type);
         } on PlatformException {
           // A dual-stack renderer may only be reachable over one address family.
         } on MissingPluginException {
@@ -62,6 +76,26 @@ class DlnaMedia {
     }
   }
 
+  static Future<HttpServer> _bindServer(InternetAddress address) async {
+    try {
+      return await HttpServer.bind(address, 0);
+    } on SocketException catch (addressError) {
+      // Android may select the correct Wi-Fi source address while refusing to
+      // bind that address directly (for example, during Wi-Fi handover). A
+      // same-family wildcard listener still receives traffic on that route.
+      final wildcard = address.type == InternetAddressType.IPv6
+          ? InternetAddress.anyIPv6
+          : InternetAddress.anyIPv4;
+      try {
+        return await HttpServer.bind(wildcard, 0);
+      } on SocketException catch (wildcardError) {
+        throw SocketException(
+          '指定地址监听失败：${addressError.message}；通配地址监听失败：${wildcardError.message}',
+        );
+      }
+    }
+  }
+
   static Future<DlnaMedia> open(Uri receiver) async {
     final InternetAddress address;
     try {
@@ -77,18 +111,19 @@ class DlnaMedia {
       throw const DlnaStartupException('无法创建投屏缓存目录');
     }
     try {
-      final server = await HttpServer.bind(address, 0);
+      final server = await _bindServer(address);
       final random = Random.secure();
       final token = List.generate(
         24,
         (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
       ).join();
-      final media = DlnaMedia._(directory, server, token);
+      final media = DlnaMedia._(directory, server, token, address);
       server.listen(media._serve);
       return media;
-    } catch (_) {
+    } catch (error) {
       await directory.delete(recursive: true);
-      throw const DlnaStartupException('无法在局域网地址上监听投屏端口');
+      final detail = error is SocketException ? error.message : error.toString();
+      throw DlnaStartupException('无法在局域网地址上监听投屏端口：$detail');
     }
   }
 
@@ -170,7 +205,7 @@ class DlnaMedia {
       }
       return Uri(
         scheme: 'http',
-        host: _server.address.address,
+        host: _hostAddress.address,
         port: _server.port,
         pathSegments: [_token, fileName],
       );
