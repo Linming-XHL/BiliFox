@@ -8,6 +8,7 @@ import 'package:bilifox/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
 import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/pages/dafeiyu/comments.dart';
 import 'package:bilifox/pages/common/fab_mixin.dart';
 import 'package:bilifox/pages/common/reply/reply_footer_mixin.dart';
 import 'package:bilifox/pages/common/reply/vote/reply_vote_item.dart';
@@ -113,7 +114,15 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
                   }),
                 ),
               ),
-              Obx(() => _buildBody(controller.loadingState.value)),
+              Obx(() {
+                final state = controller.loadingState.value;
+                return DafeiyuSection(
+                  replies: state.dataOrNull ?? const [],
+                  page: '${controller.replyType}:${controller.videoCtr.aid}',
+                  upId: controller.upMid?.toString(),
+                  child: _buildBody(state),
+                );
+              }),
             ],
           ),
           fab: SlideTransition(

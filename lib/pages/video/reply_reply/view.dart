@@ -12,6 +12,7 @@ import 'package:bilifox/common/widgets/view_safe_area.dart';
 import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/pages/dafeiyu/comments.dart';
 import 'package:bilifox/pages/common/reply/reply_footer_mixin.dart';
 import 'package:bilifox/pages/common/slide/common_slide_page.dart';
 import 'package:bilifox/pages/video/reply/widgets/reply_item_grpc.dart';
@@ -209,9 +210,15 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
               }),
             _sortWidget(theme.colorScheme),
           ],
-          Obx(
-            () => _buildBody(controller.loadingState.value),
-          ),
+          Obx(() {
+            final state = controller.loadingState.value;
+            return DafeiyuSection(
+              replies: state.dataOrNull ?? const [],
+              page: '${widget.replyType}:${widget.oid}',
+              upId: (widget.upMid ?? controller.upMid)?.toString(),
+              child: _buildBody(state),
+            );
+          }),
         ],
       ),
     );
@@ -221,13 +228,19 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
-          child: ReplyItemGrpc(
-            replyItem: firstFloor,
-            replyLevel: 2,
-            needDivider: false,
-            onReply: (replyItem) => controller.onReply(replyItem, index: -1),
-            upMid: widget.upMid ?? controller.upMid,
-            onCheckReply: controller.onCheckReply,
+          child: DafeiyuSection(
+            toolbar: false,
+            replies: [firstFloor],
+            page: '${widget.replyType}:${widget.oid}',
+            upId: (widget.upMid ?? controller.upMid)?.toString(),
+            child: ReplyItemGrpc(
+              replyItem: firstFloor,
+              replyLevel: 2,
+              needDivider: false,
+              onReply: (replyItem) => controller.onReply(replyItem, index: -1),
+              upMid: widget.upMid ?? controller.upMid,
+              onCheckReply: controller.onCheckReply,
+            ),
           ),
         ),
         SliverToBoxAdapter(

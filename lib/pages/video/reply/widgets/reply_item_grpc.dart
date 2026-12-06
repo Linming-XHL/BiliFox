@@ -19,6 +19,7 @@ import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, ReplyControl, Content, Url, ReplyControl_VoteOption, Emote;
 import 'package:bilifox/grpc/reply.dart';
 import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/pages/dafeiyu/comments.dart';
 import 'package:bilifox/http/reply.dart';
 import 'package:bilifox/http/video.dart';
 import 'package:bilifox/pages/article/view.dart';
@@ -466,9 +467,12 @@ class ReplyItemGrpc extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
 
-    return reason != null
-        ? _buildPlaceholder(context, colorScheme)
-        : _buildCommon(context, colorScheme);
+    if (reason != null) return _buildPlaceholder(context, colorScheme);
+    return DafeiyuCommentGuard(
+      key: ValueKey(replyItem.id),
+      reply: replyItem,
+      child: _buildCommon(context, colorScheme),
+    );
   }
 
   Widget _buildPlaceholder(BuildContext context, ColorScheme colorScheme) {
@@ -897,59 +901,63 @@ class ReplyItemGrpc extends StatelessWidget {
       ),
     );
 
-    return InkWell(
-      borderRadius: borderRadius,
-      onTap: () => replyReply?.call(replyItem, childReply.id.toInt()),
-      onLongPress: showMore,
-      onSecondaryTap: PlatformUtils.isMobile ? null : showMore,
-      child: Padding(
-        padding: padding,
-        child: TextEllipsis.rich(
-          style: TextStyle(
-            height: 1.6,
-            fontSize: 14,
-            color: colorScheme.onSurface.withValues(alpha: 0.85),
-          ),
-          overflow: TextOverflow.ellipsis,
-          maxLines: 2,
-          TextSpan(
-            children: [
-              TextSpan(
-                text: childReply.member.name,
-                style: TextStyle(color: colorScheme.primary),
-                recognizer: NoDeadlineTapGestureRecognizer()
-                  ..onTap = () {
-                    feedBack();
-                    Get.toNamed(
-                      '/member?mid=${childReply.member.mid}',
-                    );
-                  },
-              ),
-              if (childReply.mid == upMid) ...[
-                const TextSpan(text: ' '),
-                const WidgetSpan(
-                  alignment: .middle,
-                  child: PBadge(
-                    text: 'UP',
-                    size: .small,
-                    isStack: false,
-                    fontSize: 9,
-                    textScaleFactor: 1,
-                  ),
+    return DafeiyuCommentGuard(
+      key: ValueKey(childReply.id),
+      reply: childReply,
+      child: InkWell(
+        borderRadius: borderRadius,
+        onTap: () => replyReply?.call(replyItem, childReply.id.toInt()),
+        onLongPress: showMore,
+        onSecondaryTap: PlatformUtils.isMobile ? null : showMore,
+        child: Padding(
+          padding: padding,
+          child: TextEllipsis.rich(
+            style: TextStyle(
+              height: 1.6,
+              fontSize: 14,
+              color: colorScheme.onSurface.withValues(alpha: 0.85),
+            ),
+            overflow: TextOverflow.ellipsis,
+            maxLines: 2,
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: childReply.member.name,
+                  style: TextStyle(color: colorScheme.primary),
+                  recognizer: NoDeadlineTapGestureRecognizer()
+                    ..onTap = () {
+                      feedBack();
+                      Get.toNamed(
+                        '/member?mid=${childReply.member.mid}',
+                      );
+                    },
                 ),
-                const TextSpan(text: ' '),
+                if (childReply.mid == upMid) ...[
+                  const TextSpan(text: ' '),
+                  const WidgetSpan(
+                    alignment: .middle,
+                    child: PBadge(
+                      text: 'UP',
+                      size: .small,
+                      isStack: false,
+                      fontSize: 9,
+                      textScaleFactor: 1,
+                    ),
+                  ),
+                  const TextSpan(text: ' '),
+                ],
+                if (childReply.root == childReply.parent)
+                  const TextSpan(text: ': ')
+                else if (childReply.mid != upMid)
+                  const TextSpan(text: ' '),
+                _buildMessage(
+                  context,
+                  colorScheme,
+                  childReply.content,
+                  childReply.replyControl,
+                ),
               ],
-              if (childReply.root == childReply.parent)
-                const TextSpan(text: ': ')
-              else if (childReply.mid != upMid)
-                const TextSpan(text: ' '),
-              _buildMessage(
-                context,
-                colorScheme,
-                childReply.content,
-                childReply.replyControl,
-              ),
-            ],
+            ),
           ),
         ),
       ),
