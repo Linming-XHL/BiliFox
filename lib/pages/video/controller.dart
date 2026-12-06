@@ -1612,6 +1612,14 @@ class VideoDetailController extends GetxController
       SmartDialog.showToast('本地文件无法从 Bilibili TV 接口获取播放地址');
       return;
     }
+    if (videoType == VideoType.pugv) {
+      SmartDialog.showToast('课程视频暂不支持 Bilibili TV 直连取流');
+      return;
+    }
+    if (!isUgc && epId == null) {
+      SmartDialog.showToast('番剧缺少剧集 ID，无法获取电视端播放地址');
+      return;
+    }
 
     final initialQuality = currentVideoQa.value?.code;
     if (initialQuality == null) {
