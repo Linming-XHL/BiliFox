@@ -119,7 +119,7 @@ class _DLNAPageState extends State<DLNAPage> {
     DlnaMedia? pending;
     var changedReceiver = false;
     var started = false;
-    var failureMessage = '无法启动本地投屏服务';
+    var failureMessage = '投屏设备缺少有效的播放控制地址';
     try {
       normalizeLegacyDlnaControlUrls(device);
       pending = await DlnaMedia.open(
@@ -190,7 +190,7 @@ class _DLNAPageState extends State<DLNAPage> {
       if (!sameDevice) await _stopDevice(previous);
       await oldMedia?.close();
       if (previous == null) await _cast.pauseLocalPlayer();
-    } catch (_) {
+    } catch (error) {
       final previousUrl = _mediaUrl;
       if (changedReceiver &&
           mounted &&
@@ -211,7 +211,11 @@ class _DLNAPageState extends State<DLNAPage> {
       } else if (changedReceiver) {
         await _stopDevice(device);
       }
-      if (mounted && !started) SmartDialog.showToast(failureMessage);
+      if (mounted && !started) {
+        SmartDialog.showToast(
+          error is DlnaStartupException ? error.message : failureMessage,
+        );
+      }
     } finally {
       _preparingMedia = null;
       try {
