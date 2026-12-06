@@ -1,3 +1,4 @@
+import 'package:bilifox/models/video/play/url.dart';
 import 'package:bilifox/utils/dlna_utils.dart';
 import 'package:dlna_dart/dlna.dart';
 import 'package:dlna_dart/xmlParser.dart';
@@ -76,6 +77,41 @@ void main() {
         'http://192.0.2.1:54321/_urn:schemas-upnp-org:service:${service}_control',
       );
     }
+  });
+
+  test('TV cast keeps signed URLs and their backups in response order', () {
+    const primary = 'https://primary.example/video.mp4?token=a%2Bb&expiry=1';
+    const backup = 'http://backup.example/video.mp4?expiry=2';
+    final response = PlayUrlModel.fromJson({
+      'quality': 64,
+      'durl': [
+        {
+          'url': primary,
+          'backup_url': [primary, 'file:///video.mp4', backup, '/video.mp4'],
+        },
+      ],
+    });
+    expect(dlnaTvUrls(response), [primary, backup]);
+  });
+
+  test('TV cast rejects empty and segmented responses', () {
+    expect(dlnaTvUrls(PlayUrlModel()), isEmpty);
+    final response = PlayUrlModel.fromJson({
+      'durl': [
+        {'url': 'https://example.com/part1.mp4'},
+        {'url': 'https://example.com/part2.mp4'},
+      ],
+    });
+    expect(dlnaTvUrls(response), isEmpty);
+  });
+
+  test('DLNA uses the MIME of the TV stream', () {
+    expect(
+      dlnaTvMime('https://example.com/v.flv?token=1', 'mp4'),
+      VideoMime.flv,
+    );
+    expect(dlnaTvMime('https://example.com/v', 'hdmp4'), VideoMime.mp4);
+    expect(dlnaTvMime('https://example.com/v.m3u8', null), VideoMime.hls);
   });
 
   test('DIDL metadata stays escaped inside the SOAP text argument', () {

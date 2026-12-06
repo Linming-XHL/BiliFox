@@ -6,8 +6,7 @@ import 'package:bilifox/common/widgets/loading_widget/loading_widget.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/models/common/video/base_quality.dart';
-import 'package:bilifox/services/dlna_danmaku.dart';
-import 'package:bilifox/services/dlna_media.dart';
+import 'package:bilifox/http/video.dart';
 import 'package:bilifox/utils/device_utils.dart';
 import 'package:bilifox/utils/dlna_utils.dart';
 import 'package:bilifox/utils/permission_handler.dart';
@@ -34,21 +33,20 @@ class _DLNAPageState extends State<DLNAPage> {
             int initialQuality,
             List<VideoQuality> qualities,
             int cid,
+            int objectId,
+            int playurlType,
             int durationMs,
             Duration position,
-            DlnaTracks Function(int) resolveTracks,
             Future<void> Function() pauseLocalPlayer,
           });
   late int _quality = _cast.initialQuality;
-  DlnaMedia? _media;
-  Uri? _mediaUrl;
-  DlnaMedia? _preparingMedia;
+  ({String url, VideoMime mime})? _media;
+  late final _qualities = {
+    for (final quality in _cast.qualities) quality.code: quality,
+  };
   Timer? _positionTimer;
   bool _polling = false;
   bool _playing = false;
-  bool _danmaku = false;
-  String? _danmakuScript;
-  bool _loadedDanmaku = false;
   late int _position = _cast.position.inSeconds;
   late int _duration = _cast.durationMs ~/ 1000;
   double? _scrubPosition;
@@ -107,119 +105,176 @@ class _DLNAPageState extends State<DLNAPage> {
     }
   }
 
-  Future<void> _castTo(
-    DLNADevice device,
-    String key,
-    int quality, {
-    bool? danmaku,
-  }) async {
+  Future<void> _castTo(DLNADevice device, String key, int quality) async {
     if (_isCasting) return;
-    final showDanmaku = danmaku ?? _danmaku;
     setState(() => _isCasting = true);
-    DlnaMedia? pending;
     var changedReceiver = false;
-    var started = false;
-    var failureMessage = '无法启动本地投屏服务';
+    var failureMessage = '获取 TV 投屏地址失败，请稍后重试';
     try {
       normalizeLegacyDlnaControlUrls(device);
-      pending = await DlnaMedia.open(
-        Uri.parse(device.controlURL('AVTransport')),
+      final result = await VideoHttp.tvPlayUrl(
+        cid: _cast.cid,
+        objectId: _cast.objectId,
+        playurlType: _cast.playurlType,
+        qn: quality,
       );
       if (!mounted) return;
-      setState(() => _preparingMedia = pending);
-      failureMessage = '获取电视弹幕失败';
-      if (showDanmaku && !_loadedDanmaku) {
-        _danmakuScript = await buildDlnaDanmaku(_cast.cid, _cast.durationMs);
-        _loadedDanmaku = true;
+      final response = result.dataOrNull;
+      if (response == null) {
+        await result.toast();
+        return;
       }
-      if (!mounted) return;
-      failureMessage = '本地音视频封装失败，尚未向设备发送视频';
-      final url = await pending.prepare(
-        _cast.resolveTracks(quality),
-        showDanmaku ? _danmakuScript : null,
-      );
-      if (!mounted) return;
+      final urls = dlnaTvUrls(response);
+      if (urls.isEmpty) {
+        SmartDialog.showToast('TV 接口未返回可投屏的单地址视频流');
+        return;
+      }
 
       final previous = _lastDevice;
-      final oldMedia = _media;
       final sameDevice = _lastDeviceKey == key;
       final keepPaused = previous != null && !_playing;
       final position = await _readPosition(previous);
       if (!mounted) return;
-      failureMessage = '接收设备未接受投屏地址';
-      await device.setUrl(
-        url.toString(),
-        title: _cast.title,
-        type: VideoMime.mp4,
-      );
-      changedReceiver = true;
-      failureMessage = '接收设备已收到地址，但未开始播放';
-      try {
-        await device.play();
-      } catch (_) {
-        // Some receivers auto-play on SetAVTransportURI and reject Play.
-        final transport = TransportInfoParser(await device.getTransportInfo());
-        if (transport.CurrentTransportState != 'PLAYING') rethrow;
+      ({String url, VideoMime mime})? media;
+      for (final url in urls) {
+        final mime = dlnaTvMime(url, response.format);
+        try {
+          failureMessage = '接收设备未接受投屏地址';
+          await device.setUrl(url, title: _cast.title, type: mime);
+          changedReceiver = true;
+          if (!mounted) {
+            await _stopDevice(device);
+            return;
+          }
+          failureMessage = '接收设备未能播放 TV 视频流';
+          await _startPlayback(device);
+          media = (url: url, mime: mime);
+          break;
+        } catch (_) {
+          if (!mounted) {
+            if (changedReceiver) await _stopDevice(device);
+            return;
+          }
+        }
       }
-      if (position > 0) {
-        await _restorePosition(device, position);
-      }
+      if (media == null) throw StateError(failureMessage);
+      if (position > 0) await _restorePosition(device, position);
       if (keepPaused) await device.pause();
       if (!mounted) {
         await _stopDevice(device);
         return;
       }
 
+      final actualQuality = response.quality;
       setState(() {
-        _media = pending;
-        _mediaUrl = url;
+        _media = media;
         _lastDevice = device;
         _lastDeviceKey = key;
-        _quality = quality;
-        _danmaku = showDanmaku;
+        _quality = actualQuality != null && actualQuality > 0
+            ? actualQuality
+            : quality;
+        for (final code in {_quality, ...?response.acceptQuality}) {
+          if (code > 0) {
+            _qualities.putIfAbsent(
+              code,
+              () => VideoQuality.fromFormat(code, response.supportFormats),
+            );
+          }
+        }
         _playing = !keepPaused;
         _position = position;
+        if (response.timeLength case final duration? when duration > 0) {
+          _duration = duration ~/ 1000;
+        }
       });
-      pending = null;
       changedReceiver = false;
-      started = true;
       _positionTimer ??= Timer.periodic(
         const Duration(seconds: 1),
         (_) => unawaited(_pollPosition()),
       );
-      if (!sameDevice) await _stopDevice(previous);
-      await oldMedia?.close();
-      if (previous == null) await _cast.pauseLocalPlayer();
-    } catch (_) {
-      final previousUrl = _mediaUrl;
-      if (changedReceiver &&
-          mounted &&
-          _lastDeviceKey == key &&
-          previousUrl != null) {
-        try {
-          await device.setUrl(
-            previousUrl.toString(),
-            title: _cast.title,
-            type: VideoMime.mp4,
-          );
-          await device.play();
-          await _restorePosition(device, _position);
-          if (!_playing) await device.pause();
-        } catch (_) {
-          await _stopDevice(device);
-        }
-      } else if (changedReceiver) {
-        await _stopDevice(device);
+      if (actualQuality != null &&
+          actualQuality > 0 &&
+          actualQuality != quality) {
+        final actual = _qualities[_quality]!.shortDesc;
+        SmartDialog.showToast('TV 接口返回的投屏清晰度为 $actual');
       }
-      if (mounted && !started) SmartDialog.showToast(failureMessage);
+      if (!sameDevice) await _stopDevice(previous);
+      if (previous == null) {
+        try {
+          await _cast.pauseLocalPlayer();
+        } catch (_) {
+          if (mounted) SmartDialog.showToast('已开始投屏，手机端暂停失败');
+        }
+      }
+    } catch (_) {
+      if (changedReceiver) await _recoverReceiver(device, key);
+      if (mounted) SmartDialog.showToast(failureMessage);
     } finally {
-      _preparingMedia = null;
+      if (mounted) setState(() => _isCasting = false);
+    }
+  }
+
+  Future<void> _startPlayback(DLNADevice device) async {
+    try {
+      await device.play();
+    } catch (_) {
+      // Some receivers auto-play on SetAVTransportURI and reject Play.
+      final state = TransportInfoParser(await device.getTransportInfo());
+      if (state.CurrentTransportState != 'PLAYING') rethrow;
+      return;
+    }
+    // A successful SOAP response only acknowledges the command. Some
+    // receivers surface CDN or decoder errors through GetTransportInfo.
+    for (var attempt = 0; attempt < 3 && mounted; attempt++) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      if (!mounted) return;
+      TransportInfoParser transport;
       try {
-        await pending?.close();
-      } finally {
-        if (mounted) setState(() => _isCasting = false);
+        transport = TransportInfoParser(await device.getTransportInfo());
+      } catch (_) {
+        return; // Some receivers do not implement GetTransportInfo.
+      }
+      if (transport.CurrentTransportStatus == 'ERROR_OCCURRED') {
+        throw StateError('DLNA receiver reported a playback error');
+      }
+      switch (transport.CurrentTransportState) {
+        case 'PLAYING':
+        case '':
+          return;
+        case 'STOPPED':
+        case 'NO_MEDIA_PRESENT':
+          if (attempt == 2) {
+            throw StateError('DLNA receiver did not start playback');
+          }
       }
     }
+  }
+
+  Future<void> _recoverReceiver(DLNADevice device, String key) async {
+    final previous = _media;
+    if (mounted && _lastDeviceKey == key && previous != null) {
+      try {
+        await device.setUrl(
+          previous.url,
+          title: _cast.title,
+          type: previous.mime,
+        );
+        await _startPlayback(device);
+        await _restorePosition(device, _position);
+        if (!_playing) await device.pause();
+        if (mounted) return;
+      } catch (_) {
+        if (mounted) {
+          setState(() {
+            _media = null;
+            _lastDevice = null;
+            _lastDeviceKey = null;
+            _playing = false;
+          });
+        }
+      }
+    }
+    await _stopDevice(device);
   }
 
   Future<int> _readPosition(DLNADevice? device) async {
@@ -340,9 +395,7 @@ class _DLNAPageState extends State<DLNAPage> {
                     ? null
                     : () => _control((device) async {
                         await device.stop();
-                        await _media?.close();
                         _media = null;
-                        _mediaUrl = null;
                         _lastDevice = null;
                         _lastDeviceKey = null;
                         _playing = false;
@@ -362,8 +415,6 @@ class _DLNAPageState extends State<DLNAPage> {
     _searcher.stop();
     _positionTimer?.cancel();
     unawaited(_stopDevice(_lastDevice));
-    unawaited(_media?.close());
-    unawaited(_preparingMedia?.close());
     _lastDevice = null;
     _lastDeviceKey = null;
     super.dispose();
@@ -394,7 +445,9 @@ class _DLNAPageState extends State<DLNAPage> {
               trailing: DropdownButton<int>(
                 value: _quality,
                 items: [
-                  for (final quality in _cast.qualities)
+                  for (final quality
+                      in (_qualities.values.toList()
+                        ..sort((a, b) => b.code.compareTo(a.code))))
                     DropdownMenuItem(
                       value: quality.code,
                       child: Text(quality.shortDesc),
@@ -412,32 +465,6 @@ class _DLNAPageState extends State<DLNAPage> {
                         }
                       },
               ),
-            ),
-          ),
-          if (_isCasting && _preparingMedia != null)
-            const SliverToBoxAdapter(
-              child: ListTile(title: Text('正在准备本地投屏文件…')),
-            ),
-          SliverToBoxAdapter(
-            child: SwitchListTile(
-              title: const Text('电视弹幕'),
-              subtitle: const Text('开启后需要重新生成带弹幕的视频'),
-              value: _danmaku,
-              onChanged: _isCasting
-                  ? null
-                  : (value) {
-                      final device = _lastDevice;
-                      if (device == null) {
-                        setState(() => _danmaku = value);
-                      } else {
-                        _castTo(
-                          device,
-                          _lastDeviceKey!,
-                          _quality,
-                          danmaku: value,
-                        );
-                      }
-                    },
             ),
           ),
           if (_lastDevice != null) SliverToBoxAdapter(child: _controls()),

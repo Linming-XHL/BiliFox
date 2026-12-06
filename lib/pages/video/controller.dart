@@ -51,7 +51,6 @@ import 'package:bilifox/plugin/pl_player/controller.dart';
 import 'package:bilifox/plugin/pl_player/models/data_source.dart';
 import 'package:bilifox/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:bilifox/plugin/pl_player/models/play_status.dart';
-import 'package:bilifox/services/dlna_media.dart';
 import 'package:bilifox/services/download/download_service.dart';
 import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/connectivity_utils.dart';
@@ -1608,51 +1607,27 @@ class VideoDetailController extends GetxController
   }
 
   void onCast() {
+    if (isFileSource) {
+      SmartDialog.showToast('本地文件没有可用于投屏的 TV 播放地址');
+      return;
+    }
     final initialQuality = currentVideoQa.value?.code;
-    if (initialQuality == null) {
+    final videoCid = cid.value;
+    final objectId = isUgc ? aid : epId;
+    if (initialQuality == null ||
+        initialQuality <= 0 ||
+        videoCid <= 0 ||
+        objectId == null ||
+        objectId <= 0) {
       SmartDialog.showToast('视频还在加载，请稍后再试');
       return;
     }
-    final streams = data.dash?.video;
-    if (streams == null || streams.isEmpty) {
-      SmartDialog.showToast('该视频没有可用于本地封装的分离音视频流');
-      return;
-    }
-    final videoCid = cid.value;
     final formats = data.supportFormats;
-    final selectedCodec = currentDecodeFormats;
-    final audioTracks = data.dash?.audio;
-    final selectedAudio = audioUrl?.isNotEmpty == true
-        ? audioUrl
-        : audioTracks != null && audioTracks.isNotEmpty
-        ? VideoUtils.getCdnUrl(audioTracks.first.playUrls, isAudio: true)
-        : null;
-    final qualityCodes =
-        streams
-            .map((stream) => stream.id)
-            .where((id) => id > 0)
-            .toSet()
-            .toList()
-          ..sort((a, b) => b.compareTo(a));
-
-    if (qualityCodes.isEmpty) {
-      SmartDialog.showToast('当前视频没有可用于投屏的清晰度');
-      return;
-    }
-
-    DlnaTracks resolveTracks(int quality) {
-      final variants = streams.where((stream) => stream.id == quality);
-      final video =
-          variants.firstWhereOrNull(
-            (stream) =>
-                selectedCodec.codes.any((stream.codecs ?? '').startsWith),
-          ) ??
-          variants.first;
-      return (
-        video: VideoUtils.getCdnUrl(video.playUrls),
-        audio: selectedAudio,
-      );
-    }
+    final qualityCodes = {
+      initialQuality,
+      ...?data.acceptQuality,
+      for (final stream in data.dash?.video ?? <VideoItem>[]) stream.id,
+    }.where((code) => code > 0).toList()..sort((a, b) => b.compareTo(a));
 
     String? title;
     try {
@@ -1672,10 +1647,10 @@ class VideoDetailController extends GetxController
       '/dlna',
       arguments: (
         title: title ?? '',
-        initialQuality: qualityCodes.contains(initialQuality)
-            ? initialQuality
-            : qualityCodes.first,
+        initialQuality: initialQuality,
         cid: videoCid,
+        objectId: objectId,
+        playurlType: isUgc ? 1 : 2,
         durationMs: data.timeLength ?? 0,
         position:
             plPlayerController.videoPlayerController?.state.position ??
@@ -1684,7 +1659,6 @@ class VideoDetailController extends GetxController
           for (final code in qualityCodes)
             VideoQuality.fromFormat(code, formats),
         ],
-        resolveTracks: resolveTracks,
         pauseLocalPlayer: () => plPlayerController.pause(),
       ),
     );
