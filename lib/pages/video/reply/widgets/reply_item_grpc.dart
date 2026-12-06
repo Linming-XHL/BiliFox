@@ -620,25 +620,39 @@ class ReplyItemGrpc extends StatelessWidget {
         ),
         trailing: trailing,
       ),
-      timeLine: Text.rich(
-        maxLines: 1,
-        overflow: .ellipsis,
-        style: TextStyle(fontSize: 11, color: colorScheme.outline),
-        TextSpan(
-          text: replyLevel == 0
-              ? DateFormatUtils.format(
-                  replyItem.ctime.toInt(),
-                  format: DateFormatUtils.longFormatDs,
-                )
-              : DateFormatUtils.dateFormat(replyItem.ctime.toInt()),
-          children: replyItem.replyControl.hasLocation()
-              ? [
-                  TextSpan(
-                    text: ' • ${replyItem.replyControl.location}',
-                  ),
-                ]
-              : null,
-        ),
+      timeLine: Row(
+        spacing: 6,
+        mainAxisSize: .max,
+        children: [
+          Expanded(
+            child: Text.rich(
+              maxLines: 1,
+              overflow: .ellipsis,
+              style: TextStyle(fontSize: 11, color: colorScheme.outline),
+              TextSpan(
+                text: replyLevel == 0
+                    ? DateFormatUtils.format(
+                        replyItem.ctime.toInt(),
+                        format: DateFormatUtils.longFormatDs,
+                      )
+                    : DateFormatUtils.dateFormat(replyItem.ctime.toInt()),
+                children: replyItem.replyControl.hasLocation()
+                    ? [
+                        TextSpan(
+                          text: ' • ${replyItem.replyControl.location}',
+                        ),
+                      ]
+                    : null,
+              ),
+            ),
+          ),
+          // 大肥鱼成分药丸：紧跟时间/IP 属地，不单独浮在评论上方。
+          FishCommentPill(
+            replyId: replyItem.id.toString(),
+            accountId: replyItem.mid.toString(),
+            accountName: replyItem.member.name,
+          ),
+        ],
       ),
     );
   }
@@ -960,6 +974,18 @@ class ReplyItemGrpc extends StatelessWidget {
                   colorScheme,
                   childReply.content,
                   childReply.replyControl,
+                ),
+                // 楼中楼没有独立 IP 属地行，药丸跟在内容末尾。
+                WidgetSpan(
+                  alignment: .middle,
+                  child: Padding(
+                    padding: const .only(left: 4),
+                    child: FishCommentPill(
+                      replyId: childReply.id.toString(),
+                      accountId: childReply.mid.toString(),
+                      accountName: childReply.member.name,
+                    ),
+                  ),
                 ),
               ],
             ),

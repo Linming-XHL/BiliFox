@@ -187,7 +187,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
       sign: card.sign,
       level: card.levelInfo?.currentLevel,
       official: official?.type,
-      vip: (card.vip?.type ?? 0) > 0 ? 1 : 0,
+      vip: (card.vip?.status ?? 0) > 0 && (card.vip?.type ?? 0) > 0 ? 1 : 0,
       avatar: card.face,
       fans: card.fans ?? 0,
       archiveCount: 0,

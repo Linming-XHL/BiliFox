@@ -11,7 +11,6 @@ library;
 
 import 'package:bilifox/common/widgets/badge.dart';
 import 'package:bilifox/common/widgets/dialog/dialog.dart';
-import 'package:bilifox/models/common/badge_type.dart';
 import 'package:bilifox/pages/dafeiyu/ai_judge.dart';
 import 'package:bilifox/services/dafeiyu/avatar.dart';
 import 'package:bilifox/services/dafeiyu/detector.dart';
@@ -187,23 +186,20 @@ class DafeiyuCommentGuard extends StatelessWidget {
       );
     }
 
-    return Column(
-      crossAxisAlignment: .start,
-      children: [
-        _FishBadgeRow(
-          replyId: replyId,
-          accountId: accountId,
-          accountName: accountName,
-        ),
-        child,
-      ],
-    );
+    // 判定结果不再单独浮在评论上方，改为极小药丸内嵌在 IP 属地旁
+    // （见 reply_item_grpc.dart 的 timeLine）。
+    return child;
   }
 }
 
 /// 标签行：等级徽标 + 分数，点开看判定理由。
-class _FishBadgeRow extends StatelessWidget {
-  const _FishBadgeRow({
+/// 评论判定药丸：极小圆角，显示「人类 0%」等，内嵌在 IP 属地旁。
+///
+/// 从会话作用域读取判定；点击展开理由与本地操作。未开启插件或没有判定
+/// 时返回空 widget，不影响现有评论显示。
+class FishCommentPill extends StatelessWidget {
+  const FishCommentPill({
+    super.key,
     required this.replyId,
     required this.accountId,
     required this.accountName,
@@ -219,244 +215,226 @@ class _FishBadgeRow extends StatelessWidget {
     final verdict = session?.verdictOfReply(replyId);
     if (session == null || verdict == null) return const SizedBox.shrink();
 
-    final level = verdict.levelAt(session.threshold);
     final colorScheme = ColorScheme.of(context);
-    final allowed = DafeiyuPrefs.isAllowed(accountId);
-    final inList = DafeiyuPrefs.isHidden(accountId);
-
-    final (PBadgeType type, String label) = switch (level) {
-      FishLevel.fish => (PBadgeType.error, '大肥鱼'),
-      FishLevel.suspect => (PBadgeType.line_primary, '疑似肥鱼'),
-      FishLevel.human => (PBadgeType.secondary, '人类'),
+    final level = verdict.levelAt(session.threshold);
+    final (Color fg, Color bg) = switch (level) {
+      FishLevel.fish => (
+        colorScheme.onErrorContainer,
+        colorScheme.errorContainer,
+      ),
+      FishLevel.suspect => (
+        colorScheme.onTertiaryContainer,
+        colorScheme.tertiaryContainer,
+      ),
+      FishLevel.human => (
+        colorScheme.outline,
+        colorScheme.surfaceContainerHighest,
+      ),
     };
+    return GestureDetector(
+      behavior: .opaque,
+      onTap: () => showFishReasonsDialog(
+        context,
+        session: session,
+        replyId: replyId,
+        accountId: accountId,
+        accountName: accountName,
+      ),
+      child: Container(
+        padding: const .symmetric(horizontal: 5, vertical: 1),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: const .all(.circular(7)),
+        ),
+        child: Text(
+          '${level.label} ${verdict.score}%',
+          style: TextStyle(fontSize: 9, height: 1.1, color: fg),
+        ),
+      ),
+    );
+  }
+}
 
-    return Padding(
-      padding: const .fromLTRB(12, 6, 12, 0),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        crossAxisAlignment: .center,
-        children: [
-          InkWell(
-            borderRadius: const .all(.circular(4)),
-            onTap: () => _showReasons(context, session, verdict, level),
-            child: Row(
-              mainAxisSize: .min,
-              children: [
-                PBadge(
-                  text: label,
-                  type: type,
-                  size: .small,
-                  isStack: false,
-                  fontSize: 10,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${verdict.score}%',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: colorScheme.outline,
+/// 展开某条评论的判定理由，并提供本地隐藏 / 白名单操作。
+Future<void> showFishReasonsDialog(
+  BuildContext context, {
+  required DafeiyuSession session,
+  required String replyId,
+  required String accountId,
+  required String accountName,
+}) async {
+  final verdict = session.verdictOfReply(replyId);
+  if (verdict == null) return;
+  final level = verdict.levelAt(session.threshold);
+  final allowed = DafeiyuPrefs.isAllowed(accountId);
+  final inList = DafeiyuPrefs.isHidden(accountId);
+  final colorScheme = ColorScheme.of(context);
+  final reasons = verdict.reasons.take(12).toList();
+
+  await showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text('${level.label}鉴定 · ${verdict.score}%'),
+      content: SizedBox(
+        width: 320,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: .start,
+            mainAxisSize: .min,
+            children: [
+              Text(
+                accountName,
+                style: TextStyle(fontSize: 13, color: colorScheme.outline),
+              ),
+              const SizedBox(height: 10),
+              if (inList)
+                const Padding(
+                  padding: .only(bottom: 6),
+                  child: PBadge(
+                    text: '已在隐藏名单',
+                    type: .line_secondary,
+                    size: .small,
+                    isStack: false,
+                    fontSize: 10,
                   ),
                 ),
-                if (verdict.aiScore != null) ...[
-                  const SizedBox(width: 4),
-                  Text(
-                    'AI ${verdict.aiScore}%',
+              if (allowed)
+                const Padding(
+                  padding: .only(bottom: 6),
+                  child: PBadge(
+                    text: '白名单',
+                    type: .secondary,
+                    size: .small,
+                    isStack: false,
+                    fontSize: 10,
+                  ),
+                ),
+              if (verdict.offlineScore != null)
+                Padding(
+                  padding: const .only(bottom: 6),
+                  child: Text(
+                    '离线规则 ${verdict.offlineScore}% · '
+                    'DeepSeek ${verdict.aiScore}%',
+                    style: TextStyle(fontSize: 12, color: colorScheme.outline),
+                  ),
+                ),
+              if (verdict.aiReason case final reason?)
+                Padding(
+                  padding: const .only(bottom: 8),
+                  child: Text(
+                    'DeepSeek：$reason',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: colorScheme.primary,
                     ),
                   ),
-                ],
-              ],
-            ),
-          ),
-          if (inList)
-            const PBadge(
-              text: '已在隐藏名单',
-              type: .line_secondary,
-              size: .small,
-              isStack: false,
-              fontSize: 10,
-            ),
-          if (allowed)
-            const PBadge(
-              text: '白名单',
-              type: .secondary,
-              size: .small,
-              isStack: false,
-              fontSize: 10,
-            ),
-          if (level != FishLevel.human && !allowed)
-            TextButton(
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, 28),
-                padding: const .symmetric(horizontal: 8),
-                visualDensity: .compact,
-              ),
-              onPressed: () => _confirmHide(context, session),
-              child: const Text('隐藏', style: TextStyle(fontSize: 12)),
-            ),
-          if (level != FishLevel.human && !allowed)
-            TextButton(
-              style: TextButton.styleFrom(
-                minimumSize: const Size(0, 28),
-                padding: const .symmetric(horizontal: 8),
-                visualDensity: .compact,
-              ),
-              onPressed: () => _markHuman(context, session),
-              child: const Text('是人类', style: TextStyle(fontSize: 12)),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _confirmHide(
-    BuildContext context,
-    DafeiyuSession session,
-  ) async {
-    final ok = await showConfirmDialog(
-      context: context,
-      title: const Text('在本页隐藏这个账号？'),
-      content: const Text(
-        '只改变你本地看到的显示：不会删除、举报或在 B 站拉黑。'
-        '该账号在本页的评论会被隐藏，并加入本地隐藏名单。',
-      ),
-    );
-    if (!ok) return;
-    final result = await session.hideAccount(accountId);
-    if (!result.accepted) {
-      SmartDialog.showToast(result.reason ?? '无法隐藏');
-    }
-  }
-
-  Future<void> _markHuman(
-    BuildContext context,
-    DafeiyuSession session,
-  ) async {
-    final ok = await showConfirmDialog(
-      context: context,
-      title: const Text('把这位标记为人类？'),
-      content: const Text('加入白名单后，这位在本页的评论不再被判定或隐藏。'),
-    );
-    if (!ok) return;
-    await session.markHuman(accountId);
-    SmartDialog.showToast('已加入白名单');
-  }
-
-  void _showReasons(
-    BuildContext context,
-    DafeiyuSession session,
-    FishVerdict verdict,
-    FishLevel level,
-  ) {
-    showDialog<void>(
-      context: context,
-      builder: (context) {
-        final colorScheme = ColorScheme.of(context);
-        final reasons = verdict.reasons.take(12).toList();
-        return AlertDialog(
-          title: Text('${level.label}鉴定 · ${verdict.score}%'),
-          content: SizedBox(
-            width: 320,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: .start,
-                mainAxisSize: .min,
-                children: [
-                  Text(
-                    accountName,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: colorScheme.outline,
+                ),
+              if (reasons.isEmpty)
+                const Text('没有明显的 AI 特征')
+              else
+                for (final reason in reasons)
+                  Padding(
+                    padding: const .symmetric(vertical: 3),
+                    child: Row(
+                      crossAxisAlignment: .start,
+                      children: [
+                        SizedBox(
+                          width: 40,
+                          child: Text(
+                            '${reason.weight > 0 ? '+' : ''}${reason.weight}',
+                            textAlign: .end,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: reason.weight < 0
+                                  ? colorScheme.tertiary
+                                  : colorScheme.error,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: .start,
+                            children: [
+                              Text(
+                                reason.why,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                              if (reason.hit case final hit?
+                                  when hit.isNotEmpty)
+                                Text(
+                                  '「$hit」',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: colorScheme.outline,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  if (verdict.offlineScore != null)
-                    Padding(
-                      padding: const .only(bottom: 6),
-                      child: Text(
-                        '离线规则 ${verdict.offlineScore}% · '
-                        'DeepSeek ${verdict.aiScore}%',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: colorScheme.outline,
-                        ),
-                      ),
-                    ),
-                  if (verdict.aiReason case final reason?)
-                    Padding(
-                      padding: const .only(bottom: 8),
-                      child: Text(
-                        'DeepSeek：$reason',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                  if (reasons.isEmpty)
-                    const Text('没有明显的 AI 特征')
-                  else
-                    for (final reason in reasons)
-                      Padding(
-                        padding: const .symmetric(vertical: 3),
-                        child: Row(
-                          crossAxisAlignment: .start,
-                          children: [
-                            SizedBox(
-                              width: 40,
-                              child: Text(
-                                '${reason.weight > 0 ? '+' : ''}${reason.weight}',
-                                textAlign: .end,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: .bold,
-                                  color: reason.weight < 0
-                                      ? colorScheme.tertiary
-                                      : colorScheme.error,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: .start,
-                                children: [
-                                  Text(
-                                    reason.why,
-                                    style: const TextStyle(fontSize: 13),
-                                  ),
-                                  if (reason.hit case final hit?
-                                      when hit.isNotEmpty)
-                                    Text(
-                                      '「$hit」',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: colorScheme.outline,
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                ],
-              ),
-            ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('关闭'),
-            ),
-          ],
-        );
-      },
-    );
-  }
+        ),
+      ),
+      actions: [
+        if (level != FishLevel.human && !allowed)
+          TextButton(
+            onPressed: () async {
+              final ok = await showConfirmDialog(
+                context: context,
+                title: const Text('在本页隐藏这个账号？'),
+                content: const Text(
+                  '只改变你本地看到的显示：不会删除、举报或在 B 站拉黑。'
+                  '该账号在本页的评论会被隐藏，并加入本地隐藏名单。',
+                ),
+              );
+              if (!ok) return;
+              final result = await session.hideAccount(accountId);
+              if (!context.mounted) return;
+              SmartDialog.showToast(
+                result.accepted ? '已在本页隐藏' : (result.reason ?? '无法隐藏'),
+              );
+              Navigator.of(context).pop();
+            },
+            child: const Text('隐藏'),
+          ),
+        if (!allowed)
+          TextButton(
+            onPressed: () async {
+              final ok = await showConfirmDialog(
+                context: context,
+                title: const Text('把这位标记为人类？'),
+                content: const Text('加入白名单后，这位在本页的评论不再被判定或隐藏。'),
+              );
+              if (!ok) return;
+              await session.markHuman(accountId);
+              if (!context.mounted) return;
+              SmartDialog.showToast('已加入白名单');
+              Navigator.of(context).pop();
+            },
+            child: const Text('是人类'),
+          ),
+        if (allowed)
+          TextButton(
+            onPressed: () async {
+              await session.unmarkHuman(accountId);
+              if (!context.mounted) return;
+              SmartDialog.showToast('已移出白名单');
+              Navigator.of(context).pop();
+            },
+            child: const Text('取消白名单'),
+          ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('关闭'),
+        ),
+      ],
+    ),
+  );
 }
 
 /// 折叠占位：一行小字 + 「显示」。

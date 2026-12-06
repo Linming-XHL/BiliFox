@@ -20,6 +20,13 @@ import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
 import 'package:bilifox/services/dafeiyu/detector.dart';
 import 'package:bilifox/services/dafeiyu/session.dart';
 
+/// 由 B 站的 vipType / vipStatus 得出「当前有效大会员」值。
+///
+/// gRPC 同时给出会员类型（vipType）与是否当前有效（vipStatus）。只看
+/// vipType 会把已过期的会员也算成开着大会员；这里要求 vipStatus > 0
+/// 才认为有效，与上游 `acc.vip`（当前有效）语义一致。
+int fishVipValue(int vipType, int vipStatus) => vipStatus > 0 ? vipType : 0;
+
 /// 单条评论转换。
 ///
 /// [rootId] 为空表示顶层评论；楼中楼回复需要传入所属根评论 id。
@@ -38,7 +45,7 @@ FishReply? fishReplyFromGrpc(
     name: name,
     level: member.level.toInt(),
     official: member.officialVerifyType.toInt(),
-    vip: member.vipType.toInt(),
+    vip: fishVipValue(member.vipType.toInt(), member.vipStatus.toInt()),
     avatar: member.face.isEmpty ? null : member.face,
   );
 
