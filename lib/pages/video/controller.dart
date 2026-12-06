@@ -11,7 +11,6 @@ import 'package:bilifox/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:bilifox/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
 import 'package:bilifox/grpc/dm.dart';
-import 'package:bilifox/grpc/video.dart';
 import 'package:bilifox/http/browser_ua.dart';
 import 'package:bilifox/http/fav.dart';
 import 'package:bilifox/http/init.dart';
@@ -52,9 +51,9 @@ import 'package:bilifox/plugin/pl_player/controller.dart';
 import 'package:bilifox/plugin/pl_player/models/data_source.dart';
 import 'package:bilifox/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:bilifox/plugin/pl_player/models/play_status.dart';
+import 'package:bilifox/services/dlna_media.dart';
 import 'package:bilifox/services/download/download_service.dart';
 import 'package:bilifox/utils/accounts.dart';
-import 'package:bilifox/utils/dlna_utils.dart';
 import 'package:bilifox/utils/connectivity_utils.dart';
 import 'package:bilifox/utils/extension/nested_scroll_ext.dart';
 import 'package:bilifox/utils/extension/num_ext.dart';
@@ -596,10 +595,7 @@ class VideoDetailController extends GetxController
       alignment: Alignment.centerLeft,
       child: SlideTransition(
         position: animation.drive(
-          Tween<Offset>(
-            begin: const Offset(-1.0, 0.0),
-            end: Offset.zero,
-          ),
+          Tween<Offset>(begin: const Offset(-1.0, 0.0), end: Offset.zero),
         ),
         child: Padding(
           padding: const EdgeInsets.only(top: 5),
@@ -771,10 +767,7 @@ class VideoDetailController extends GetxController
               isMp4: entry.mediaType == 1,
               hasDashAudio: entry.hasDashAudio,
             )
-          : NetworkSource(
-              videoSource: videoUrl!,
-              audioSource: audioUrl,
-            ),
+          : NetworkSource(videoSource: videoUrl!, audioSource: audioUrl),
       seekTo: seek,
       duration: data.timeLength == null
           ? null
@@ -1614,72 +1607,51 @@ class VideoDetailController extends GetxController
     );
   }
 
-  DlnaStream? _castStream(List<String> urls, int? quality) {
-    final usableUrls = urls.where((url) => url.isNotEmpty).toList();
-    if (usableUrls.isEmpty) return null;
-    return (
-      url: VideoUtils.getCdnUrl(usableUrls),
-      quality: quality != null && quality > 0 ? quality : null,
-    );
-  }
-
   void onCast() {
     final initialQuality = currentVideoQa.value?.code;
     if (initialQuality == null) {
       SmartDialog.showToast('视频还在加载，请稍后再试');
       return;
     }
+    final streams = data.dash?.video;
+    if (streams == null || streams.isEmpty) {
+      SmartDialog.showToast('该视频没有可用于本地封装的分离音视频流');
+      return;
+    }
     final videoCid = cid.value;
-    final episodeId = epId;
-    final videoAid = aid;
-    final useProject = isUgc;
     final formats = data.supportFormats;
-    final qualityCodes = {
-      initialQuality,
-      ...?data.acceptQuality,
-      for (final stream in data.dash?.video ?? <VideoItem>[]) stream.id,
-    }.where((code) => code > 0).toList()..sort((a, b) => b.compareTo(a));
+    final selectedCodec = currentDecodeFormats;
+    final audioTracks = data.dash?.audio;
+    final selectedAudio = audioUrl?.isNotEmpty == true
+        ? audioUrl
+        : audioTracks != null && audioTracks.isNotEmpty
+        ? VideoUtils.getCdnUrl(audioTracks.first.playUrls, isAudio: true)
+        : null;
+    final qualityCodes =
+        streams
+            .map((stream) => stream.id)
+            .where((id) => id > 0)
+            .toSet()
+            .toList()
+          ..sort((a, b) => b.compareTo(a));
 
-    Future<DlnaStream?> resolveStream(int quality) async {
-      DlnaStream? projectStream;
-      if (useProject) {
-        try {
-          final result = await VideoGrpc.project(
-            aid: videoAid,
-            cid: videoCid,
-            qn: quality,
-          );
-          final project = result.dataOrNull?.project;
-          if (project != null && project.durl.length == 1) {
-            final file = project.durl.single;
-            projectStream = _castStream([
-              file.url,
-              ...file.backupUrl,
-            ], project.quality);
-          }
-        } catch (error) {
-          if (kDebugMode) debugPrint('DLNA Project request failed: $error');
-        }
-        if (projectStream?.quality == quality) return projectStream;
-      }
+    if (qualityCodes.isEmpty) {
+      SmartDialog.showToast('当前视频没有可用于投屏的清晰度');
+      return;
+    }
 
-      try {
-        final result = await VideoHttp.tvPlayUrl(
-          cid: videoCid,
-          objectId: episodeId ?? videoAid,
-          playurlType: episodeId != null ? 2 : 1,
-          qn: quality,
-        );
-        final response = result.dataOrNull;
-        final files = response?.durl;
-        final tvStream = files != null && files.length == 1
-            ? _castStream(files.single.playUrls, response?.quality)
-            : null;
-        return selectDlnaStream(quality, projectStream, tvStream);
-      } catch (_) {
-        if (projectStream != null) return projectStream;
-        rethrow;
-      }
+    DlnaTracks resolveTracks(int quality) {
+      final variants = streams.where((stream) => stream.id == quality);
+      final video =
+          variants.firstWhereOrNull(
+            (stream) =>
+                selectedCodec.codes.any((stream.codecs ?? '').startsWith),
+          ) ??
+          variants.first;
+      return (
+        video: VideoUtils.getCdnUrl(video.playUrls),
+        audio: selectedAudio,
+      );
     }
 
     String? title;
@@ -1700,12 +1672,20 @@ class VideoDetailController extends GetxController
       '/dlna',
       arguments: (
         title: title ?? '',
-        initialQuality: initialQuality,
+        initialQuality: qualityCodes.contains(initialQuality)
+            ? initialQuality
+            : qualityCodes.first,
+        cid: videoCid,
+        durationMs: data.timeLength ?? 0,
+        position:
+            plPlayerController.videoPlayerController?.state.position ??
+            Duration.zero,
         qualities: [
           for (final code in qualityCodes)
             VideoQuality.fromFormat(code, formats),
         ],
-        resolveStream: resolveStream,
+        resolveTracks: resolveTracks,
+        pauseLocalPlayer: () => plPlayerController.pause(),
       ),
     );
   }
