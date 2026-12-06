@@ -100,17 +100,6 @@ class _DLNAPageState extends State<DLNAPage> {
         SmartDialog.showToast('当前清晰度没有可用的投屏地址');
         return;
       }
-      if (_lastDeviceKey == key &&
-          quality != _quality &&
-          stream.quality != quality) {
-        final returned = stream.quality;
-        SmartDialog.showToast(
-          returned == null
-              ? '无法确认所选清晰度，继续当前投屏'
-              : '服务端只返回 ${_qualityLabel(returned)}，继续当前投屏',
-        );
-        return;
-      }
       normalizeLegacyDlnaControlUrls(device);
       await device.setUrl(stream.url, title: _cast.title);
       if (!mounted) return;
