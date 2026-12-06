@@ -42,7 +42,14 @@ class DlnaMedia {
     if (receiver.host.isEmpty) throw const FormatException('投屏设备地址无效');
     if (Platform.isAndroid) {
       const channel = MethodChannel('io.github.linming_xhl.bilifox/dlna_route');
-      final addresses = await InternetAddress.lookup(receiver.host);
+      final resolved = await InternetAddress.lookup(receiver.host);
+      // Most DLNA renderers expose an IPv4 control endpoint. Prefer that
+      // route on dual-stack phones so the advertised HTTP URL stays usable
+      // by receivers that do not support IPv6 zone identifiers.
+      final addresses = [
+        ...resolved.where((address) => address.type == InternetAddressType.IPv4),
+        ...resolved.where((address) => address.type == InternetAddressType.IPv6),
+      ];
       for (final remote in addresses) {
         try {
           final bytes = await channel.invokeMethod<Uint8List>(
