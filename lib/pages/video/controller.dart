@@ -1630,13 +1630,16 @@ class VideoDetailController extends GetxController
     // Include every quality exposed by the current playurl response,
     // including HDR, Dolby Vision, HDR Vivid and 8K DASH representations.
     final qualityCodes = <int>{
-      ...?data.acceptQuality?.where((code) => code > 0),
-      ...?data.dash?.video?.map((stream) => stream.id),
+      ...?data.acceptQuality?.where((code) => code > 0 && code != 129),
+      ...?data.dash?.video
+          ?.map((stream) => stream.id)
+          .where((code) => code != 129),
       ...?data.supportFormats
           ?.map((format) => format.quality)
-          .whereType<int>(),
-      initialQuality,
-    }..removeWhere((code) => code <= 0);
+          .whereType<int>()
+          .where((code) => code != 129),
+      if (initialQuality != 129) initialQuality,
+    }..removeWhere((code) => code <= 0 || code == 129);
 
     if (qualityCodes.isEmpty) {
       SmartDialog.showToast('当前视频没有可用于投屏的清晰度');
