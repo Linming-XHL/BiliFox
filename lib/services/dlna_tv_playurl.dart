@@ -21,6 +21,9 @@ class DlnaTvPlayUrl {
     int? epId,
     required bool isPgc,
   }) async {
+    if (isPgc && epId == null) {
+      throw const DlnaTvPlayUrlException('番剧缺少剧集 ID，无法获取电视端播放地址');
+    }
     // Keep this insertion order: the TV app signature is calculated over the
     // ordered query string, not over the sorted WBI parameter representation.
     final params = <String, String>{
