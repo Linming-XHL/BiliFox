@@ -9,6 +9,7 @@ import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:bilifox/pages/my_reply/view.dart';
 import 'package:bilifox/pages/search/controller.dart';
+import 'package:bilifox/services/dafeiyu/preferences.dart';
 import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/device_utils.dart';
 import 'package:bilifox/utils/font_utils.dart';
@@ -37,6 +38,7 @@ abstract final class ConfigArchive {
   static const String blacklistFileName = 'blacklist.json';
   static const String replyFileName = 'reply.json';
   static const String searchFileName = 'search.json';
+  static const String dafeiyuFileName = 'dafeiyu.json';
   static const String fontFileName = FontUtils.kFontName;
 
   static const String _type = 'data_archive';
@@ -74,6 +76,7 @@ abstract final class ConfigArchive {
 
     zip
       ..add(ArchiveFile.string(searchFileName, _exportSearch()))
+      ..add(ArchiveFile.string(dafeiyuFileName, _exportDafeiyu()))
       ..add(ArchiveFile.string(metaFileName, _buildMeta()))
       ..endEncode();
     return;
@@ -139,6 +142,7 @@ abstract final class ConfigArchive {
     await apply(blacklistFileName, _importBlacklist);
     await apply(replyFileName, _importReply);
     await apply(searchFileName, _importSearch);
+    await apply(dafeiyuFileName, _importDafeiyu);
 
     if (archive.find(fontFileName) case final file?) {
       totalBytes += file.size;
@@ -216,6 +220,15 @@ abstract final class ConfigArchive {
     return jsonEncode(list ?? const <String>[]);
   }
 
+  static String _exportDafeiyu() => jsonEncode(DafeiyuPrefs.exportLists());
+
+  static Future<void> _importDafeiyu(Map<String, dynamic> data) async {
+    final result = await DafeiyuPrefs.importLists(data, merge: false);
+    if (!result.accepted) {
+      throw ArgumentError(result.reason ?? '名单导入失败');
+    }
+  }
+
   static String _buildMeta() => jsonEncode({
     'type': _type,
     'formatVersion': const VersionCode.fromMajorMinor(
@@ -235,6 +248,7 @@ abstract final class ConfigArchive {
       blacklistFileName,
       if (GStorage.reply != null) replyFileName,
       searchFileName,
+      dafeiyuFileName,
       if (FontUtils.fontFile.existsSync()) fontFileName,
     ],
   });

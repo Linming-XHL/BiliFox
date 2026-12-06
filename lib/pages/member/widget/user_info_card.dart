@@ -62,6 +62,7 @@ class UserInfoCard extends StatelessWidget {
     required this.guards,
     required this.guardCount,
     required this.hasMedal,
+    this.dafeiyuPill,
   });
 
   final bool isOwner;
@@ -78,6 +79,9 @@ class UserInfoCard extends StatelessWidget {
   final List<Owner>? guards;
   final Object? guardCount;
   final bool hasMedal;
+
+  /// 大肥鱼鉴定结果药丸（插件开启且鉴定完成时显示），放在等级徽章右侧。
+  final Widget? dafeiyuPill;
 
   @override
   Widget build(BuildContext context) {
@@ -228,6 +232,7 @@ class UserInfoCard extends StatelessWidget {
             isSeniorMember: card.levelInfo?.identity == 2,
             height: 11,
           ),
+          ?dafeiyuPill,
           if (card.vip?.status == 1)
             Container(
               padding: const .symmetric(horizontal: 8, vertical: 3),

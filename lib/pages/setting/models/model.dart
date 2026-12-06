@@ -64,6 +64,7 @@ class SplitModel extends SettingsModel {
     contentPadding: contentPadding,
     titleStyle: titleStyle,
     isSplit: true,
+    canConfigureWhenOff: switchModel.canConfigureWhenOff,
   );
 }
 
@@ -163,6 +164,12 @@ class SwitchModel extends SettingsModel {
   final bool defaultVal;
   final ValueChanged<bool>? onChanged;
   final bool needReboot;
+
+  /// 关闭时是否仍可点击进入详情页。
+  ///
+  /// 默认 false，与「空降助手」现有行为一致；开启后开关与详情入口分开，
+  /// 关闭状态下也能进入详情页完成配置。
+  final bool canConfigureWhenOff;
   final void Function(BuildContext context)? onTap;
 
   const SwitchModel({
@@ -175,6 +182,7 @@ class SwitchModel extends SettingsModel {
     this.defaultVal = false,
     this.onChanged,
     this.needReboot = false,
+    this.canConfigureWhenOff = false,
     this.onTap,
   });
 
@@ -182,6 +190,7 @@ class SwitchModel extends SettingsModel {
     required this.setKey,
     this.defaultVal = false,
     this.needReboot = false,
+    this.canConfigureWhenOff = false,
     this.onChanged,
     this.onTap,
   }) : title = null;
@@ -203,6 +212,7 @@ class SwitchModel extends SettingsModel {
     onTap: onTap,
     contentPadding: contentPadding,
     titleStyle: titleStyle,
+    canConfigureWhenOff: canConfigureWhenOff,
   );
 }
 

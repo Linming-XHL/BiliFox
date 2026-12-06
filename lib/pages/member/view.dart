@@ -14,6 +14,9 @@ import 'package:bilifox/http/live.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/http/user.dart';
 import 'package:bilifox/models_new/live/live_medal_wall/data.dart';
+import 'package:bilifox/pages/dafeiyu/space_report.dart';
+import 'package:bilifox/services/dafeiyu/preferences.dart';
+import 'package:bilifox/services/dafeiyu/space_inspect.dart';
 import 'package:bilifox/models_new/space/space/reservation_card_list.dart';
 import 'package:bilifox/pages/coin_log/controller.dart';
 import 'package:bilifox/pages/exp_log/controller.dart';
@@ -122,6 +125,14 @@ class _MemberPageState extends State<MemberPage> {
                         guards: _userController.guards,
                         guardCount: _userController.guardCount,
                         hasMedal: _userController.medal == 1,
+                        dafeiyuPill:
+                            (_userController.dafeiyuReport.value != null &&
+                                _userController.dafeiyuCard != null)
+                            ? DafeiyuSpacePill(
+                                report: _userController.dafeiyuReport.value!,
+                                onTap: _openDafeiyuSpaceReportDialog,
+                              )
+                            : null,
                       ),
                     ),
                   ),
@@ -375,6 +386,18 @@ class _MemberPageState extends State<MemberPage> {
               ),
             ),
         ],
+        if (DafeiyuPrefs.enabled)
+          PopupMenuItem(
+            onTap: _reInspectDafeiyu,
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.bug_report_outlined, size: 19),
+                SizedBox(width: 10),
+                Text('重新鉴定大肥鱼'),
+              ],
+            ),
+          ),
         PopupMenuItem(
           onTap: _userController.shareUser,
           child: Row(
@@ -680,6 +703,38 @@ class _MemberPageState extends State<MemberPage> {
     } else {
       res.toast();
     }
+  }
+
+  /// 点击药丸：展开已有的鉴定报告（不重新鉴定）。
+  Future<void> _openDafeiyuSpaceReportDialog() async {
+    final report = _userController.dafeiyuReport.value;
+    final card = _userController.dafeiyuCard;
+    if (report == null || card == null) return;
+    await showDafeiyuSpaceReportDialog(context, card: card, report: report);
+  }
+
+  /// 手动重新鉴定（popup 菜单入口）。
+  Future<void> _reInspectDafeiyu() async {
+    final space = _userController.loadingState.value.dataOrNull;
+    final card = space?.card;
+    if (card == null || card.name == null) {
+      SmartDialog.showToast('资料卡还没加载好，请稍后再试');
+      return;
+    }
+    final official = card.officialVerify;
+    final fishCard = FishSpaceCard(
+      mid: card.mid ?? '$_mid',
+      name: card.name!,
+      sign: card.sign,
+      level: card.levelInfo?.currentLevel,
+      official: official?.type,
+      vip: (card.vip?.status ?? 0) > 0 && (card.vip?.type ?? 0) > 0 ? 1 : 0,
+      avatar: card.face,
+      fans: card.fans ?? 0,
+      archiveCount: space?.archive?.count ?? 0,
+      verifyDesc: official?.desc ?? '',
+    );
+    await showDafeiyuSpaceReport(context, card: fishCard);
   }
 
   void _toWebArchive() {

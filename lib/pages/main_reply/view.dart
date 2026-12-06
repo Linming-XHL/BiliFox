@@ -11,9 +11,11 @@ import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/pages/common/fab_mixin.dart';
 import 'package:bilifox/pages/common/reply/reply_footer_mixin.dart';
+import 'package:bilifox/pages/dafeiyu/comments.dart';
 import 'package:bilifox/pages/main_reply/controller.dart';
 import 'package:bilifox/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:bilifox/pages/video/reply_reply/view.dart';
+import 'package:bilifox/services/dafeiyu/reply_adapter.dart';
 import 'package:bilifox/utils/extension/widget_ext.dart';
 import 'package:bilifox/utils/feed_back.dart';
 import 'package:bilifox/utils/num_utils.dart';
@@ -79,7 +81,21 @@ class _MainReplyPageState extends State<MainReplyPage>
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 buildReplyHeader(),
-                Obx(() => _buildBody(controller.loadingState.value)),
+                Obx(() {
+                  final state = controller.loadingState.value;
+                  // 大肥鱼消除计划：关闭时原样返回，不检测、不联网。
+                  return DafeiyuSection(
+                    replies: fishRepliesFromGrpc(state.dataOrNull ?? const []),
+                    page: '${controller.replyType}:${controller.oid}',
+                    upId: controller.upMid?.toString(),
+                    child: SliverMainAxisGroup(
+                      slivers: [
+                        const SliverToBoxAdapter(child: DafeiyuToolbar()),
+                        _buildBody(state),
+                      ],
+                    ),
+                  );
+                }),
               ],
             ),
           ),

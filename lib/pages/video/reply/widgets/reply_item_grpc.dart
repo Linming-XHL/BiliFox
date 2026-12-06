@@ -22,6 +22,7 @@ import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/http/reply.dart';
 import 'package:bilifox/http/video.dart';
 import 'package:bilifox/pages/article/view.dart';
+import 'package:bilifox/pages/dafeiyu/comments.dart';
 import 'package:bilifox/pages/dynamics/widgets/vote.dart';
 import 'package:bilifox/pages/member/widget/medal_widget.dart';
 import 'package:bilifox/pages/save_panel/view.dart';
@@ -466,9 +467,15 @@ class ReplyItemGrpc extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
 
-    return reason != null
-        ? _buildPlaceholder(context, colorScheme)
-        : _buildCommon(context, colorScheme);
+    if (reason != null) return _buildPlaceholder(context, colorScheme);
+    // 大肥鱼消除计划：关闭时 DafeiyuCommentGuard 原样返回 child。
+    return DafeiyuCommentGuard(
+      key: ValueKey(replyItem.id.toString()),
+      replyId: replyItem.id.toString(),
+      accountId: replyItem.mid.toString(),
+      accountName: replyItem.member.name,
+      child: _buildCommon(context, colorScheme),
+    );
   }
 
   Widget _buildPlaceholder(BuildContext context, ColorScheme colorScheme) {
@@ -613,25 +620,39 @@ class ReplyItemGrpc extends StatelessWidget {
         ),
         trailing: trailing,
       ),
-      timeLine: Text.rich(
-        maxLines: 1,
-        overflow: .ellipsis,
-        style: TextStyle(fontSize: 11, color: colorScheme.outline),
-        TextSpan(
-          text: replyLevel == 0
-              ? DateFormatUtils.format(
-                  replyItem.ctime.toInt(),
-                  format: DateFormatUtils.longFormatDs,
-                )
-              : DateFormatUtils.dateFormat(replyItem.ctime.toInt()),
-          children: replyItem.replyControl.hasLocation()
-              ? [
-                  TextSpan(
-                    text: ' • ${replyItem.replyControl.location}',
-                  ),
-                ]
-              : null,
-        ),
+      timeLine: Row(
+        spacing: 6,
+        mainAxisSize: .max,
+        children: [
+          Expanded(
+            child: Text.rich(
+              maxLines: 1,
+              overflow: .ellipsis,
+              style: TextStyle(fontSize: 11, color: colorScheme.outline),
+              TextSpan(
+                text: replyLevel == 0
+                    ? DateFormatUtils.format(
+                        replyItem.ctime.toInt(),
+                        format: DateFormatUtils.longFormatDs,
+                      )
+                    : DateFormatUtils.dateFormat(replyItem.ctime.toInt()),
+                children: replyItem.replyControl.hasLocation()
+                    ? [
+                        TextSpan(
+                          text: ' • ${replyItem.replyControl.location}',
+                        ),
+                      ]
+                    : null,
+              ),
+            ),
+          ),
+          // 大肥鱼成分药丸：紧跟时间/IP 属地，不单独浮在评论上方。
+          FishCommentPill(
+            replyId: replyItem.id.toString(),
+            accountId: replyItem.mid.toString(),
+            accountName: replyItem.member.name,
+          ),
+        ],
       ),
     );
   }
@@ -897,59 +918,77 @@ class ReplyItemGrpc extends StatelessWidget {
       ),
     );
 
-    return InkWell(
-      borderRadius: borderRadius,
-      onTap: () => replyReply?.call(replyItem, childReply.id.toInt()),
-      onLongPress: showMore,
-      onSecondaryTap: PlatformUtils.isMobile ? null : showMore,
-      child: Padding(
-        padding: padding,
-        child: TextEllipsis.rich(
-          style: TextStyle(
-            height: 1.6,
-            fontSize: 14,
-            color: colorScheme.onSurface.withValues(alpha: 0.85),
-          ),
-          overflow: TextOverflow.ellipsis,
-          maxLines: 2,
-          TextSpan(
-            children: [
-              TextSpan(
-                text: childReply.member.name,
-                style: TextStyle(color: colorScheme.primary),
-                recognizer: NoDeadlineTapGestureRecognizer()
-                  ..onTap = () {
-                    feedBack();
-                    Get.toNamed(
-                      '/member?mid=${childReply.member.mid}',
-                    );
-                  },
-              ),
-              if (childReply.mid == upMid) ...[
-                const TextSpan(text: ' '),
-                const WidgetSpan(
+    return DafeiyuCommentGuard(
+      key: ValueKey(childReply.id.toString()),
+      replyId: childReply.id.toString(),
+      accountId: childReply.mid.toString(),
+      accountName: childReply.member.name,
+      child: InkWell(
+        borderRadius: borderRadius,
+        onTap: () => replyReply?.call(replyItem, childReply.id.toInt()),
+        onLongPress: showMore,
+        onSecondaryTap: PlatformUtils.isMobile ? null : showMore,
+        child: Padding(
+          padding: padding,
+          child: TextEllipsis.rich(
+            style: TextStyle(
+              height: 1.6,
+              fontSize: 14,
+              color: colorScheme.onSurface.withValues(alpha: 0.85),
+            ),
+            overflow: TextOverflow.ellipsis,
+            maxLines: 2,
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: childReply.member.name,
+                  style: TextStyle(color: colorScheme.primary),
+                  recognizer: NoDeadlineTapGestureRecognizer()
+                    ..onTap = () {
+                      feedBack();
+                      Get.toNamed(
+                        '/member?mid=${childReply.member.mid}',
+                      );
+                    },
+                ),
+                if (childReply.mid == upMid) ...[
+                  const TextSpan(text: ' '),
+                  const WidgetSpan(
+                    alignment: .middle,
+                    child: PBadge(
+                      text: 'UP',
+                      size: .small,
+                      isStack: false,
+                      fontSize: 9,
+                      textScaleFactor: 1,
+                    ),
+                  ),
+                  const TextSpan(text: ' '),
+                ],
+                if (childReply.root == childReply.parent)
+                  const TextSpan(text: ': ')
+                else if (childReply.mid != upMid)
+                  const TextSpan(text: ' '),
+                _buildMessage(
+                  context,
+                  colorScheme,
+                  childReply.content,
+                  childReply.replyControl,
+                ),
+                // 楼中楼没有独立 IP 属地行，药丸跟在内容末尾。
+                WidgetSpan(
                   alignment: .middle,
-                  child: PBadge(
-                    text: 'UP',
-                    size: .small,
-                    isStack: false,
-                    fontSize: 9,
-                    textScaleFactor: 1,
+                  child: Padding(
+                    padding: const .only(left: 4),
+                    child: FishCommentPill(
+                      replyId: childReply.id.toString(),
+                      accountId: childReply.mid.toString(),
+                      accountName: childReply.member.name,
+                    ),
                   ),
                 ),
-                const TextSpan(text: ' '),
               ],
-              if (childReply.root == childReply.parent)
-                const TextSpan(text: ': ')
-              else if (childReply.mid != upMid)
-                const TextSpan(text: ' '),
-              _buildMessage(
-                context,
-                colorScheme,
-                childReply.content,
-                childReply.replyControl,
-              ),
-            ],
+            ),
           ),
         ),
       ),

@@ -13,6 +13,8 @@ import 'package:bilifox/models_new/space/space/reservation_card_list.dart';
 import 'package:bilifox/models_new/space/space/setting.dart';
 import 'package:bilifox/models_new/space/space/tab2.dart';
 import 'package:bilifox/pages/common/common_data_controller.dart';
+import 'package:bilifox/services/dafeiyu/preferences.dart';
+import 'package:bilifox/services/dafeiyu/space_inspect.dart';
 import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/extension/nested_scroll_ext.dart';
 import 'package:bilifox/utils/request_utils.dart';
@@ -65,6 +67,13 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
   final fromViewAid = Get.parameters['from_view_aid'];
 
   final scrollKey = GlobalKey<ExtendedNestedScrollViewState>();
+
+  /// 大肥鱼空间鉴定结果。插件开启时自动做离线鉴定，供昵称旁药丸展示。
+  /// null 表示未开启、鉴定中或资料卡不可用。
+  final dafeiyuReport = Rxn<FishSpaceReport>();
+
+  /// 用于展示报告的资料卡快照。
+  FishSpaceCard? dafeiyuCard;
 
   @override
   void onInit() {
@@ -160,7 +169,40 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
       spaceSetting = data.setting;
     }
     loadingState.value = response;
+    _inspectDafeiyu(data);
     return true;
+  }
+
+  /// 插件开启时自动做离线空间鉴定（拉投稿列表 + 可选头像），结果存入
+  /// [dafeiyuReport] 供昵称旁药丸展示。关闭时直接跳过，不联网。
+  Future<void> _inspectDafeiyu(SpaceData data) async {
+    dafeiyuReport.value = null;
+    if (!DafeiyuPrefs.enabled) return;
+    final card = data.card;
+    if (card == null || card.name == null) return;
+    final official = card.officialVerify;
+    final fishCard = FishSpaceCard(
+      mid: card.mid ?? '$mid',
+      name: card.name!,
+      sign: card.sign,
+      level: card.levelInfo?.currentLevel,
+      official: official?.type,
+      vip: (card.vip?.status ?? 0) > 0 && (card.vip?.type ?? 0) > 0 ? 1 : 0,
+      avatar: card.face,
+      fans: card.fans ?? 0,
+      archiveCount: 0,
+      verifyDesc: official?.desc ?? '',
+    );
+    dafeiyuCard = fishCard;
+    try {
+      final report = await inspectSpace(
+        fishCard,
+        avatarCheck: DafeiyuPrefs.avatarCheckActive,
+      );
+      dafeiyuReport.value = report;
+    } catch (_) {
+      // 鉴定失败时保持药丸隐藏，不影响空间页。
+    }
   }
 
   @override
