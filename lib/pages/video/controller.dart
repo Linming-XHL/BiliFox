@@ -54,6 +54,7 @@ import 'package:bilifox/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:bilifox/plugin/pl_player/models/play_status.dart';
 import 'package:bilifox/services/download/download_service.dart';
 import 'package:bilifox/utils/accounts.dart';
+import 'package:bilifox/utils/dlna_utils.dart';
 import 'package:bilifox/utils/connectivity_utils.dart';
 import 'package:bilifox/utils/extension/nested_scroll_ext.dart';
 import 'package:bilifox/utils/extension/num_ext.dart';
@@ -1613,107 +1614,99 @@ class VideoDetailController extends GetxController
     );
   }
 
-  @pragma('vm:notify-debugger-on-exception')
-  Future<void> onCast() async {
-    SmartDialog.showLoading();
+  DlnaStream? _castStream(List<String> urls, int? quality) {
+    final usableUrls = urls.where((url) => url.isNotEmpty).toList();
+    if (usableUrls.isEmpty) return null;
+    return (
+      url: VideoUtils.getCdnUrl(usableUrls),
+      quality: quality != null && quality > 0 ? quality : null,
+    );
+  }
 
-    String? url;
-    int? castQuality;
-
-    // UGC uses the app gRPC Project endpoint. Request a durl stream (fnval=0)
-    // because standard DLNA renderers expect one media URL, not separate DASH
-    // video and audio tracks.
-    if (isUgc) {
-      final projectResult = await VideoGrpc.project(
-        aid: aid,
-        cid: cid.value,
-        qn: firstVideo.id,
-      );
-      if (projectResult case Success(:final response)) {
-        if (response.hasProject()) {
-          final project = response.project;
-          // DLNA receives one URI; do not pass only the first part of a
-          // multi-part response and silently truncate the video.
-          final first = project.durl.length == 1 ? project.durl.first : null;
-          if (first != null) {
-            final urls = [
-              if (first.url.isNotEmpty) first.url,
-              ...first.backupUrl,
-            ];
-            if (urls.isNotEmpty) {
-              url = VideoUtils.getCdnUrl(urls);
-              castQuality = project.quality;
-            }
-          }
-        }
-      }
-    }
-
-    // Keep the existing TV endpoint as a compatibility path for PGC and as
-    // a fallback when Project does not return a usable single-file stream.
-    if (url == null || (castQuality ?? 0) < firstVideo.id) {
-      final res = await VideoHttp.tvPlayUrl(
-        cid: cid.value,
-        objectId: epId ?? aid,
-        playurlType: epId != null ? 2 : 1,
-        qn: firstVideo.id,
-      );
-      if (res case Success(:final response)) {
-        final durls = response.durl;
-        final first = durls?.length == 1 ? durls!.first : null;
-        if (first != null && first.playUrls.isNotEmpty &&
-            (response.quality ?? 0) > (castQuality ?? 0)) {
-          url = VideoUtils.getCdnUrl(first.playUrls);
-          castQuality = response.quality;
-        } else if (url == null && first != null && first.playUrls.isNotEmpty) {
-          url = VideoUtils.getCdnUrl(first.playUrls);
-          castQuality = response.quality;
-        }
-      } else if (url == null) {
-        SmartDialog.dismiss();
-        res.toast();
-        return;
-      }
-    }
-
-    SmartDialog.dismiss();
-    if (url == null) {
-      SmartDialog.showToast('不支持投屏');
+  void onCast() {
+    final initialQuality = currentVideoQa.value?.code;
+    if (initialQuality == null) {
+      SmartDialog.showToast('视频还在加载，请稍后再试');
       return;
     }
+    final videoCid = cid.value;
+    final episodeId = epId;
+    final videoAid = aid;
+    final useProject = isUgc;
+    final formats = data.supportFormats;
+    final qualityCodes = {
+      initialQuality,
+      ...?data.acceptQuality,
+      for (final stream in data.dash?.video ?? <VideoItem>[]) stream.id,
+    }.where((code) => code > 0).toList()..sort((a, b) => b.compareTo(a));
 
-    if (kDebugMode) {
-      debugPrint(
-        'DLNA cast quality: requested=${firstVideo.id}, returned=$castQuality',
-      );
-    }
-    if (castQuality != null && castQuality < firstVideo.id) {
-      SmartDialog.showToast(
-        '投屏服务仅返回较低画质（清晰度代码：$castQuality）',
-      );
+    Future<DlnaStream?> resolveStream(int quality) async {
+      DlnaStream? projectStream;
+      if (useProject) {
+        try {
+          final result = await VideoGrpc.project(
+            aid: videoAid,
+            cid: videoCid,
+            qn: quality,
+          );
+          final project = result.dataOrNull?.project;
+          if (project != null && project.durl.length == 1) {
+            final file = project.durl.single;
+            projectStream = _castStream([
+              file.url,
+              ...file.backupUrl,
+            ], project.quality);
+          }
+        } catch (error) {
+          if (kDebugMode) debugPrint('DLNA Project request failed: $error');
+        }
+        if (projectStream?.quality == quality) return projectStream;
+      }
+
+      try {
+        final result = await VideoHttp.tvPlayUrl(
+          cid: videoCid,
+          objectId: episodeId ?? videoAid,
+          playurlType: episodeId != null ? 2 : 1,
+          qn: quality,
+        );
+        final response = result.dataOrNull;
+        final files = response?.durl;
+        final tvStream = files != null && files.length == 1
+            ? _castStream(files.single.playUrls, response?.quality)
+            : null;
+        return selectDlnaStream(quality, projectStream, tvStream);
+      } catch (_) {
+        if (projectStream != null) return projectStream;
+        rethrow;
+      }
     }
 
     String? title;
     try {
       if (isUgc) {
-        title = Get.find<UgcIntroController>(
-          tag: heroTag,
-        ).videoDetail.value.title;
+        title = Get.find<UgcIntroController>(tag: heroTag)
+            .videoDetail
+            .value
+            .title;
       } else {
-        title = Get.find<PgcIntroController>(
-          tag: heroTag,
-        ).videoDetail.value.title;
+        title = Get.find<PgcIntroController>(tag: heroTag)
+            .videoDetail
+            .value
+            .title;
       }
     } catch (_) {}
-    if (kDebugMode) {
-      debugPrint(title);
-    }
     Get.toNamed(
       '/dlna',
-      parameters: {
-        'url': url,
-        'title': ?title,
-      },
+      arguments: (
+        title: title ?? '',
+        initialQuality: initialQuality,
+        qualities: [
+          for (final code in qualityCodes)
+            VideoQuality.fromFormat(code, formats),
+        ],
+        resolveStream: resolveStream,
+      ),
     );
   }
 }
