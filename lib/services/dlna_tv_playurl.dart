@@ -125,6 +125,7 @@ class DlnaTvPlayUrl {
     return DlnaTvMediaUrl(
       url: uri,
       quality: actualQuality ?? quality,
+      format: payload['format']?.toString(),
     );
   }
 }
@@ -133,10 +134,12 @@ class DlnaTvMediaUrl {
   const DlnaTvMediaUrl({
     required this.url,
     required this.quality,
+    this.format,
   });
 
   final Uri url;
   final int quality;
+  final String? format;
 }
 
 class DlnaTvPlayUrlException implements Exception {
