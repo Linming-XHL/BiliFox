@@ -19,6 +19,28 @@ DLNADevice deviceWithControlUrl(String path) => DLNADevice(
 );
 
 void main() {
+  group('DLNA quality selection', () {
+    const project = (url: 'https://example.com/project', quality: 80);
+    const exact = (url: 'https://example.com/exact', quality: 32);
+    const lower = (url: 'https://example.com/lower', quality: 16);
+    const unknown = (url: 'https://example.com/unknown', quality: null);
+
+    test('honors a lower explicit request even if Project returns 1080p', () {
+      expect(selectDlnaStream(32, project, exact), exact);
+    });
+
+    test('prefers the highest verified quality at or below the request', () {
+      expect(selectDlnaStream(64, project, lower), lower);
+      expect(selectDlnaStream(64, exact, lower), exact);
+    });
+
+    test('retains fallback streams when quality metadata is absent', () {
+      expect(selectDlnaStream(32, null, unknown), unknown);
+      expect(selectDlnaStream(32, unknown, exact), exact);
+      expect(selectDlnaStream(32, exact, unknown), exact);
+    });
+  });
+
   test('legacy Lebo control URL resolves before sending a cast request', () {
     final device = deviceWithControlUrl(
       '_urn:schemas-upnp-org:service:AVTransport_control',
