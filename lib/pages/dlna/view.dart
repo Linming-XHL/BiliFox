@@ -39,7 +39,7 @@ class _DLNAPageState extends State<DLNAPage> {
             Future<void> Function() pauseLocalPlayer,
           });
   late int _quality = _cast.initialQuality;
-  Uri? _mediaUrl;
+  DlnaTvMediaUrl? _currentMedia;
   Timer? _positionTimer;
   bool _polling = false;
   bool _playing = false;
@@ -101,6 +101,12 @@ class _DLNAPageState extends State<DLNAPage> {
     }
   }
 
+  VideoMime _mimeFor(String? format) => switch (format?.toLowerCase()) {
+    'mp4' => VideoMime.mp4,
+    'flv' => VideoMime.flv,
+    _ => VideoMime.any,
+  };
+
   Future<void> _castTo(
     DLNADevice device,
     String key,
@@ -129,7 +135,7 @@ class _DLNAPageState extends State<DLNAPage> {
       await device.setUrl(
         resolved.url.toString(),
         title: _cast.title,
-        type: VideoMime.mp4,
+        type: _mimeFor(resolved.format),
       );
       changedReceiver = true;
       failureMessage = '接收设备已收到地址，但未开始播放';
@@ -150,7 +156,7 @@ class _DLNAPageState extends State<DLNAPage> {
       }
 
       setState(() {
-        _mediaUrl = resolved.url;
+        _currentMedia = resolved;
         _lastDevice = device;
         _lastDeviceKey = key;
         _quality = resolved.quality;
@@ -172,16 +178,16 @@ class _DLNAPageState extends State<DLNAPage> {
         );
       }
     } catch (error) {
-      final previousUrl = _mediaUrl;
+      final previousMedia = _currentMedia;
       if (changedReceiver &&
           mounted &&
           _lastDeviceKey == key &&
-          previousUrl != null) {
+          previousMedia != null) {
         try {
           await device.setUrl(
-            previousUrl.toString(),
+            previousMedia.url.toString(),
             title: _cast.title,
-            type: VideoMime.mp4,
+            type: _mimeFor(previousMedia.format),
           );
           await device.play();
           await _restorePosition(device, _position);
@@ -320,7 +326,7 @@ class _DLNAPageState extends State<DLNAPage> {
                     ? null
                     : () => _control((device) async {
                         await device.stop();
-                        _mediaUrl = null;
+                        _currentMedia = null;
                         _lastDevice = null;
                         _lastDeviceKey = null;
                         _playing = false;
