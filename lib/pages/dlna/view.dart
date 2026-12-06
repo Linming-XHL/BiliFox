@@ -40,7 +40,6 @@ class _DLNAPageState extends State<DLNAPage> {
             Future<void> Function() pauseLocalPlayer,
           });
   late int _quality = _cast.initialQuality;
-  DlnaTvMediaUrl? _currentMedia;
   DlnaDashManifestServer? _manifestServer;
   Uri? _currentPlaybackUrl;
   VideoMime _currentMime = VideoMime.any;
@@ -191,7 +190,6 @@ class _DLNAPageState extends State<DLNAPage> {
       }
 
       setState(() {
-        _currentMedia = resolved;
         _manifestServer = pendingManifest;
         _currentPlaybackUrl = playbackUrl;
         _currentMime = playbackMime;
@@ -376,7 +374,6 @@ class _DLNAPageState extends State<DLNAPage> {
                         await _manifestServer?.close();
                         _manifestServer = null;
                         _currentPlaybackUrl = null;
-                        _currentMedia = null;
                         _lastDevice = null;
                         _lastDeviceKey = null;
                         _playing = false;
