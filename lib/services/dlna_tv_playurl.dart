@@ -1,4 +1,5 @@
 import 'package:bilifox/http/video.dart';
+import 'package:bilifox/models/common/video/base_quality.dart';
 import 'package:bilifox/models/video/play/url.dart';
 
 /// Resolves TV-side media tracks. The phone only sends a small DASH manifest
