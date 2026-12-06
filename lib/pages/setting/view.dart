@@ -90,7 +90,7 @@ class _SettingPageState extends State<SettingPage> {
     ),
     _SettingsModel(
       type: .pluginSetting,
-      subtitle: '空降助手',
+      subtitle: '一些扩展功能',
       icon: Icon(Icons.extension_outlined),
     ),
     _SettingsModel(
