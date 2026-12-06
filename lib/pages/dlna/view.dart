@@ -6,6 +6,7 @@ import 'package:bilifox/common/widgets/loading_widget/loading_widget.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/models/common/video/base_quality.dart';
+import 'package:bilifox/services/dlna_dash_manifest.dart';
 import 'package:bilifox/services/dlna_tv_playurl.dart';
 import 'package:bilifox/utils/device_utils.dart';
 import 'package:bilifox/utils/dlna_utils.dart';
@@ -40,6 +41,9 @@ class _DLNAPageState extends State<DLNAPage> {
           });
   late int _quality = _cast.initialQuality;
   DlnaTvMediaUrl? _currentMedia;
+  DlnaDashManifestServer? _manifestServer;
+  Uri? _currentPlaybackUrl;
+  VideoMime _currentMime = VideoMime.any;
   Timer? _positionTimer;
   bool _polling = false;
   bool _playing = false;
@@ -115,18 +119,49 @@ class _DLNAPageState extends State<DLNAPage> {
   ) async {
     if (_isCasting) return;
     setState(() => _isCasting = true);
+    DlnaDashManifestServer? pendingManifest;
     var changedReceiver = false;
     var started = false;
     var failureMessage = '获取电视端播放地址失败';
     try {
       normalizeLegacyDlnaControlUrls(device);
-
-      // The phone only resolves the TV-compatible stream URL and sends the
-      // URL to the renderer. It never downloads or processes video bytes.
       final resolved = await _cast.resolveDirectUrl(quality);
       if (!mounted) return;
 
+      final Uri playbackUrl;
+      final VideoMime playbackMime;
+      if (resolved.isDash) {
+        final video = resolved.video;
+        final audio = resolved.audio;
+        if (video == null || audio == null) {
+          throw const DlnaTvPlayUrlException('DASH 视频或音轨缺失');
+        }
+        failureMessage = '无法为电视创建 DASH 播放清单';
+        pendingManifest = await DlnaDashManifestServer.open(
+          receiver: Uri.parse(device.controlURL('AVTransport')),
+          video: video,
+          audio: audio,
+          duration: Duration(
+            seconds: resolved.durationSeconds > 0
+                ? resolved.durationSeconds
+                : _duration,
+          ),
+        );
+        playbackUrl = pendingManifest.url;
+        // Generic DLNA protocolInfo: the receiver must support MPEG-DASH.
+        playbackMime = VideoMime.any;
+      } else {
+        final url = resolved.url;
+        if (url == null) {
+          throw const DlnaTvPlayUrlException('电视端没有返回有效播放地址');
+        }
+        playbackUrl = url;
+        playbackMime = _mimeFor(resolved.format);
+      }
+      if (!mounted) return;
+
       final previous = _lastDevice;
+      final previousManifest = _manifestServer;
       final sameDevice = _lastDeviceKey == key;
       final keepPaused = previous != null && !_playing;
       final position = await _readPosition(previous);
@@ -134,16 +169,15 @@ class _DLNAPageState extends State<DLNAPage> {
 
       failureMessage = '接收设备未接受电视端播放地址';
       await device.setUrl(
-        resolved.url.toString(),
+        playbackUrl.toString(),
         title: _cast.title,
-        type: _mimeFor(resolved.format),
+        type: playbackMime,
       );
       changedReceiver = true;
       failureMessage = '接收设备已收到地址，但未开始播放';
       try {
         await device.play();
       } catch (_) {
-        // Some receivers auto-play on SetAVTransportURI and reject Play.
         final transport = TransportInfoParser(await device.getTransportInfo());
         if (transport.CurrentTransportState != 'PLAYING') rethrow;
       }
@@ -158,12 +192,16 @@ class _DLNAPageState extends State<DLNAPage> {
 
       setState(() {
         _currentMedia = resolved;
+        _manifestServer = pendingManifest;
+        _currentPlaybackUrl = playbackUrl;
+        _currentMime = playbackMime;
         _lastDevice = device;
         _lastDeviceKey = key;
         _quality = resolved.quality;
         _playing = !keepPaused;
         _position = position;
       });
+      pendingManifest = null;
       changedReceiver = false;
       started = true;
       _positionTimer ??= Timer.periodic(
@@ -171,6 +209,9 @@ class _DLNAPageState extends State<DLNAPage> {
         (_) => unawaited(_pollPosition()),
       );
       if (!sameDevice) await _stopDevice(previous);
+      if (previousManifest != null && previousManifest != _manifestServer) {
+        await previousManifest.close();
+      }
       if (previous == null) await _cast.pauseLocalPlayer();
 
       if (resolved.quality != quality) {
@@ -179,16 +220,16 @@ class _DLNAPageState extends State<DLNAPage> {
         );
       }
     } catch (error) {
-      final previousMedia = _currentMedia;
+      final previousUrl = _currentPlaybackUrl;
       if (changedReceiver &&
           mounted &&
           _lastDeviceKey == key &&
-          previousMedia != null) {
+          previousUrl != null) {
         try {
           await device.setUrl(
-            previousMedia.url.toString(),
+            previousUrl.toString(),
             title: _cast.title,
-            type: _mimeFor(previousMedia.format),
+            type: _currentMime,
           );
           await device.play();
           await _restorePosition(device, _position);
@@ -201,10 +242,15 @@ class _DLNAPageState extends State<DLNAPage> {
       }
       if (mounted && !started) {
         SmartDialog.showToast(
-          error is DlnaTvPlayUrlException ? error.message : failureMessage,
+          error is DlnaTvPlayUrlException
+              ? error.message
+              : error is FormatException
+              ? error.message
+              : failureMessage,
         );
       }
     } finally {
+      await pendingManifest?.close();
       if (mounted) setState(() => _isCasting = false);
     }
   }
@@ -327,6 +373,9 @@ class _DLNAPageState extends State<DLNAPage> {
                     ? null
                     : () => _control((device) async {
                         await device.stop();
+                        await _manifestServer?.close();
+                        _manifestServer = null;
+                        _currentPlaybackUrl = null;
                         _currentMedia = null;
                         _lastDevice = null;
                         _lastDeviceKey = null;
@@ -347,6 +396,9 @@ class _DLNAPageState extends State<DLNAPage> {
     _searcher.stop();
     _positionTimer?.cancel();
     unawaited(_stopDevice(_lastDevice));
+    unawaited(_manifestServer?.close());
+    _manifestServer = null;
+    _currentPlaybackUrl = null;
     _lastDevice = null;
     _lastDeviceKey = null;
     super.dispose();
@@ -402,7 +454,7 @@ class _DLNAPageState extends State<DLNAPage> {
               leading: Icon(Icons.cast_connected),
               title: Text('电视直连模式'),
               subtitle: Text(
-                '直接使用 Bilibili TV 播放地址，手机不下载、不封装、不转码。此模式暂不支持烧录弹幕。',
+                '电视直接从 Bilibili CDN 拉取音视频；手机仅为 DASH 清单提供轻量 HTTP 地址，不中转媒体数据。需要电视支持 MPEG-DASH，暂不支持烧录弹幕。',
               ),
             ),
           ),
