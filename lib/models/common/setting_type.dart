@@ -3,6 +3,7 @@ import 'package:bilifox/pages/setting/models/dyn_settings.dart';
 import 'package:bilifox/pages/setting/models/extra_settings.dart';
 import 'package:bilifox/pages/setting/models/model.dart';
 import 'package:bilifox/pages/setting/models/play_settings.dart';
+import 'package:bilifox/pages/setting/models/plugin_settings.dart';
 import 'package:bilifox/pages/setting/models/privacy_settings.dart';
 import 'package:bilifox/pages/setting/models/recommend_settings.dart';
 import 'package:bilifox/pages/setting/models/reply_settings.dart';
@@ -19,6 +20,7 @@ enum SettingType {
   dynSetting('动态设置'),
   styleSetting('外观设置'),
   extraSetting('其它设置'),
+  pluginSetting('插件'),
   webdavSetting('WebDAV 设置'),
   about('关于'),
   ;
@@ -36,6 +38,7 @@ enum SettingType {
     .replySetting => replySettings,
     .styleSetting => styleSettings,
     .extraSetting => extraSettings,
+    .pluginSetting => pluginSettings,
     .webdavSetting || .about => throw UnimplementedError(),
   };
 }
