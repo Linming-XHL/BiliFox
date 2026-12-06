@@ -248,6 +248,7 @@ abstract final class VideoHttp {
     String? language,
     bool voiceBalance = false,
     bool fallback = false,
+    bool singleFileMp4 = false,
   }) async {
     final dmImgStr = Utils.base64EncodeRandomString(16, 64);
     final dmCoverImgStr = Utils.base64EncodeRandomString(32, 128);
@@ -258,8 +259,8 @@ abstract final class VideoHttp {
       'season_id': ?seasonId,
       'cid': cid,
       'qn': qn,
-      // 获取所有格式的视频
-      'fnval': 4048,
+      // Progressive MP4 contains both tracks in one URL for DLNA.
+      'fnval': singleFileMp4 ? 1 : 4048,
       'fourk': 1,
       'fnver': 0,
       'voice_balance': voiceBalance ? 1 : 0,
@@ -319,6 +320,7 @@ abstract final class VideoHttp {
                 language: language,
                 voiceBalance: voiceBalance,
                 fallback: true,
+                singleFileMp4: singleFileMp4,
               );
             } else {
               final reason = result['not_playable_reason'];
@@ -355,6 +357,7 @@ abstract final class VideoHttp {
           language: language,
           voiceBalance: voiceBalance,
           fallback: fallback,
+          singleFileMp4: singleFileMp4,
         );
       }
       return Error(_parseVideoErr(res.data['code'], res.data['message']));
