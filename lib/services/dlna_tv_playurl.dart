@@ -16,7 +16,7 @@ class DlnaTvPlayUrl {
       throw const DlnaTvPlayUrlException('番剧缺少剧集 ID，无法获取电视端播放地址');
     }
 
-    Future<PlayUrlModel?> fetch(int fnval) async {
+    Future<({PlayUrlModel? model, String error})> fetch(int fnval) async {
       final result = await VideoHttp.tvPlayUrl(
         cid: cid,
         objectId: isPgc ? epId! : aid,
@@ -24,13 +24,14 @@ class DlnaTvPlayUrl {
         qn: quality,
         fnval: fnval,
       );
-      return result.dataOrNull;
+      return (model: result.dataOrNull, error: result.toString());
     }
 
     // Prefer a single MP4 resource for SDR qualities. This keeps ordinary
     // DLNA compatibility and lets the TV fetch the whole stream directly.
     if (quality < 125) {
-      final mp4Model = await fetch(1);
+      final mp4Result = await fetch(1);
+      final mp4Model = mp4Result.model;
       if (mp4Model != null) {
         final direct = _singleDurl(mp4Model, quality);
         if (direct != null) return direct;
@@ -42,9 +43,13 @@ class DlnaTvPlayUrl {
 
     // HDR, Dolby Vision and 8K are DASH-only. Request all DASH capabilities
     // and select the exact representation returned by the TV API.
-    final model = await fetch(4048);
+    final dashResult = await fetch(4048);
+    final model = dashResult.model;
     if (model == null) {
-      throw const DlnaTvPlayUrlException('获取电视端 DASH 播放地址失败，请检查视频取流账号权限');
+      final message = dashResult.error.trim();
+      throw DlnaTvPlayUrlException(
+        message.isEmpty ? '获取电视端 DASH 播放地址失败，请检查视频取流账号权限' : message,
+      );
     }
 
     final videos = model.dash?.video ?? const <VideoItem>[];
