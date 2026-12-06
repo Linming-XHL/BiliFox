@@ -30,6 +30,8 @@ class DlnaTvPlayUrl {
       'device': 'android',
       if (epId != null) 'ep_id': epId.toString(),
       if (epId != null) 'expire': '0',
+      'fnval': quality == 120 ? '128' : (quality <= 16 ? '1' : '0'),
+      'fnver': '0',
       'fourk': '1',
       'mid': '0',
       'mobi_app': 'android_tv_yst',
