@@ -248,7 +248,7 @@ class DlnaDashManifestServer {
       }
       response.headers
         ..contentType = ContentType('application', 'dash+xml', charset: 'utf-8')
-        ..set(HttpHeaders.acceptRangesHeader, 'bytes')
+        ..set(HttpHeaders.cacheControlHeader, 'no-store')
         ..set('transferMode.dlna.org', 'Streaming');
       response.contentLength = _body.length;
       if (request.method == 'GET') response.add(_body);
