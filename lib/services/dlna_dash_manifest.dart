@@ -124,7 +124,7 @@ class DlnaDashManifestBuilder {
     if (!validRange(indexRange) || !validRange(initialization)) {
       throw FormatException('电视端返回的$label DASH 分段索引不完整');
     }
-    return (indexRange, initialization);
+    return (indexRange!, initialization!);
   }
 
   static String _xml(String value) => value
