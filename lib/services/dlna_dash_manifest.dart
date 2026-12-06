@@ -154,12 +154,8 @@ class DlnaDashManifestServer {
     required AudioItem audio,
     required Duration duration,
   }) async {
-    final host = await _localAddress(receiver);
-    final server = await _bind(host);
-    final token = List.generate(
-      24,
-      (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
-    ).join();
+    // Validate and serialize before opening a socket so malformed track
+    // metadata cannot leak a listening server.
     final body = utf8.encode(
       DlnaDashManifestBuilder.build(
         video: video,
@@ -167,6 +163,12 @@ class DlnaDashManifestServer {
         duration: duration,
       ),
     );
+    final host = await _localAddress(receiver);
+    final server = await _bind(host);
+    final token = List.generate(
+      24,
+      (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
     final instance = DlnaDashManifestServer._(server, host, token, body);
     server.listen(instance._serve);
     return instance;
