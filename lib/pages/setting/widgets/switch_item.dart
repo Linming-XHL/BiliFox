@@ -18,6 +18,9 @@ class SetSwitchItem extends StatefulWidget {
   final TextStyle? titleStyle;
   final bool isSplit;
 
+  /// 关闭时是否仍可点击进入详情页（默认 false，保持现有行为）。
+  final bool canConfigureWhenOff;
+
   const SetSwitchItem({
     super.key,
     required this.title,
@@ -31,6 +34,7 @@ class SetSwitchItem extends StatefulWidget {
     this.contentPadding,
     this.titleStyle,
     this.isSplit = false,
+    this.canConfigureWhenOff = false,
   });
 
   @override
@@ -83,7 +87,7 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
     final titleStyle =
         widget.titleStyle ??
         theme.textTheme.titleMedium!.copyWith(
-          color: widget.onTap != null && !val
+          color: widget.onTap != null && !val && !widget.canConfigureWhenOff
               ? theme.colorScheme.outline
               : null,
         );
@@ -102,7 +106,7 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
 
     Widget child(Widget? trailing) => ListTile(
       contentPadding: widget.contentPadding,
-      enabled: widget.onTap == null ? true : val,
+      enabled: widget.onTap == null || val || widget.canConfigureWhenOff,
       onTap: widget.onTap == null ? switchChange : () => widget.onTap!(context),
       title: Text(widget.title, style: titleStyle),
       subtitle: widget.subtitle != null

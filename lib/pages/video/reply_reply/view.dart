@@ -14,8 +14,10 @@ import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/pages/common/reply/reply_footer_mixin.dart';
 import 'package:bilifox/pages/common/slide/common_slide_page.dart';
+import 'package:bilifox/pages/dafeiyu/comments.dart';
 import 'package:bilifox/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:bilifox/pages/video/reply_reply/controller.dart';
+import 'package:bilifox/services/dafeiyu/reply_adapter.dart';
 import 'package:bilifox/utils/app_scheme.dart';
 import 'package:bilifox/utils/extension/widget_ext.dart';
 import 'package:bilifox/utils/num_utils.dart';
@@ -209,9 +211,26 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
               }),
             _sortWidget(theme.colorScheme),
           ],
-          Obx(
-            () => _buildBody(controller.loadingState.value),
-          ),
+          Obx(() {
+            final state = controller.loadingState.value;
+            // 大肥鱼消除计划：关闭时原样返回 child。
+            // 楼中楼页把根评论一并纳入判定，点名统计才能工作。
+            final root = firstFloor;
+            return DafeiyuSection(
+              replies: fishRepliesFromGrpc([
+                if (root != null) root,
+                ...?state.dataOrNull,
+              ]),
+              page: '${controller.replyType}:${controller.oid}',
+              upId: (widget.upMid ?? controller.upMid)?.toString(),
+              child: SliverMainAxisGroup(
+                slivers: [
+                  const SliverToBoxAdapter(child: DafeiyuToolbar()),
+                  _buildBody(state),
+                ],
+              ),
+            );
+          }),
         ],
       ),
     );

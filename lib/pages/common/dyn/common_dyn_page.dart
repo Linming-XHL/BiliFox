@@ -16,8 +16,10 @@ import 'package:bilifox/pages/common/dyn/common_dyn_controller.dart';
 import 'package:bilifox/pages/common/fab_mixin.dart';
 import 'package:bilifox/pages/common/reply/reply_footer_mixin.dart';
 import 'package:bilifox/pages/common/reply/vote/reply_vote_item.dart';
+import 'package:bilifox/pages/dafeiyu/comments.dart';
 import 'package:bilifox/pages/video/reply/widgets/reply_item_grpc.dart';
 import 'package:bilifox/pages/video/reply_reply/view.dart';
+import 'package:bilifox/services/dafeiyu/reply_adapter.dart';
 import 'package:bilifox/utils/extension/num_ext.dart';
 import 'package:bilifox/utils/extension/size_ext.dart';
 import 'package:bilifox/utils/feed_back.dart';
@@ -180,6 +182,21 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
   }
 
   Widget replyList(LoadingState<List<ReplyInfo>?> loadingState) {
+    // 大肥鱼消除计划：关闭时原样返回，不检测、不联网。
+    return DafeiyuSection(
+      replies: fishRepliesFromGrpc(loadingState.dataOrNull ?? const []),
+      page: '${controller.replyType}:${controller.oid}',
+      upId: controller.upMid?.toString(),
+      child: SliverMainAxisGroup(
+        slivers: [
+          const SliverToBoxAdapter(child: DafeiyuToolbar()),
+          _buildReplyList(loadingState),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReplyList(LoadingState<List<ReplyInfo>?> loadingState) {
     switch (loadingState) {
       case Loading():
         return const SliverPrototypeExtentList(
