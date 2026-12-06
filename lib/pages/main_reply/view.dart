@@ -9,6 +9,7 @@ import 'package:bilifox/common/widgets/view_safe_area.dart';
 import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
 import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/pages/dafeiyu/comments.dart';
 import 'package:bilifox/pages/common/fab_mixin.dart';
 import 'package:bilifox/pages/common/reply/reply_footer_mixin.dart';
 import 'package:bilifox/pages/main_reply/controller.dart';
@@ -79,7 +80,15 @@ class _MainReplyPageState extends State<MainReplyPage>
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
                 buildReplyHeader(),
-                Obx(() => _buildBody(controller.loadingState.value)),
+                Obx(() {
+                  final state = controller.loadingState.value;
+                  return DafeiyuSection(
+                    replies: state.dataOrNull ?? const [],
+                    page: '${controller.replyType}:${controller.oid}',
+                    upId: controller.upMid?.toString(),
+                    child: _buildBody(state),
+                  );
+                }),
               ],
             ),
           ),

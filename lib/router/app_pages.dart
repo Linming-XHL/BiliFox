@@ -3,6 +3,7 @@ import 'package:bilifox/pages/article_list/view.dart';
 import 'package:bilifox/pages/audio/view.dart';
 import 'package:bilifox/pages/blacklist/view.dart';
 import 'package:bilifox/pages/bubble/view.dart';
+import 'package:bilifox/pages/dafeiyu/settings.dart';
 import 'package:bilifox/pages/danmaku_block/view.dart';
 import 'package:bilifox/pages/dlna/view.dart';
 import 'package:bilifox/pages/download/download/view.dart';
@@ -150,6 +151,7 @@ class Routes {
     // 弹幕屏蔽管理
     GetPage(name: '/danmakuBlock', page: () => const DanmakuBlockPage()),
     GetPage(name: '/sponsorBlock', page: () => const SponsorBlockPage()),
+    GetPage(name: '/dafeiyu', page: () => const DafeiyuSettingsPage()),
     GetPage(name: '/createFav', page: () => const CreateFavPage()),
     GetPage(name: '/editProfile', page: () => const EditProfilePage()),
     GetPage(name: '/settingsSearch', page: () => const SettingsSearchPage()),
