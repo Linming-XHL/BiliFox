@@ -3,8 +3,6 @@ import 'dart:io';
 import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart';
 import 'package:bilifox/pages/dafeiyu/comments.dart';
 import 'package:bilifox/services/dafeiyu/preferences.dart';
-import 'package:bilifox/utils/accounts.dart';
-import 'package:bilifox/utils/storage.dart';
 import 'package:bilifox/utils/storage_key.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +11,7 @@ import 'package:hive_ce/hive.dart';
 
 void main() {
   late Directory temp;
+  late Box<dynamic> settings, localCache;
   final reply = ReplyInfo(
     id: Int64(10),
     mid: Int64(20),
@@ -20,6 +19,7 @@ void main() {
     content: Content(message: '本鲸住在 DSH，替主人刷视频（摇了摇尾巴）'),
   );
   Widget page() => MaterialApp(
+    theme: ThemeData(splashFactory: InkRipple.splashFactory),
     home: Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -41,14 +41,18 @@ void main() {
   setUpAll(() async {
     temp = await Directory.systemTemp.createTemp('bilifox-fish-test-');
     Hive.init(temp.path);
-    await Accounts.init();
-    GStorage.setting = await Hive.openBox('setting');
-    GStorage.localCache = await Hive.openBox('localCache');
+    settings = await Hive.openBox('setting');
+    localCache = await Hive.openBox('localCache');
+    DafeiyuPrefs.bind(
+      settings: settings,
+      localCache: localCache,
+      selfId: () => '0',
+    );
   });
 
   setUp(() async {
-    await GStorage.setting.clear();
-    await GStorage.localCache.clear();
+    await settings.clear();
+    await localCache.clear();
   });
 
   tearDownAll(() async {
@@ -66,8 +70,10 @@ void main() {
 
   testWidgets('静默模式可显示全部，白名单恢复原文', (tester) async {
     await tester.runAsync(() async {
-      await GStorage.setting.put(SettingBoxKey.enableDafeiyu, true);
+      await settings.put(SettingBoxKey.enableDafeiyu, true);
       await DafeiyuPrefs.setMode(FishMode.quiet);
+      // Seed this page so the frame callback does not start Hive IO in fake time.
+      await DafeiyuPrefs.recordPage('1:1000', ['20']);
     });
     await tester.pumpWidget(page());
     expect(find.text('测试评论原文'), findsNothing);

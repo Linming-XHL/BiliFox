@@ -6,7 +6,6 @@ import 'package:bilifox/pages/dafeiyu/report.dart';
 import 'package:bilifox/services/dafeiyu/detector.dart';
 import 'package:bilifox/services/dafeiyu/preferences.dart';
 import 'package:bilifox/services/dafeiyu/reply_index.dart';
-import 'package:bilifox/utils/accounts.dart';
 import 'package:flutter/material.dart';
 
 /// Keeps comment data and row indices intact, including existing reply jumps.
@@ -52,7 +51,7 @@ class _DafeiyuSectionState extends State<DafeiyuSection> {
         widget.replies,
         page: widget.page,
         upId: widget.upId,
-        selfId: Accounts.main.mid.toString(),
+        selfId: DafeiyuPrefs.selfId,
       );
       final toRecord = index.recordable.toList();
       if (toRecord.isNotEmpty && widget.toolbar) {

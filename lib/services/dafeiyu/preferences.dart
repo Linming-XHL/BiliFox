@@ -1,6 +1,6 @@
-import 'package:bilifox/utils/storage.dart';
 import 'package:bilifox/utils/storage_key.dart';
 import 'package:flutter/foundation.dart';
+import 'package:hive_ce/hive.dart' show Box;
 
 enum FishMode {
   mark('只标记'),
@@ -20,18 +20,33 @@ abstract final class DafeiyuPrefs {
   static const _maxEntries = 6000;
 
   static final revision = ValueNotifier(0);
+  static Box<dynamic>? _settings;
+  static late Box<dynamic> _cache;
+  static String Function()? _selfId;
+
+  static void bind({
+    required Box<dynamic> settings,
+    required Box<dynamic> localCache,
+    required String Function() selfId,
+  }) {
+    _settings = settings;
+    _cache = localCache;
+    _selfId = selfId;
+  }
+
+  static String get selfId => _selfId?.call() ?? '0';
 
   // Session-only; deliberately excluded from Hive, settings export and WebDAV.
   static String apiKey = '';
 
   static bool get enabled =>
-      GStorage.setting.get(
+      _settings?.get(
         SettingBoxKey.enableDafeiyu,
         defaultValue: false,
       ) ==
       true;
   static FishMode get mode {
-    final stored = GStorage.setting.get(_mode);
+    final stored = _settings?.get(_mode);
     return FishMode.values.firstWhere(
       (mode) => mode.name == stored,
       orElse: () => FishMode.mark,
@@ -39,11 +54,11 @@ abstract final class DafeiyuPrefs {
   }
 
   static int get threshold {
-    final stored = GStorage.setting.get(_threshold);
+    final stored = _settings?.get(_threshold);
     return stored is int ? stored.clamp(35, 95) : 60;
   }
 
-  static bool get hideMentions => GStorage.setting.get(_hideMentions) == true;
+  static bool get hideMentions => _settings?.get(_hideMentions) == true;
 
   static void toggle(bool _) => revision.value++;
   static Future<void> setMode(FishMode mode) => _set(_mode, mode.name);
@@ -51,12 +66,12 @@ abstract final class DafeiyuPrefs {
   static Future<void> setHideMentions(bool value) => _set(_hideMentions, value);
 
   static Future<void> _set(String key, Object value) async {
-    await GStorage.setting.put(key, value);
+    await _settings!.put(key, value);
     revision.value++;
   }
 
   static Map<String, Map<String, String>> get lists {
-    final raw = GStorage.localCache.get(_lists);
+    final raw = _cache.get(_lists);
     return {
       for (final key in ['hidden', 'allowed'])
         key: {
@@ -84,7 +99,7 @@ abstract final class DafeiyuPrefs {
     while (target.length > _maxEntries) {
       target.remove(target.keys.first);
     }
-    await GStorage.localCache.put(_lists, state);
+    await _cache.put(_lists, state);
     revision.value++;
   }
 
@@ -95,12 +110,12 @@ abstract final class DafeiyuPrefs {
     final state = lists;
     final target = state[allow ? 'allowed' : 'hidden']!;
     ids.forEach(target.remove);
-    await GStorage.localCache.put(_lists, state);
+    await _cache.put(_lists, state);
     revision.value++;
   }
 
   static Map<String, List<String>> get history {
-    final value = GStorage.localCache.get(_history);
+    final value = _cache.get(_history);
     if (value is! Map) return {};
     return {
       for (final entry in value.entries)
@@ -127,11 +142,11 @@ abstract final class DafeiyuPrefs {
       history.remove(history.keys.first);
     }
     // History never updates the currently open page's state via a notification.
-    await GStorage.localCache.put(_history, history);
+    await _cache.put(_history, history);
   }
 
   static Future<void> clearHistory() async {
-    await GStorage.localCache.delete(_history);
+    await _cache.delete(_history);
     revision.value++;
   }
 }
