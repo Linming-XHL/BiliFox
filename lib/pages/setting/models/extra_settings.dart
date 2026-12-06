@@ -61,18 +61,6 @@ List<SettingsModel> get extraSettings => [
       defaultVal: Pref.enableDocProvider,
       onChanged: AndroidHelper.updateDocProvider,
     ),
-  SplitModel(
-    normalModel: const NormalModel.split(
-      title: '空降助手',
-      subtitle: '点击配置',
-      leading: Icon(CustomIcons.shield_play_arrow),
-    ),
-    switchModel: SwitchModel.split(
-      defaultVal: false,
-      setKey: SettingBoxKey.enableSponsorBlock,
-      onTap: (context) => Get.toNamed('/sponsorBlock'),
-    ),
-  ),
   PopupModel<SkipType>(
     title: '番剧片头/片尾跳过类型',
     leading: const Icon(MdiIcons.debugStepOver),

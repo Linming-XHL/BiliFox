@@ -86,6 +86,11 @@ class _SettingPageState extends State<SettingPage> {
     _SettingsModel(
       type: .extraSetting,
       subtitle: '震动、搜索、收藏、ai、评论、动态、代理、更新检查等',
+      icon: Icon(Icons.more_horiz),
+    ),
+    _SettingsModel(
+      type: .pluginSetting,
+      subtitle: '空降助手',
       icon: Icon(Icons.extension_outlined),
     ),
     _SettingsModel(
