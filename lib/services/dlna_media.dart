@@ -1,14 +1,22 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:bilifox/http/browser_ua.dart';
 import 'package:bilifox/http/constants.dart';
 import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new/return_code.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 typedef DlnaTracks = ({String video, String? audio});
+
+class DlnaStartupException implements Exception {
+  const DlnaStartupException(this.message);
+
+  final String message;
+}
 
 class DlnaMedia {
   final Directory _directory;
@@ -22,16 +30,52 @@ class DlnaMedia {
   int _nextFile = 0;
   Future<void>? _rendering;
 
-  static Future<DlnaMedia> open(Uri receiver) async {
-    final probe = await Socket.connect(
+  static Future<InternetAddress> _localAddress(Uri receiver) async {
+    if (receiver.host.isEmpty) throw const FormatException('投屏设备地址无效');
+    if (Platform.isAndroid) {
+      const channel = MethodChannel('io.github.linming_xhl.bilifox/dlna_route');
+      final addresses = await InternetAddress.lookup(receiver.host);
+      for (final remote in addresses) {
+        try {
+          final bytes = await channel.invokeMethod<Uint8List>(
+            'localAddress',
+            remote.rawAddress,
+          );
+          if (bytes != null) return InternetAddress.fromRawAddress(bytes);
+        } on PlatformException {
+          // A dual-stack renderer may only be reachable over one address family.
+        } on MissingPluginException {
+          break;
+        }
+      }
+    }
+    // Keep the streamless TCP route check for desktop and older Android engines.
+    final probe = await RawSocket.connect(
       receiver.host,
       receiver.port,
       timeout: const Duration(seconds: 4),
     );
-    final address = probe.address;
-    probe.destroy();
-    final cache = await getTemporaryDirectory();
-    final directory = await cache.createTemp('bilifox-cast-');
+    try {
+      return probe.address;
+    } finally {
+      await probe.close();
+    }
+  }
+
+  static Future<DlnaMedia> open(Uri receiver) async {
+    final InternetAddress address;
+    try {
+      address = await _localAddress(receiver);
+    } catch (_) {
+      throw const DlnaStartupException('找不到通往投屏设备的局域网地址');
+    }
+    final Directory directory;
+    try {
+      final cache = await getTemporaryDirectory();
+      directory = await cache.createTemp('bilifox-cast-');
+    } catch (_) {
+      throw const DlnaStartupException('无法创建投屏缓存目录');
+    }
     try {
       final server = await HttpServer.bind(address, 0);
       final random = Random.secure();
@@ -44,7 +88,7 @@ class DlnaMedia {
       return media;
     } catch (_) {
       await directory.delete(recursive: true);
-      rethrow;
+      throw const DlnaStartupException('无法在局域网地址上监听投屏端口');
     }
   }
 
