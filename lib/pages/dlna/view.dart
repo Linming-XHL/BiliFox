@@ -101,11 +101,12 @@ class _DLNAPageState extends State<DLNAPage> {
     }
   }
 
-  VideoMime _mimeFor(String? format) => switch (format?.toLowerCase()) {
-    'mp4' => VideoMime.mp4,
-    'flv' => VideoMime.flv,
-    _ => VideoMime.any,
-  };
+  VideoMime _mimeFor(String? format) {
+    final value = format?.toLowerCase() ?? '';
+    if (value.contains('flv')) return VideoMime.flv;
+    if (value.contains('mp4')) return VideoMime.mp4;
+    return VideoMime.any;
+  }
 
   Future<void> _castTo(
     DLNADevice device,
