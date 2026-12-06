@@ -112,11 +112,16 @@ class DlnaDashManifestBuilder {
 
     final indexRange = read(const ['index_range', 'indexRange']);
     final initialization = read(const ['initialization', 'Initialization']);
-    final rangePattern = RegExp(r'^\d+-\d+;
-    if (indexRange == null ||
-        initialization == null ||
-        !rangePattern.hasMatch(indexRange) ||
-        !rangePattern.hasMatch(initialization)) {
+    bool validRange(String? range) {
+      if (range == null) return false;
+      final parts = range.split('-');
+      if (parts.length != 2) return false;
+      final first = int.tryParse(parts[0]);
+      final last = int.tryParse(parts[1]);
+      return first != null && last != null && first <= last;
+    }
+
+    if (!validRange(indexRange) || !validRange(initialization)) {
       throw FormatException('电视端返回的$label DASH 分段索引不完整');
     }
     return (indexRange, initialization);
