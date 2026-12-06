@@ -1627,19 +1627,16 @@ class VideoDetailController extends GetxController
       return;
     }
 
-    // Only expose qualities that can be delivered as one TV-side DURL.
-    // HDR/Dolby/8K entries require separate DASH tracks and would need a
-    // client-side muxer, which this direct-cast path intentionally avoids.
-    const directDurlQualities = <int>{
-      6, 16, 32, 64, 74, 80, 112, 116, 120,
-    };
+    // Include every quality exposed by the current playurl response,
+    // including HDR, Dolby Vision, HDR Vivid and 8K DASH representations.
     final qualityCodes = <int>{
-      ...?data.acceptQuality?.where(directDurlQualities.contains),
-      ...?data.dash?.video
-          ?.map((stream) => stream.id)
-          .where(directDurlQualities.contains),
-      if (directDurlQualities.contains(initialQuality)) initialQuality,
-    };
+      ...?data.acceptQuality?.where((code) => code > 0),
+      ...?data.dash?.video?.map((stream) => stream.id),
+      ...?data.supportFormats
+          ?.map((format) => format.quality)
+          .whereType<int>(),
+      initialQuality,
+    }..removeWhere((code) => code <= 0);
 
     if (qualityCodes.isEmpty) {
       SmartDialog.showToast('当前视频没有可用于投屏的清晰度');
