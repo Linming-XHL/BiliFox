@@ -136,7 +136,7 @@ class _DLNAPageState extends State<DLNAPage> {
           throw const DlnaTvPlayUrlException('DASH 视频或音轨缺失');
         }
         failureMessage = '无法为电视创建 DASH 播放清单';
-        pendingManifest = await DlnaDashManifestServer.open(
+        final manifest = await DlnaDashManifestServer.open(
           receiver: Uri.parse(device.controlURL('AVTransport')),
           video: video,
           audio: audio,
@@ -146,7 +146,8 @@ class _DLNAPageState extends State<DLNAPage> {
                 : _duration,
           ),
         );
-        playbackUrl = pendingManifest.url;
+        pendingManifest = manifest;
+        playbackUrl = manifest.url;
         // Generic DLNA protocolInfo: the receiver must support MPEG-DASH.
         playbackMime = VideoMime.any;
       } else {
