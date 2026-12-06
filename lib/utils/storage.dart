@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:bilifox/models/model_owner.dart';
 import 'package:bilifox/models/user/danmaku_rule_adapter.dart';
 import 'package:bilifox/models/user/info.dart';
-import 'package:bilifox/services/dafeiyu/preferences.dart';
 import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/accounts/account_adapter.dart';
 import 'package:bilifox/utils/accounts/account_type_adapter.dart';
@@ -64,12 +63,6 @@ abstract final class GStorage {
         },
       ).then((res) => watchProgress = res),
     ]);
-
-    DafeiyuPrefs.bind(
-      settings: setting,
-      localCache: localCache,
-      selfId: () => Accounts.main.mid.toString(),
-    );
 
     if (Pref.saveReply) {
       reply = await Hive.openBox<Uint8List>(

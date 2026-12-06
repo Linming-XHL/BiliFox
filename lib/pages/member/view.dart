@@ -16,7 +16,6 @@ import 'package:bilifox/http/user.dart';
 import 'package:bilifox/models_new/live/live_medal_wall/data.dart';
 import 'package:bilifox/models_new/space/space/reservation_card_list.dart';
 import 'package:bilifox/pages/coin_log/controller.dart';
-import 'package:bilifox/pages/dafeiyu/profile.dart';
 import 'package:bilifox/pages/exp_log/controller.dart';
 import 'package:bilifox/pages/log_table/view.dart';
 import 'package:bilifox/pages/login_devices/view.dart';
@@ -104,15 +103,7 @@ class _MemberPageState extends State<MemberPage> {
               if (response != null) {
                 return [
                   DynamicSliverAppBar.medium(
-                    actions: [
-                      if (response.card case final card?)
-                        DafeiyuProfileAction(
-                          mid: _mid,
-                          card: card,
-                          isOwner: _mid == _userController.account.mid,
-                        ),
-                      ..._actions(theme),
-                    ],
+                    actions: _actions(theme),
                     title: Text(_userController.username ?? ''),
                     flexibleSpace: Obx(
                       () => UserInfoCard(

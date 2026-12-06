@@ -17,7 +17,6 @@ class SetSwitchItem extends StatefulWidget {
   final EdgeInsetsGeometry? contentPadding;
   final TextStyle? titleStyle;
   final bool isSplit;
-  final bool canConfigureWhenOff;
 
   const SetSwitchItem({
     super.key,
@@ -32,7 +31,6 @@ class SetSwitchItem extends StatefulWidget {
     this.contentPadding,
     this.titleStyle,
     this.isSplit = false,
-    this.canConfigureWhenOff = false,
   });
 
   @override
@@ -85,7 +83,7 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
     final titleStyle =
         widget.titleStyle ??
         theme.textTheme.titleMedium!.copyWith(
-          color: widget.onTap != null && !val && !widget.canConfigureWhenOff
+          color: widget.onTap != null && !val
               ? theme.colorScheme.outline
               : null,
         );
@@ -104,7 +102,7 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
 
     Widget child(Widget? trailing) => ListTile(
       contentPadding: widget.contentPadding,
-      enabled: widget.onTap == null || val || widget.canConfigureWhenOff,
+      enabled: widget.onTap == null ? true : val,
       onTap: widget.onTap == null ? switchChange : () => widget.onTap!(context),
       title: Text(widget.title, style: titleStyle),
       subtitle: widget.subtitle != null

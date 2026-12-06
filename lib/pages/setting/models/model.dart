@@ -64,7 +64,6 @@ class SplitModel extends SettingsModel {
     contentPadding: contentPadding,
     titleStyle: titleStyle,
     isSplit: true,
-    canConfigureWhenOff: switchModel.canConfigureWhenOff,
   );
 }
 
@@ -164,7 +163,6 @@ class SwitchModel extends SettingsModel {
   final bool defaultVal;
   final ValueChanged<bool>? onChanged;
   final bool needReboot;
-  final bool canConfigureWhenOff;
   final void Function(BuildContext context)? onTap;
 
   const SwitchModel({
@@ -177,7 +175,6 @@ class SwitchModel extends SettingsModel {
     this.defaultVal = false,
     this.onChanged,
     this.needReboot = false,
-    this.canConfigureWhenOff = false,
     this.onTap,
   });
 
@@ -185,7 +182,6 @@ class SwitchModel extends SettingsModel {
     required this.setKey,
     this.defaultVal = false,
     this.needReboot = false,
-    this.canConfigureWhenOff = false,
     this.onChanged,
     this.onTap,
   }) : title = null;

@@ -10,7 +10,6 @@ import 'package:bilifox/common/widgets/view_safe_area.dart';
 import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
 import 'package:bilifox/http/loading_state.dart';
-import 'package:bilifox/pages/dafeiyu/comments.dart';
 import 'package:bilifox/models/common/enum_with_label.dart';
 import 'package:bilifox/pages/article/widgets/sliver_list.dart';
 import 'package:bilifox/pages/common/dyn/common_dyn_controller.dart';
@@ -180,15 +179,7 @@ mixin CommonDynPageMixin<T extends StatefulWidget>
     );
   }
 
-  Widget replyList(LoadingState<List<ReplyInfo>?> loadingState) =>
-      DafeiyuSection(
-        replies: loadingState.dataOrNull ?? const [],
-        page: '${controller.replyType}:${controller.oid}',
-        upId: controller.upMid?.toString(),
-        child: _buildReplyList(loadingState),
-      );
-
-  Widget _buildReplyList(LoadingState<List<ReplyInfo>?> loadingState) {
+  Widget replyList(LoadingState<List<ReplyInfo>?> loadingState) {
     switch (loadingState) {
       case Loading():
         return const SliverPrototypeExtentList(
