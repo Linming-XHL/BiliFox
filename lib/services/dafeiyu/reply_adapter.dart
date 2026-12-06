@@ -10,8 +10,9 @@
 /// - `ats` ← `content.atNameToMid`
 /// - `rpid` / `root` / `parent` ← `ReplyInfo` 自身
 ///
-/// gRPC 的 `Member` 没有签名（`sign`）与头像颜色，所以评论区判定
-/// 拿不到签名分与头像蓝色分，理由列表里也不会出现这两项。
+/// gRPC 的 `Member` 有头像地址（`face`），头像蓝色分由调用方在开启
+/// 头像检测后异步拉取并回填（见 `avatar.dart`）；没有签名（`sign`）字段，
+/// 所以评论区判定拿不到签名分，签名分只在空间鉴定里可用。
 library;
 
 import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'

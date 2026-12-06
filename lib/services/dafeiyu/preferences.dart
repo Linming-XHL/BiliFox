@@ -106,7 +106,10 @@ abstract final class DafeiyuPrefs {
   static const _modeKey = 'dafeiyu.mode';
   static const _thresholdKey = 'dafeiyu.threshold';
   static const _hideMentionsKey = 'dafeiyu.hideMentions';
+  static const _avatarCheckKey = 'dafeiyu.avatarCheck';
   static const _aiEnabledKey = 'dafeiyu.aiEnabled';
+  static const _aiAutoKey = 'dafeiyu.aiAuto';
+  static const _aiVisionKey = 'dafeiyu.aiVision';
   static const _listsKey = 'dafeiyu.lists';
   static const _historyKey = 'dafeiyu.history';
   static const _statsKey = 'dafeiyu.stats';
@@ -161,16 +164,50 @@ abstract final class DafeiyuPrefs {
   static bool get hideMentions =>
       _setting?.get(_hideMentionsKey, defaultValue: false) == true;
 
+  /// 头像蓝色占比检测，默认关闭（需要为每个账号额外联网拉一次头像）。
+  ///
+  /// 只有插件总开关 [enabled] 也为 true 时才真正生效；关闭总开关后
+  /// 不拉头像、不联网。
+  static bool get avatarCheck =>
+      _setting?.get(_avatarCheckKey, defaultValue: false) == true;
+
+  /// 头像蓝色检测是否应实际执行（总开关 + 子开关都开）。
+  static bool get avatarCheckActive => enabled && avatarCheck;
+
   /// DeepSeek 精判开关，默认关闭。
   static bool get aiEnabled =>
       _setting?.get(_aiEnabledKey, defaultValue: false) == true;
+
+  /// DeepSeek 自动精判（上游 `llmAuto`），默认关闭。
+  ///
+  /// 仅对离线分数落在 [autoMin, autoMax] 区间的账号自动请求。仍受
+  /// [aiEnabled] 约束：总精判开关关闭时绝不自动外发。
+  static bool get aiAuto =>
+      _setting?.get(_aiAutoKey, defaultValue: false) == true;
+
+  /// 自动精判的分数下限（上游 `r.score >= 20`）。
+  static const int aiAutoMin = 20;
+
+  /// 自动精判的分数上限（上游 `r.score < 85`）。
+  static const int aiAutoMax = 85;
+
+  /// DeepSeek 看头像（上游 `llmVision`），默认关闭。
+  ///
+  /// 开启后会把头像 URL 一起发给 DeepSeek（仅 deepseek-flash 模型）。
+  /// 这是额外外发账号资料，必须显式开启。
+  static bool get aiVision =>
+      _setting?.get(_aiVisionKey, defaultValue: false) == true;
 
   static Future<void> setMode(FishMode value) => _put(_modeKey, value.name);
   static Future<void> setThreshold(int value) =>
       _put(_thresholdKey, value.clamp(35, 95));
   static Future<void> setHideMentions(bool value) =>
       _put(_hideMentionsKey, value);
+  static Future<void> setAvatarCheck(bool value) =>
+      _put(_avatarCheckKey, value);
   static Future<void> setAiEnabled(bool value) => _put(_aiEnabledKey, value);
+  static Future<void> setAiAuto(bool value) => _put(_aiAutoKey, value);
+  static Future<void> setAiVision(bool value) => _put(_aiVisionKey, value);
 
   static Future<void> _put(String key, Object value) async {
     await _setting?.put(key, value);
@@ -311,6 +348,100 @@ abstract final class DafeiyuPrefs {
     final state = _rawLists;
     state[allow ? 'allowed' : 'hidden'] = <String, dynamic>{};
     await _saveLists(state);
+  }
+
+  // ------------------------------------------------------------ 导入导出
+
+  /// 导出名单为可序列化 JSON（走 BiliFox 内置的导入/导出通道）。
+  ///
+  /// 结构：`{'hidden': {mid: {...}}, 'allowed': {...}}`，键名与上游
+  /// `blocklist` / `whitelist` 对应，便于和上游数据互通。
+  static Map<String, dynamic> exportLists() => {
+    'hidden': {
+      for (final e in hidden.values) e.id: e.toJson(),
+    },
+    'allowed': {
+      for (final e in allowed.values) e.id: e.toJson(),
+    },
+  };
+
+  /// 导入名单。
+  ///
+  /// - 接受 [exportLists] 的结构，也接受上游风格（`blocklist` /
+  ///   `whitelist`）与「值就是昵称字符串」的简写。
+  /// - 同样遵守容量规则：任一侧将超过 [listCapacity] 时**拒绝整批**，
+  ///   两侧名单都保持零改动（不挤掉旧条目）。
+  /// - [merge] 为 true 时与现有名单合并；false 时整体覆盖。
+  /// - 两侧同 mid 时按 `allow` 参数决定归属（默认 hidden 优先，与
+  ///   [applyBatch] 的互斥方向一致，由调用方传入冲突处理）。
+  static Future<FishBatchResult> importLists(
+    Object? json, {
+    bool merge = true,
+  }) async {
+    if (json is! Map) {
+      return const FishBatchResult(
+        accepted: false,
+        addedIds: [],
+        reason: '名单数据格式不正确',
+      );
+    }
+    Map<String, FishListEntry> parseSide(Object? raw) {
+      final out = <String, FishListEntry>{};
+      if (raw is! Map) return out;
+      for (final entry in raw.entries) {
+        final id = entry.key.toString();
+        if (id.isEmpty || id == '0') continue;
+        final parsed = FishListEntry.fromJson(id, entry.value);
+        if (parsed != null) out[id] = parsed;
+      }
+      return out;
+    }
+
+    // 兼容三套键名：本项目 hidden/allowed、上游 blocklist/whitelist、
+    // 以及中文 hidden/whitelist。
+    final inHidden = parseSide(
+      json['hidden'] ?? json['blocklist'] ?? json['黑名单'],
+    );
+    final inAllowed = parseSide(
+      json['allowed'] ?? json['whitelist'] ?? json['白名单'],
+    );
+
+    // 两侧同一 mid 时以 hidden 为准（与上游 blocklist 优先一致）。
+    for (final id in inHidden.keys) {
+      inAllowed.remove(id);
+    }
+
+    final baseHidden = merge ? Map<String, FishListEntry>.from(hidden) : {};
+    final baseAllowed = merge ? Map<String, FishListEntry>.from(allowed) : {};
+    for (final entry in inHidden.entries) {
+      baseAllowed.remove(entry.key);
+      baseHidden[entry.key] = entry.value;
+    }
+    for (final entry in inAllowed.entries) {
+      baseHidden.remove(entry.key);
+      baseAllowed[entry.key] = entry.value;
+    }
+
+    if (baseHidden.length > listCapacity || baseAllowed.length > listCapacity) {
+      return const FishBatchResult(
+        accepted: false,
+        addedIds: [],
+        reason: '导入后将有名单超过 $listCapacity 条上限，已拒绝整批，名单未改动。',
+      );
+    }
+
+    final state = _rawLists;
+    state['hidden'] = {
+      for (final e in baseHidden.entries) e.key: e.value.toJson(),
+    };
+    state['allowed'] = {
+      for (final e in baseAllowed.entries) e.key: e.value.toJson(),
+    };
+    await _saveLists(state);
+    return FishBatchResult(
+      accepted: true,
+      addedIds: [...inHidden.keys, ...inAllowed.keys],
+    );
   }
 
   // ---------------------------------------------------------------- 前科

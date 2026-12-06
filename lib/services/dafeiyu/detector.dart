@@ -6,15 +6,17 @@
 /// `levelOf` 的 fish / suspect / human 三档。
 ///
 /// 与上游的差异（因平台能力不同）：
-/// - 头像蓝色占比（`avatarBlue`）依赖浏览器 canvas 读像素，且需要额外
-///   联网拉头像。这里不移植该特征，账号分相应少一项，理由列表里也不会
-///   出现「头像 xx% 是鲸鱼蓝」。
+/// - 头像蓝色占比（`avatarBlue`）已移植：用 `dart:ui` 解码缩放到 32×32
+///   后逐像素算 HSV（见 `avatar.dart`），口径与上游 canvas 版一致。由于
+///   需要额外联网拉头像，默认关闭，需在设置里主动开启；拿不到头像时不
+///   加分（与上游 avatarBlue 为 null 一致）。
 /// - 签名（`sign`）在 BiliFox 的 gRPC 评论数据里没有，所以评论区判定
 ///   拿不到签名分；空间鉴定走 HTTP 资料卡时才有签名，见 [scoreFishProfile]。
 /// - 上游的「前科」记忆按浏览器页面（BV 号）记录，这里按
 ///   `replyType:oid` 记录，语义一致。
 library;
 
+import 'package:bilifox/services/dafeiyu/avatar.dart';
 import 'package:bilifox/services/dafeiyu/rules.dart';
 
 /// 判定等级（上游 `levelOf` 的三档）。
@@ -77,6 +79,7 @@ class FishAccount {
     this.official,
     this.vip,
     this.avatar,
+    this.avatarBlue,
   });
 
   /// 用户 mid，字符串形式。
@@ -100,6 +103,12 @@ class FishAccount {
 
   /// 头像地址，仅用于展示，不参与打分。
   final String? avatar;
+
+  /// 头像蓝色占比（0~1，由 [fishAvatarBlue] 异步算出后回填）。
+  ///
+  /// null 表示没取到头像或未开启头像检测，不参与打分（上游 `avatarBlue`
+  /// 为 null 时的行为）。
+  final double? avatarBlue;
 }
 
 /// 一条参与判定的评论（上游 `judge` 的 `texts` 元素）。
@@ -316,6 +325,15 @@ FishScore scoreFishAccount(FishAccount account) {
         why: '开着大会员（鱼不会自己充钱）',
         tag: 'vip',
       ),
+    );
+  }
+
+  // 头像蓝色占比（上游 scoreAccount 的 avatar 段）。
+  final avatar = FishAvatarVerdict.fromRatio(account.avatarBlue);
+  if (avatar.weight != 0 && avatar.why != null) {
+    score += avatar.weight;
+    reasons.add(
+      FishReason(weight: avatar.weight, why: avatar.why!, tag: 'avatar'),
     );
   }
 

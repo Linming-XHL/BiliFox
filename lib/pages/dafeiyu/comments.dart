@@ -12,6 +12,8 @@ library;
 import 'package:bilifox/common/widgets/badge.dart';
 import 'package:bilifox/common/widgets/dialog/dialog.dart';
 import 'package:bilifox/models/common/badge_type.dart';
+import 'package:bilifox/pages/dafeiyu/ai_judge.dart';
+import 'package:bilifox/services/dafeiyu/avatar.dart';
 import 'package:bilifox/services/dafeiyu/detector.dart';
 import 'package:bilifox/services/dafeiyu/preferences.dart';
 import 'package:bilifox/services/dafeiyu/session.dart';
@@ -48,12 +50,17 @@ class DafeiyuSection extends StatefulWidget {
 class _DafeiyuSectionState extends State<DafeiyuSection> {
   late DafeiyuSession _session;
 
+  /// 本页是否已触发过自动精判（避免刷新/重建时重复弹窗）。
+  bool _autoAiTriggered = false;
+
   @override
   void initState() {
     super.initState();
     _session = DafeiyuSession(page: widget.page, upId: widget.upId);
     _ingest();
     DafeiyuPrefs.revision.addListener(_onPrefsChanged);
+    // 自动精判只在进出页面时安排一次（等首帧后再弹，避免 build 期间弹窗）。
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeAutoAi());
   }
 
   @override
@@ -78,6 +85,34 @@ class _DafeiyuSectionState extends State<DafeiyuSection> {
   void _ingest() {
     if (!DafeiyuPrefs.enabled) return;
     _session.ingest(widget.replies);
+    _fetchAvatars();
+  }
+
+  /// 头像蓝色占比：仅当总开关与头像检测都开时为未缓存的账号拉头像。
+  /// 关闭任一开关时这里直接返回，不联网。
+  Future<void> _fetchAvatars() async {
+    if (!DafeiyuPrefs.avatarCheckActive) return;
+    final targets = _session.avatarFetchTargets.toList();
+    if (targets.isEmpty) return;
+    await Future.wait(
+      targets.map((entry) async {
+        final ratio = await fetchAvatarBlue(entry.value);
+        if (!mounted) return;
+        _session.applyAvatarBlue(entry.key, ratio);
+      }),
+    );
+  }
+
+  /// 自动精判：开启后每个页面弹一次确认，列出实际发送文本，确认后发送。
+  Future<void> _maybeAutoAi() async {
+    if (!mounted || _autoAiTriggered) return;
+    if (!DafeiyuPrefs.aiEnabled ||
+        !DafeiyuPrefs.aiAuto ||
+        !DafeiyuPrefs.enabled) {
+      return;
+    }
+    _autoAiTriggered = true;
+    await runCommentAiJudge(context, _session, auto: true);
   }
 
   void _onPrefsChanged() {
@@ -545,7 +580,12 @@ class DafeiyuToolbar extends StatelessWidget {
         final colorScheme = ColorScheme.of(context);
         final targets = session.sweepTargets.length;
         final hidden = session.hiddenCount;
-        if (targets == 0 && hidden == 0) return const SizedBox.shrink();
+        final canAi =
+            DafeiyuPrefs.aiEnabled &&
+            aiCandidates(session, auto: false).isNotEmpty;
+        if (targets == 0 && hidden == 0 && !canAi) {
+          return const SizedBox.shrink();
+        }
 
         return Padding(
           padding: const .fromLTRB(12, 6, 12, 6),
@@ -572,6 +612,20 @@ class DafeiyuToolbar extends StatelessWidget {
                   ),
                   onPressed: () => _confirmSweep(context, session),
                   child: const Text('批量清场', style: TextStyle(fontSize: 12)),
+                ),
+              if (canAi)
+                TextButton(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 28),
+                    padding: const .symmetric(horizontal: 8),
+                    visualDensity: .compact,
+                  ),
+                  onPressed: () =>
+                      runCommentAiJudge(context, session, auto: false),
+                  child: const Text(
+                    'DeepSeek 精判',
+                    style: TextStyle(fontSize: 12),
+                  ),
                 ),
               if (session.canUndo)
                 TextButton(

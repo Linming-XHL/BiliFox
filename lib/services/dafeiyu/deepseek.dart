@@ -292,6 +292,107 @@ Map<String, dynamic>? _parseJson(String content) {
   return null;
 }
 
+/// 空间鉴定系统提示词（对应上游 `SYS_SPACE`）。
+const String kFishAiSpacePrompt = '''
+你是 B 站「AI 运营账号」鉴定员。请全程用中文回答。根据账号资料、近期投稿标题判断它是不是由 AI 自动运营 / 自动发布内容的账号。
+注意区分：只是「聊 AI 的真人 UP 主」不算，账号本身由 AI 运营、自称 AI、流水线日更（如「Day N」系列）、签名写着 AI 代管 / 主人家养的才算。昵称是「主人名 + 的鱼 / の鲸」、评论区经常 @ 主人汇报的，也是大肥鱼桌宠。
+只输出 JSON：{"ai":0-100整数,"reason":"不超过30字的判断依据"}''';
+
+/// 空间精判返回。
+class FishSpaceAiResult {
+  const FishSpaceAiResult({required this.score, required this.reason});
+
+  final int score;
+  final String reason;
+
+  static FishSpaceAiResult fromJson(Map<String, dynamic> json) {
+    final ai = json['ai'];
+    final reason = json['reason'];
+    if (ai is! int || ai < 0 || ai > 100) {
+      throw const FormatException('ai 必须是 0~100 的整数');
+    }
+    return FishSpaceAiResult(
+      score: ai,
+      reason: reason is String && reason.trim().isNotEmpty
+          ? reason.trim()
+          : 'DeepSeek 判定',
+    );
+  }
+}
+
+/// 空间 DeepSeek 精判。
+///
+/// 前置条件同 [evaluate]：`aiEnabled` 为 true、密钥已填。[payload] 是
+/// 实际发送的 JSON 原文，UI 必须先展示给用户确认再调用本函数。
+/// 是否包含头像地址由调用方在构造 [payload] 时决定（对应上游 `llmVision`），
+/// 只有用户显式开启「看头像」时才应把头像地址写进去。
+Future<({bool ok, FishSpaceAiResult? result, String? error})> judgeSpace(
+  String payload, {
+  String model = 'deepseek-chat',
+  Dio? dio,
+}) async {
+  if (!DafeiyuPrefs.aiEnabled) {
+    return (ok: false, result: null, error: 'DeepSeek 精判未开启');
+  }
+  if (DafeiyuPrefs.apiKey.isEmpty) {
+    return (ok: false, result: null, error: '还没有配置 DeepSeek 密钥');
+  }
+  final messages = <Map<String, dynamic>>[
+    {'role': 'system', 'content': kFishAiSpacePrompt},
+    {'role': 'user', 'content': payload},
+  ];
+  final body = jsonEncode({
+    'model': model,
+    'messages': messages,
+    'response_format': {'type': 'json_object'},
+    'temperature': 0.2,
+    'max_tokens': 900,
+  });
+  final client = dio ?? Dio();
+  try {
+    final response = await client.post<dynamic>(
+      kFishAiEndpoint,
+      data: body,
+      options: Options(
+        contentType: 'application/json',
+        responseType: ResponseType.plain,
+        headers: {'Authorization': 'Bearer ${DafeiyuPrefs.apiKey}'},
+        sendTimeout: const Duration(seconds: 45),
+        receiveTimeout: const Duration(seconds: 45),
+      ),
+    );
+    final status = response.statusCode ?? 0;
+    if (status != 200) {
+      return (ok: false, result: null, error: '请求失败（$status）');
+    }
+    final raw = response.data;
+    final decoded = raw is String ? jsonDecode(raw) : raw;
+    final content = decoded is Map
+        ? (decoded['choices'] as List?)?.firstOrNull?['message']?['content']
+        : null;
+    if (content is! String) {
+      return (ok: false, result: null, error: '返回格式无法解析');
+    }
+    final parsed = _parseJson(content);
+    if (parsed == null) {
+      return (ok: false, result: null, error: '返回内容不是合法 JSON');
+    }
+    try {
+      return (
+        ok: true,
+        result: FishSpaceAiResult.fromJson(parsed),
+        error: null,
+      );
+    } on FormatException catch (e) {
+      return (ok: false, result: null, error: e.message);
+    }
+  } on DioException catch (e) {
+    return (ok: false, result: null, error: '网络错误：${e.message}');
+  } finally {
+    if (dio == null) client.close();
+  }
+}
+
 /// 从账号状态构造待评估项（上游 `C.llmJudge` 的 payload 构造）。
 FishAiItem buildItem(
   FishAccount account,

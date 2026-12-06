@@ -126,6 +126,9 @@ class DafeiyuSession extends ChangeNotifier {
   /// DeepSeek 精判结果缓存：mid -> (ai 概率, 判词)。
   final Map<String, (int, String)> _aiResults = {};
 
+  /// 头像蓝色占比缓存：mid -> 占比（0~1）。由评论区异步拉取后回填。
+  final Map<String, double> _avatarBlue = {};
+
   bool _disposed = false;
 
   /// 插件是否启用。关闭时本会话不产生任何判定。
@@ -176,6 +179,12 @@ class DafeiyuSession extends ChangeNotifier {
 
   /// 取某账号的判定状态。
   FishAccountState? accountState(String id) => _accounts[id];
+
+  /// 取某账号的判定结果（供精判入口构造请求）。
+  FishVerdict? verdictOfAccount(String id) => _accounts[id]?.verdict;
+
+  /// 取某条评论（供精判入口构造请求）。
+  FishReply? replyById(String id) => _replies[id];
 
   /// 某条评论当前是否应被隐藏。
   ///
@@ -272,6 +281,7 @@ class DafeiyuSession extends ChangeNotifier {
     _showAll = false;
     _records.clear();
     _nameToId.clear();
+    _avatarBlue.clear();
     _notify();
   }
 
@@ -314,9 +324,22 @@ class DafeiyuSession extends ChangeNotifier {
       for (final replyId in state.replyIds)
         if (_replies[replyId] case final reply?) reply.toComment(),
     ];
+    // 头像蓝色占比是异步拉取后回填的，用带该字段的副本参与打分。
+    final account = _avatarBlue.containsKey(id)
+        ? FishAccount(
+            id: state.account.id,
+            name: state.account.name,
+            sign: state.account.sign,
+            level: state.account.level,
+            official: state.account.official,
+            vip: state.account.vip,
+            avatar: state.account.avatar,
+            avatarBlue: _avatarBlue[id],
+          )
+        : state.account;
     final ai = _aiResults[id];
     final verdict = judgeFish(
-      state.account,
+      account,
       comments,
       upId: upId,
       topCount: comments.where((c) => !c.isReply).length,
@@ -545,6 +568,34 @@ class DafeiyuSession extends ChangeNotifier {
     _aiResults[accountId] = (aiScore.clamp(0, 100), reason);
     _judge(_accounts[accountId]);
     _notify();
+  }
+
+  /// 回填头像蓝色占比并重新判定。
+  ///
+  /// [ratio] 为 null 表示没取到头像，不写入缓存、不改动判定。
+  /// 调用方应仅在 [DafeiyuPrefs.avatarCheckActive] 为 true 时拉取并回填。
+  void applyAvatarBlue(String accountId, double? ratio) {
+    if (!enabled) return;
+    if (ratio == null) return;
+    _avatarBlue[accountId] = ratio.clamp(0.0, 1.0);
+    _judge(_accounts[accountId]);
+    _notify();
+  }
+
+  /// 需要拉取头像的账号（mid -> 头像 URL）。
+  ///
+  /// 仅在头像检测开启且插件启用时返回；已在缓存里的账号不重复拉取。
+  Iterable<MapEntry<String, String>> get avatarFetchTargets {
+    if (!enabled || !DafeiyuPrefs.avatarCheckActive) return const [];
+    final out = <MapEntry<String, String>>[];
+    for (final state in _accounts.values) {
+      final id = state.account.id;
+      final face = state.account.avatar;
+      if (face == null || face.isEmpty) continue;
+      if (_avatarBlue.containsKey(id)) continue;
+      out.add(MapEntry(id, face));
+    }
+    return out;
   }
 
   void _notify() {

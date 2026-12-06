@@ -8,7 +8,10 @@
 /// 只是不产生任何检测行为。
 library;
 
+import 'dart:convert' show jsonEncode;
+
 import 'package:bilifox/common/widgets/dialog/dialog.dart';
+import 'package:bilifox/common/widgets/dialog/export_import.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:bilifox/services/dafeiyu/detector.dart';
 import 'package:bilifox/services/dafeiyu/preferences.dart';
@@ -86,6 +89,10 @@ class _DafeiyuSettingsPageState extends State<DafeiyuSettingsPage> {
           SliverToBoxAdapter(
             child: _hideMentionsItem(titleStyle, subTitleStyle),
           ),
+          sliverDivider(divider),
+          SliverToBoxAdapter(
+            child: _avatarCheckItem(titleStyle, subTitleStyle),
+          ),
           dividerL,
           SliverToBoxAdapter(child: _hiddenListItem(titleStyle, subTitleStyle)),
           sliverDivider(divider),
@@ -93,9 +100,21 @@ class _DafeiyuSettingsPageState extends State<DafeiyuSettingsPage> {
             child: _allowedListItem(titleStyle, subTitleStyle),
           ),
           sliverDivider(divider),
+          SliverToBoxAdapter(
+            child: _listsImportExportItem(titleStyle, subTitleStyle),
+          ),
+          sliverDivider(divider),
           SliverToBoxAdapter(child: _historyItem(titleStyle, subTitleStyle)),
           dividerL,
           SliverToBoxAdapter(child: _aiSwitchItem(titleStyle, subTitleStyle)),
+          sliverDivider(divider),
+          SliverToBoxAdapter(
+            child: _aiAutoItem(titleStyle, subTitleStyle),
+          ),
+          sliverDivider(divider),
+          SliverToBoxAdapter(
+            child: _aiVisionItem(titleStyle, subTitleStyle),
+          ),
           sliverDivider(divider),
           SliverToBoxAdapter(
             child: _aiKeyItem(theme, titleStyle, subTitleStyle),
@@ -258,6 +277,41 @@ class _DafeiyuSettingsPageState extends State<DafeiyuSettingsPage> {
     );
   }
 
+  Widget _avatarCheckItem(TextStyle titleStyle, TextStyle subTitleStyle) {
+    final value = DafeiyuPrefs.avatarCheck;
+    return ListTile(
+      dense: true,
+      title: Text('检测头像蓝色占比', style: titleStyle),
+      subtitle: Text(
+        '开启后为每个评论账号额外拉取一次头像，统计鲸鱼蓝占比；'
+        '关闭时不联网（插件总开关也需开启才生效）',
+        style: subTitleStyle,
+      ),
+      trailing: Transform.scale(
+        alignment: .centerRight,
+        scale: 0.8,
+        child: Switch(
+          value: value,
+          onChanged: (v) async {
+            if (v) {
+              final ok = await showConfirmDialog(
+                context: context,
+                title: const Text('开启头像检测？'),
+                content: const Text(
+                  '开启后，BiliFox 会为每个评论账号额外联网拉取一次头像缩略图，'
+                  '在本地统计蓝色占比。头像不会发送给任何第三方。\n\n'
+                  '插件总开关关闭时不会拉头像。',
+                ),
+              );
+              if (!ok) return;
+            }
+            await DafeiyuPrefs.setAvatarCheck(v);
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _hiddenListItem(TextStyle titleStyle, TextStyle subTitleStyle) {
     final list = DafeiyuPrefs.hidden;
     final remaining = DafeiyuPrefs.hiddenRemaining;
@@ -280,6 +334,30 @@ class _DafeiyuSettingsPageState extends State<DafeiyuSettingsPage> {
       title: Text('人类白名单', style: titleStyle),
       subtitle: Text('已 ${list.length} 条', style: subTitleStyle),
       onTap: () => _showList(context, allow: true),
+    );
+  }
+
+  Widget _listsImportExportItem(TextStyle titleStyle, TextStyle subTitleStyle) {
+    return ListTile(
+      dense: true,
+      title: Text('名单导入 / 导出', style: titleStyle),
+      subtitle: Text(
+        '用 BiliFox 内置的剪贴板 / 本地文件通道迁移隐藏名单与白名单',
+        style: subTitleStyle,
+      ),
+      onTap: () => showImportExportDialog<Map<String, dynamic>>(
+        context,
+        title: '大肥鱼名单',
+        localFileName: () => 'dafeiyu_lists',
+        onExport: () => jsonEncode(DafeiyuPrefs.exportLists()),
+        onImport: (json) async {
+          final result = await DafeiyuPrefs.importLists(json, merge: true);
+          if (!result.accepted) {
+            // 抛给内置导入弹窗，显示为「导入失败：<原因>」，且名单零改动。
+            throw StateError(result.reason ?? '名单导入失败');
+          }
+        },
+      ),
     );
   }
 
@@ -335,6 +413,84 @@ class _DafeiyuSettingsPageState extends State<DafeiyuSettingsPage> {
               if (!ok) return;
             }
             await DafeiyuPrefs.setAiEnabled(v);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _aiAutoItem(TextStyle titleStyle, TextStyle subTitleStyle) {
+    final enabled = DafeiyuPrefs.aiEnabled;
+    final value = DafeiyuPrefs.aiAuto;
+    return ListTile(
+      dense: true,
+      enabled: enabled,
+      title: Text('自动精判可疑账号', style: titleStyle),
+      subtitle: Text(
+        enabled
+            ? '判定分数在 ${DafeiyuPrefs.aiAutoMin}~${DafeiyuPrefs.aiAutoMax} 之间时自动请求 DeepSeek（上游 llmAuto）'
+            : '需先开启上面的 DeepSeek 总开关',
+        style: subTitleStyle,
+      ),
+      trailing: Transform.scale(
+        alignment: .centerRight,
+        scale: 0.8,
+        child: Switch(
+          value: value,
+          onChanged: (v) async {
+            if (!enabled) return;
+            if (v) {
+              final ok = await showConfirmDialog(
+                context: context,
+                title: const Text('开启自动精判？'),
+                content: const Text(
+                  '开启后，对离线判定分数落在 20~85 之间的账号，'
+                  '会自动把其昵称、等级、签名和最多 3 条评论正文发往 '
+                  'api.deepseek.com，无需逐条确认。\n\n'
+                  '不会发送你的登录信息、Cookie 或其他账号资料。'
+                  '关闭总开关后绝不自动外发。',
+                ),
+              );
+              if (!ok) return;
+            }
+            await DafeiyuPrefs.setAiAuto(v);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _aiVisionItem(TextStyle titleStyle, TextStyle subTitleStyle) {
+    final enabled = DafeiyuPrefs.aiEnabled;
+    final value = DafeiyuPrefs.aiVision;
+    return ListTile(
+      dense: true,
+      enabled: enabled,
+      title: Text('让 DeepSeek 看头像', style: titleStyle),
+      subtitle: Text(
+        '把头像地址一并交给 DeepSeek 识别（仅 flash 模型，上游 llmVision）'
+        '${enabled ? '' : ' · 需先开启总开关'}',
+        style: subTitleStyle,
+      ),
+      trailing: Transform.scale(
+        alignment: .centerRight,
+        scale: 0.8,
+        child: Switch(
+          value: value,
+          onChanged: (v) async {
+            if (!enabled) return;
+            if (v) {
+              final ok = await showConfirmDialog(
+                context: context,
+                title: const Text('让 DeepSeek 看头像？'),
+                content: const Text(
+                  '开启后，空间鉴定时会把头像地址一起发给 DeepSeek（仅 deepseek-flash）。'
+                  '这是额外外发的账号资料，请确认你接受后再开启。',
+                ),
+              );
+              if (!ok) return;
+            }
+            await DafeiyuPrefs.setAiVision(v);
           },
         ),
       ),
@@ -401,7 +557,7 @@ class _DafeiyuSettingsPageState extends State<DafeiyuSettingsPage> {
       subtitle: Text(
         '检测规则移植自上游 dafeiyu-cleaner（MIT License）\n'
         '引用提交 $_upstreamCommit\n'
-        '头像颜色、签名等特征未移植，详见 docs/dafeiyu.md',
+        '头像蓝色占比、签名、空间鉴定与 DeepSeek 精判已移植，详见 docs/dafeiyu.md',
         style: subTitleStyle,
       ),
       onTap: () => PageUtils.launchURL(_upstreamUrl),
