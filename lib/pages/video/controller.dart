@@ -1623,12 +1623,6 @@ class VideoDetailController extends GetxController
     );
   }
 
-  DlnaStream? _castSingleFile(PlayUrlModel? response) {
-    final files = response?.durl;
-    if (files == null || files.length != 1) return null;
-    return _castStream(files.single.playUrls, response?.quality);
-  }
-
   void onCast() {
     final initialQuality = currentVideoQa.value?.code;
     if (initialQuality == null) {
@@ -1639,10 +1633,6 @@ class VideoDetailController extends GetxController
     final episodeId = epId;
     final videoAid = aid;
     final useProject = isUgc;
-    final videoBvid = bvid;
-    final videoSeasonId = seasonId;
-    final playbackType = _actualVideoType ?? videoType;
-    final language = currLang.value;
     final formats = data.supportFormats;
     final qualityCodes = {
       initialQuality,
@@ -1673,7 +1663,6 @@ class VideoDetailController extends GetxController
         if (projectStream?.quality == quality) return projectStream;
       }
 
-      DlnaStream? tvStream;
       try {
         final result = await VideoHttp.tvPlayUrl(
           cid: videoCid,
@@ -1681,31 +1670,16 @@ class VideoDetailController extends GetxController
           playurlType: episodeId != null ? 2 : 1,
           qn: quality,
         );
-        tvStream = _castSingleFile(result.dataOrNull);
-      } catch (error) {
-        if (kDebugMode) debugPrint('DLNA TV request failed: $error');
+        final response = result.dataOrNull;
+        final files = response?.durl;
+        final tvStream = files != null && files.length == 1
+            ? _castStream(files.single.playUrls, response?.quality)
+            : null;
+        return selectDlnaStream(quality, projectStream, tvStream);
+      } catch (_) {
+        if (projectStream != null) return projectStream;
+        rethrow;
       }
-      if (tvStream?.quality == quality) return tvStream;
-
-      // Cast endpoints can return 720p irrespective of qn. Try the normal
-      // playback endpoint in progressive mode before accepting a fallback.
-      final playback = await VideoHttp.videoUrl(
-        cid: videoCid,
-        bvid: videoBvid,
-        qn: quality,
-        epid: episodeId,
-        seasonId: videoSeasonId,
-        tryLook: false,
-        videoType: playbackType,
-        language: language,
-        singleFileMp4: true,
-      );
-      final playbackStream = _castSingleFile(playback.dataOrNull);
-      return selectDlnaStream(
-        quality,
-        selectDlnaStream(quality, projectStream, tvStream),
-        playbackStream,
-      );
     }
 
     String? title;
