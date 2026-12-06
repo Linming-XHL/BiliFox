@@ -21,9 +21,9 @@ class DlnaTvPlayUrl {
       objectId: isPgc ? epId! : aid,
       playurlType: isPgc ? 2 : 1,
       qn: quality,
-      // Request all DASH capabilities. HDR, Dolby Vision, Dolby Audio and
-      // 8K are separate DASH representations, not single DURL resources.
-      fnval: 4048,
+      // 240P is MP4-only; all other qualities request every DASH capability.
+      // HDR, Dolby Vision, Dolby Audio and 8K are separate DASH tracks.
+      fnval: quality == 6 ? 1 : 4048,
     );
     final model = result.dataOrNull;
     if (model == null) {
