@@ -6,8 +6,7 @@ import 'package:bilifox/common/widgets/loading_widget/loading_widget.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/models/common/video/base_quality.dart';
-import 'package:bilifox/services/dlna_danmaku.dart';
-import 'package:bilifox/services/dlna_media.dart';
+import 'package:bilifox/services/dlna_tv_playurl.dart';
 import 'package:bilifox/utils/device_utils.dart';
 import 'package:bilifox/utils/dlna_utils.dart';
 import 'package:bilifox/utils/permission_handler.dart';
@@ -36,19 +35,14 @@ class _DLNAPageState extends State<DLNAPage> {
             int cid,
             int durationMs,
             Duration position,
-            DlnaTracks Function(int) resolveTracks,
+            Future<DlnaTvMediaUrl> Function(int) resolveDirectUrl,
             Future<void> Function() pauseLocalPlayer,
           });
   late int _quality = _cast.initialQuality;
-  DlnaMedia? _media;
   Uri? _mediaUrl;
-  DlnaMedia? _preparingMedia;
   Timer? _positionTimer;
   bool _polling = false;
   bool _playing = false;
-  bool _danmaku = false;
-  String? _danmakuScript;
-  bool _loadedDanmaku = false;
   late int _position = _cast.position.inSeconds;
   late int _duration = _cast.durationMs ~/ 1000;
   double? _scrubPosition;
@@ -110,45 +104,30 @@ class _DLNAPageState extends State<DLNAPage> {
   Future<void> _castTo(
     DLNADevice device,
     String key,
-    int quality, {
-    bool? danmaku,
-  }) async {
+    int quality,
+  ) async {
     if (_isCasting) return;
-    final showDanmaku = danmaku ?? _danmaku;
     setState(() => _isCasting = true);
-    DlnaMedia? pending;
     var changedReceiver = false;
     var started = false;
-    var failureMessage = '无法启动本地投屏服务';
+    var failureMessage = '获取电视端播放地址失败';
     try {
       normalizeLegacyDlnaControlUrls(device);
-      pending = await DlnaMedia.open(
-        Uri.parse(device.controlURL('AVTransport')),
-      );
-      if (!mounted) return;
-      setState(() => _preparingMedia = pending);
-      failureMessage = '获取电视弹幕失败';
-      if (showDanmaku && !_loadedDanmaku) {
-        _danmakuScript = await buildDlnaDanmaku(_cast.cid, _cast.durationMs);
-        _loadedDanmaku = true;
-      }
-      if (!mounted) return;
-      failureMessage = '本地音视频封装失败，尚未向设备发送视频';
-      final url = await pending.prepare(
-        _cast.resolveTracks(quality),
-        showDanmaku ? _danmakuScript : null,
-      );
+
+      // The phone only resolves the TV-compatible stream URL and sends the
+      // URL to the renderer. It never downloads or processes video bytes.
+      final resolved = await _cast.resolveDirectUrl(quality);
       if (!mounted) return;
 
       final previous = _lastDevice;
-      final oldMedia = _media;
       final sameDevice = _lastDeviceKey == key;
       final keepPaused = previous != null && !_playing;
       final position = await _readPosition(previous);
       if (!mounted) return;
-      failureMessage = '接收设备未接受投屏地址';
+
+      failureMessage = '接收设备未接受电视端播放地址';
       await device.setUrl(
-        url.toString(),
+        resolved.url.toString(),
         title: _cast.title,
         type: VideoMime.mp4,
       );
@@ -171,16 +150,13 @@ class _DLNAPageState extends State<DLNAPage> {
       }
 
       setState(() {
-        _media = pending;
-        _mediaUrl = url;
+        _mediaUrl = resolved.url;
         _lastDevice = device;
         _lastDeviceKey = key;
-        _quality = quality;
-        _danmaku = showDanmaku;
+        _quality = resolved.quality;
         _playing = !keepPaused;
         _position = position;
       });
-      pending = null;
       changedReceiver = false;
       started = true;
       _positionTimer ??= Timer.periodic(
@@ -188,9 +164,14 @@ class _DLNAPageState extends State<DLNAPage> {
         (_) => unawaited(_pollPosition()),
       );
       if (!sameDevice) await _stopDevice(previous);
-      await oldMedia?.close();
       if (previous == null) await _cast.pauseLocalPlayer();
-    } catch (_) {
+
+      if (resolved.quality != quality) {
+        SmartDialog.showToast(
+          '电视端实际提供 ${VideoQuality.fromCode(resolved.quality).shortDesc}，已自动调整画质',
+        );
+      }
+    } catch (error) {
       final previousUrl = _mediaUrl;
       if (changedReceiver &&
           mounted &&
@@ -211,14 +192,13 @@ class _DLNAPageState extends State<DLNAPage> {
       } else if (changedReceiver) {
         await _stopDevice(device);
       }
-      if (mounted && !started) SmartDialog.showToast(failureMessage);
-    } finally {
-      _preparingMedia = null;
-      try {
-        await pending?.close();
-      } finally {
-        if (mounted) setState(() => _isCasting = false);
+      if (mounted && !started) {
+        SmartDialog.showToast(
+          error is DlnaTvPlayUrlException ? error.message : failureMessage,
+        );
       }
+    } finally {
+      if (mounted) setState(() => _isCasting = false);
     }
   }
 
@@ -340,8 +320,6 @@ class _DLNAPageState extends State<DLNAPage> {
                     ? null
                     : () => _control((device) async {
                         await device.stop();
-                        await _media?.close();
-                        _media = null;
                         _mediaUrl = null;
                         _lastDevice = null;
                         _lastDeviceKey = null;
@@ -362,8 +340,6 @@ class _DLNAPageState extends State<DLNAPage> {
     _searcher.stop();
     _positionTimer?.cancel();
     unawaited(_stopDevice(_lastDevice));
-    unawaited(_media?.close());
-    unawaited(_preparingMedia?.close());
     _lastDevice = null;
     _lastDeviceKey = null;
     super.dispose();
@@ -414,30 +390,13 @@ class _DLNAPageState extends State<DLNAPage> {
               ),
             ),
           ),
-          if (_isCasting && _preparingMedia != null)
-            const SliverToBoxAdapter(
-              child: ListTile(title: Text('正在准备本地投屏文件…')),
-            ),
-          SliverToBoxAdapter(
-            child: SwitchListTile(
-              title: const Text('电视弹幕'),
-              subtitle: const Text('开启后需要重新生成带弹幕的视频'),
-              value: _danmaku,
-              onChanged: _isCasting
-                  ? null
-                  : (value) {
-                      final device = _lastDevice;
-                      if (device == null) {
-                        setState(() => _danmaku = value);
-                      } else {
-                        _castTo(
-                          device,
-                          _lastDeviceKey!,
-                          _quality,
-                          danmaku: value,
-                        );
-                      }
-                    },
+          const SliverToBoxAdapter(
+            child: ListTile(
+              leading: Icon(Icons.cast_connected),
+              title: Text('电视直连模式'),
+              subtitle: Text(
+                '直接使用 Bilibili TV 播放地址，手机不下载、不封装、不转码。此模式暂不支持烧录弹幕。',
+              ),
             ),
           ),
           if (_lastDevice != null) SliverToBoxAdapter(child: _controls()),
