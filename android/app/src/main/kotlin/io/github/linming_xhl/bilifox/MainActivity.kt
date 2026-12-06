@@ -7,13 +7,48 @@ import android.view.WindowManager.LayoutParams
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.net.DatagramSocket
+import java.net.InetAddress
 import kotlin.math.abs
 
 class MainActivity : AudioServiceActivity() {
     private var videoDisplayChannel: MethodChannel? = null
+    private var dlnaRouteChannel: MethodChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        dlnaRouteChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "io.github.linming_xhl.bilifox/dlna_route",
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                if (call.method != "localAddress") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val address = (call.arguments as? ByteArray)?.takeIf {
+                    it.size == 4 || it.size == 16
+                }
+                if (address == null) {
+                    result.error("invalid_address", "Invalid receiver address", null)
+                    return@setMethodCallHandler
+                }
+                try {
+                    // Connecting a UDP socket selects a route without sending a packet.
+                    DatagramSocket().use { socket ->
+                        socket.connect(InetAddress.getByAddress(address), 1900)
+                        val local = socket.localAddress
+                        if (local == null || local.isAnyLocalAddress) {
+                            result.error("no_route", "No LAN route to receiver", null)
+                        } else {
+                            result.success(local.address)
+                        }
+                    }
+                } catch (_: Exception) {
+                    result.error("no_route", "No LAN route to receiver", null)
+                }
+            }
+        }
         videoDisplayChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "io.github.linming_xhl.bilifox/video_display",
@@ -32,6 +67,8 @@ class MainActivity : AudioServiceActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         videoDisplayChannel?.setMethodCallHandler(null)
         videoDisplayChannel = null
+        dlnaRouteChannel?.setMethodCallHandler(null)
+        dlnaRouteChannel = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 
