@@ -6,6 +6,7 @@ import 'package:bilifox/http/browser_ua.dart';
 import 'package:bilifox/http/constants.dart';
 import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
 import 'package:ffmpeg_kit_flutter_new/return_code.dart';
+import 'package:path_provider/path_provider.dart';
 
 typedef DlnaTracks = ({String video, String? audio});
 
@@ -29,7 +30,8 @@ class DlnaMedia {
     );
     final address = probe.address;
     probe.destroy();
-    final directory = await Directory.systemTemp.createTemp('bilifox-cast-');
+    final cache = await getTemporaryDirectory();
+    final directory = await cache.createTemp('bilifox-cast-');
     try {
       final server = await HttpServer.bind(address, 0);
       final random = Random.secure();
@@ -67,7 +69,7 @@ class DlnaMedia {
           '-user_agent',
           BrowserUa.pc,
           '-referer',
-          HttpString.baseUrl,
+          '${HttpString.baseUrl}/',
           '-i',
           url,
         ];
@@ -107,7 +109,13 @@ class DlnaMedia {
           path,
         ],
         (session) async {
-          result.complete(ReturnCode.isSuccess(await session.getReturnCode()));
+          try {
+            result.complete(
+              ReturnCode.isSuccess(await session.getReturnCode()),
+            );
+          } catch (error, stack) {
+            result.completeError(error, stack);
+          }
         },
         (_) {},
       );

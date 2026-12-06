@@ -118,18 +118,22 @@ class _DLNAPageState extends State<DLNAPage> {
     setState(() => _isCasting = true);
     DlnaMedia? pending;
     var changedReceiver = false;
+    var started = false;
+    var failureMessage = '无法启动本地投屏服务';
     try {
       normalizeLegacyDlnaControlUrls(device);
       pending = await DlnaMedia.open(
         Uri.parse(device.controlURL('AVTransport')),
       );
       if (!mounted) return;
-      _preparingMedia = pending;
+      setState(() => _preparingMedia = pending);
+      failureMessage = '获取电视弹幕失败';
       if (showDanmaku && !_loadedDanmaku) {
         _danmakuScript = await buildDlnaDanmaku(_cast.cid, _cast.durationMs);
         _loadedDanmaku = true;
       }
       if (!mounted) return;
+      failureMessage = '本地音视频封装失败，尚未向设备发送视频';
       final url = await pending.prepare(
         _cast.resolveTracks(quality),
         showDanmaku ? _danmakuScript : null,
@@ -142,13 +146,21 @@ class _DLNAPageState extends State<DLNAPage> {
       final keepPaused = previous != null && !_playing;
       final position = await _readPosition(previous);
       if (!mounted) return;
+      failureMessage = '接收设备未接受投屏地址';
       await device.setUrl(
         url.toString(),
         title: _cast.title,
         type: VideoMime.mp4,
       );
       changedReceiver = true;
-      await device.play();
+      failureMessage = '接收设备已收到地址，但未开始播放';
+      try {
+        await device.play();
+      } catch (_) {
+        // Some receivers auto-play on SetAVTransportURI and reject Play.
+        final transport = TransportInfoParser(await device.getTransportInfo());
+        if (transport.CurrentTransportState != 'PLAYING') rethrow;
+      }
       if (position > 0) {
         await _restorePosition(device, position);
       }
@@ -170,13 +182,14 @@ class _DLNAPageState extends State<DLNAPage> {
       });
       pending = null;
       changedReceiver = false;
+      started = true;
       _positionTimer ??= Timer.periodic(
         const Duration(seconds: 1),
         (_) => unawaited(_pollPosition()),
       );
-      if (previous == null) await _cast.pauseLocalPlayer();
       if (!sameDevice) await _stopDevice(previous);
       await oldMedia?.close();
+      if (previous == null) await _cast.pauseLocalPlayer();
     } catch (_) {
       final previousUrl = _mediaUrl;
       if (changedReceiver &&
@@ -198,7 +211,7 @@ class _DLNAPageState extends State<DLNAPage> {
       } else if (changedReceiver) {
         await _stopDevice(device);
       }
-      if (mounted) SmartDialog.showToast('投屏准备或播放失败，请检查设备和网络');
+      if (mounted && !started) SmartDialog.showToast(failureMessage);
     } finally {
       _preparingMedia = null;
       try {
