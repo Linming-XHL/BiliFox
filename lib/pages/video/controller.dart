@@ -11,7 +11,6 @@ import 'package:bilifox/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:bilifox/grpc/bilibili/app/listener/v1.pbenum.dart'
     show PlaylistSource;
 import 'package:bilifox/grpc/dm.dart';
-import 'package:bilifox/grpc/video.dart';
 import 'package:bilifox/http/browser_ua.dart';
 import 'package:bilifox/http/fav.dart';
 import 'package:bilifox/http/init.dart';
@@ -52,6 +51,7 @@ import 'package:bilifox/plugin/pl_player/controller.dart';
 import 'package:bilifox/plugin/pl_player/models/data_source.dart';
 import 'package:bilifox/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:bilifox/plugin/pl_player/models/play_status.dart';
+import 'package:bilifox/services/dlna_media.dart';
 import 'package:bilifox/services/download/download_service.dart';
 import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/connectivity_utils.dart';
@@ -595,10 +595,7 @@ class VideoDetailController extends GetxController
       alignment: Alignment.centerLeft,
       child: SlideTransition(
         position: animation.drive(
-          Tween<Offset>(
-            begin: const Offset(-1.0, 0.0),
-            end: Offset.zero,
-          ),
+          Tween<Offset>(begin: const Offset(-1.0, 0.0), end: Offset.zero),
         ),
         child: Padding(
           padding: const EdgeInsets.only(top: 5),
@@ -770,10 +767,7 @@ class VideoDetailController extends GetxController
               isMp4: entry.mediaType == 1,
               hasDashAudio: entry.hasDashAudio,
             )
-          : NetworkSource(
-              videoSource: videoUrl!,
-              audioSource: audioUrl,
-            ),
+          : NetworkSource(videoSource: videoUrl!, audioSource: audioUrl),
       seekTo: seek,
       duration: data.timeLength == null
           ? null
@@ -1613,107 +1607,86 @@ class VideoDetailController extends GetxController
     );
   }
 
-  @pragma('vm:notify-debugger-on-exception')
-  Future<void> onCast() async {
-    SmartDialog.showLoading();
-
-    String? url;
-    int? castQuality;
-
-    // UGC uses the app gRPC Project endpoint. Request a durl stream (fnval=0)
-    // because standard DLNA renderers expect one media URL, not separate DASH
-    // video and audio tracks.
-    if (isUgc) {
-      final projectResult = await VideoGrpc.project(
-        aid: aid,
-        cid: cid.value,
-        qn: firstVideo.id,
-      );
-      if (projectResult case Success(:final response)) {
-        if (response.hasProject()) {
-          final project = response.project;
-          // DLNA receives one URI; do not pass only the first part of a
-          // multi-part response and silently truncate the video.
-          final first = project.durl.length == 1 ? project.durl.first : null;
-          if (first != null) {
-            final urls = [
-              if (first.url.isNotEmpty) first.url,
-              ...first.backupUrl,
-            ];
-            if (urls.isNotEmpty) {
-              url = VideoUtils.getCdnUrl(urls);
-              castQuality = project.quality;
-            }
-          }
-        }
-      }
+  void onCast() {
+    final initialQuality = currentVideoQa.value?.code;
+    if (initialQuality == null) {
+      SmartDialog.showToast('视频还在加载，请稍后再试');
+      return;
     }
-
-    // Keep the existing TV endpoint as a compatibility path for PGC and as
-    // a fallback when Project does not return a usable single-file stream.
-    if (url == null || (castQuality ?? 0) < firstVideo.id) {
-      final res = await VideoHttp.tvPlayUrl(
-        cid: cid.value,
-        objectId: epId ?? aid,
-        playurlType: epId != null ? 2 : 1,
-        qn: firstVideo.id,
-      );
-      if (res case Success(:final response)) {
-        final durls = response.durl;
-        final first = durls?.length == 1 ? durls!.first : null;
-        if (first != null && first.playUrls.isNotEmpty &&
-            (response.quality ?? 0) > (castQuality ?? 0)) {
-          url = VideoUtils.getCdnUrl(first.playUrls);
-          castQuality = response.quality;
-        } else if (url == null && first != null && first.playUrls.isNotEmpty) {
-          url = VideoUtils.getCdnUrl(first.playUrls);
-          castQuality = response.quality;
-        }
-      } else if (url == null) {
-        SmartDialog.dismiss();
-        res.toast();
-        return;
-      }
+    final streams = data.dash?.video;
+    if (streams == null || streams.isEmpty) {
+      SmartDialog.showToast('该视频没有可用于本地封装的分离音视频流');
+      return;
     }
+    final videoCid = cid.value;
+    final formats = data.supportFormats;
+    final selectedCodec = currentDecodeFormats;
+    final audioTracks = data.dash?.audio;
+    final selectedAudio = audioUrl?.isNotEmpty == true
+        ? audioUrl
+        : audioTracks != null && audioTracks.isNotEmpty
+        ? VideoUtils.getCdnUrl(audioTracks.first.playUrls, isAudio: true)
+        : null;
+    final qualityCodes =
+        streams
+            .map((stream) => stream.id)
+            .where((id) => id > 0)
+            .toSet()
+            .toList()
+          ..sort((a, b) => b.compareTo(a));
 
-    SmartDialog.dismiss();
-    if (url == null) {
-      SmartDialog.showToast('不支持投屏');
+    if (qualityCodes.isEmpty) {
+      SmartDialog.showToast('当前视频没有可用于投屏的清晰度');
       return;
     }
 
-    if (kDebugMode) {
-      debugPrint(
-        'DLNA cast quality: requested=${firstVideo.id}, returned=$castQuality',
-      );
-    }
-    if (castQuality != null && castQuality < firstVideo.id) {
-      SmartDialog.showToast(
-        '投屏服务仅返回较低画质（清晰度代码：$castQuality）',
+    DlnaTracks resolveTracks(int quality) {
+      final variants = streams.where((stream) => stream.id == quality);
+      final video =
+          variants.firstWhereOrNull(
+            (stream) =>
+                selectedCodec.codes.any((stream.codecs ?? '').startsWith),
+          ) ??
+          variants.first;
+      return (
+        video: VideoUtils.getCdnUrl(video.playUrls),
+        audio: selectedAudio,
       );
     }
 
     String? title;
     try {
       if (isUgc) {
-        title = Get.find<UgcIntroController>(
-          tag: heroTag,
-        ).videoDetail.value.title;
+        title = Get.find<UgcIntroController>(tag: heroTag)
+            .videoDetail
+            .value
+            .title;
       } else {
-        title = Get.find<PgcIntroController>(
-          tag: heroTag,
-        ).videoDetail.value.title;
+        title = Get.find<PgcIntroController>(tag: heroTag)
+            .videoDetail
+            .value
+            .title;
       }
     } catch (_) {}
-    if (kDebugMode) {
-      debugPrint(title);
-    }
     Get.toNamed(
       '/dlna',
-      parameters: {
-        'url': url,
-        'title': ?title,
-      },
+      arguments: (
+        title: title ?? '',
+        initialQuality: qualityCodes.contains(initialQuality)
+            ? initialQuality
+            : qualityCodes.first,
+        cid: videoCid,
+        durationMs: data.timeLength ?? 0,
+        position:
+            plPlayerController.videoPlayerController?.state.position ??
+            Duration.zero,
+        qualities: [
+          for (final code in qualityCodes)
+            VideoQuality.fromFormat(code, formats),
+        ],
+        resolveTracks: resolveTracks,
+        pauseLocalPlayer: () => plPlayerController.pause(),
+      ),
     );
   }
 }

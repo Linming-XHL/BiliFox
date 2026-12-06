@@ -1,0 +1,214 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:bilifox/http/browser_ua.dart';
+import 'package:bilifox/http/constants.dart';
+import 'package:ffmpeg_kit_flutter_new/ffmpeg_kit.dart';
+import 'package:ffmpeg_kit_flutter_new/return_code.dart';
+
+typedef DlnaTracks = ({String video, String? audio});
+
+class DlnaMedia {
+  final Directory _directory;
+  final HttpServer _server;
+  final String _token;
+
+  DlnaMedia._(this._directory, this._server, this._token);
+
+  int? _sessionId;
+  bool _closed = false;
+  int _nextFile = 0;
+  Future<void>? _rendering;
+
+  static Future<DlnaMedia> open(Uri receiver) async {
+    final probe = await Socket.connect(
+      receiver.host,
+      receiver.port,
+      timeout: const Duration(seconds: 4),
+    );
+    final address = probe.address;
+    probe.destroy();
+    final directory = await Directory.systemTemp.createTemp('bilifox-cast-');
+    try {
+      final server = await HttpServer.bind(address, 0);
+      final random = Random.secure();
+      final token = List.generate(
+        24,
+        (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+      ).join();
+      final media = DlnaMedia._(directory, server, token);
+      server.listen(media._serve);
+      return media;
+    } catch (_) {
+      await directory.delete(recursive: true);
+      rethrow;
+    }
+  }
+
+  Future<Uri> prepare(DlnaTracks tracks, String? danmaku) async {
+    if (_closed || _rendering != null) throw StateError('投屏准备状态无效');
+    final fileName = '${_nextFile++}.mp4';
+    final path = '${_directory.path}/$fileName';
+    final subtitles = File('${_directory.path}/$fileName.ass');
+    final finished = Completer<void>();
+    _rendering = finished.future;
+    try {
+      if (danmaku != null) await subtitles.writeAsString(danmaku);
+      if (_closed) throw StateError('投屏已关闭');
+      List<String> input(String url) {
+        final uri = Uri.parse(url);
+        if (uri.host.isEmpty || !['http', 'https'].contains(uri.scheme)) {
+          throw const FormatException('无效的媒体地址');
+        }
+        return [
+          '-rw_timeout',
+          '15000000',
+          '-user_agent',
+          BrowserUa.pc,
+          '-referer',
+          HttpString.baseUrl,
+          '-i',
+          url,
+        ];
+      }
+
+      final result = Completer<bool>();
+      final session = await FFmpegKit.executeWithArgumentsAsync(
+        [
+          '-nostdin',
+          '-y',
+          '-loglevel',
+          'error',
+          ...input(tracks.video),
+          if (tracks.audio case final audio?) ...input(audio),
+          '-map',
+          '0:v:0',
+          if (tracks.audio != null) ...['-map', '1:a:0'],
+          if (danmaku != null) ...[
+            '-vf',
+            'ass=filename=${_filterPath(subtitles.path)}'
+                '${Platform.isAndroid ? ':fontsdir=/system/fonts' : ''}',
+            '-c:v',
+            'libx264',
+            '-preset',
+            'ultrafast',
+            '-crf',
+            '20',
+            '-pix_fmt',
+            'yuv420p',
+          ] else ...[
+            '-c:v',
+            'copy',
+          ],
+          if (tracks.audio != null) ...['-c:a', 'aac', '-b:a', '160k'],
+          '-movflags',
+          '+faststart',
+          path,
+        ],
+        (session) async {
+          result.complete(ReturnCode.isSuccess(await session.getReturnCode()));
+        },
+        (_) {},
+      );
+      _sessionId = session.getSessionId();
+      if (_closed) await FFmpegKit.cancel(_sessionId);
+      if (!await result.future || _closed) {
+        throw StateError('本地音视频封装失败');
+      }
+      return Uri(
+        scheme: 'http',
+        host: _server.address.address,
+        port: _server.port,
+        pathSegments: [_token, fileName],
+      );
+    } finally {
+      _sessionId = null;
+      try {
+        if (await subtitles.exists()) await subtitles.delete();
+      } finally {
+        finished.complete();
+        _rendering = null;
+      }
+    }
+  }
+
+  // The filter graph and its option parser each consume one escape level.
+  static String _filterPath(String path) {
+    String escape(String value, String chars) => value
+        .split('')
+        .map((char) => chars.contains(char) ? '\\$char' : char)
+        .join();
+    return escape(escape(path.replaceAll('\\', '/'), "\\':"), "\\'[],;");
+  }
+
+  Future<void> _serve(HttpRequest request) async {
+    final response = request.response;
+    try {
+      final parts = request.uri.pathSegments;
+      if (parts.length != 2 ||
+          parts.first != _token ||
+          !RegExp(r'^\d+\.mp4$').hasMatch(parts.last)) {
+        response.statusCode = HttpStatus.notFound;
+        return;
+      }
+      if (request.method != 'GET' && request.method != 'HEAD') {
+        response.statusCode = HttpStatus.methodNotAllowed;
+        return;
+      }
+      final file = File('${_directory.path}/${parts.last}');
+      if (!await file.exists()) {
+        response.statusCode = HttpStatus.notFound;
+        return;
+      }
+      final size = await file.length();
+      response.headers
+        ..contentType = ContentType('video', 'mp4')
+        ..set(HttpHeaders.acceptRangesHeader, 'bytes')
+        ..set('transferMode.dlna.org', 'Streaming');
+      final header = request.headers.value(HttpHeaders.rangeHeader);
+      var start = 0;
+      var end = size;
+      if (header != null) {
+        final range = RegExp(r'^bytes=(\d*)-(\d*)$').firstMatch(header);
+        final from = int.tryParse(range?[1] ?? '');
+        final to = int.tryParse(range?[2] ?? '');
+        if (from != null) {
+          start = from;
+          if (to != null) end = min(to + 1, size);
+        } else if (to != null) {
+          start = max(0, size - to);
+        }
+        if (range == null || (from == null && to == null) || start >= end) {
+          response.statusCode = HttpStatus.requestedRangeNotSatisfiable;
+          response.headers.set(HttpHeaders.contentRangeHeader, 'bytes */$size');
+          return;
+        }
+        response.statusCode = HttpStatus.partialContent;
+        response.headers.set(
+          HttpHeaders.contentRangeHeader,
+          'bytes $start-${end - 1}/$size',
+        );
+      }
+      response.contentLength = end - start;
+      if (request.method == 'GET')
+        await response.addStream(file.openRead(start, end));
+    } on IOException {
+      // A receiver can drop the connection while seeking or stopping playback.
+    } finally {
+      await response.close();
+    }
+  }
+
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    try {
+      if (_sessionId case final id?) await FFmpegKit.cancel(id);
+      await _rendering;
+    } finally {
+      await _server.close(force: true);
+      await _directory.delete(recursive: true);
+    }
+  }
+}
