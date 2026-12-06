@@ -29,6 +29,15 @@ void main() {
       expect(selectDlnaStream(32, project, exact), exact);
     });
 
+    test('progressive playback can replace fixed 720p in either direction', () {
+      const cast = (url: 'https://example.com/cast', quality: 64);
+      for (final playback in [exact, project]) {
+        final requested = playback.quality;
+        final fallback = selectDlnaStream(requested, cast, cast);
+        expect(selectDlnaStream(requested, fallback, playback), playback);
+      }
+    });
+
     test('prefers the highest verified quality at or below the request', () {
       expect(selectDlnaStream(64, project, lower), lower);
       expect(selectDlnaStream(64, exact, lower), exact);
