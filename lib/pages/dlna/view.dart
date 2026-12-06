@@ -5,10 +5,13 @@ import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
 import 'package:bilifox/common/widgets/loading_widget/loading_widget.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
+import 'package:bilifox/models/common/video/base_quality.dart';
 import 'package:bilifox/utils/device_utils.dart';
 import 'package:bilifox/utils/dlna_utils.dart';
 import 'package:bilifox/utils/permission_handler.dart';
+import 'package:collection/collection.dart';
 import 'package:dlna_dart/dlna.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,8 +25,17 @@ class DLNAPage extends StatefulWidget {
 class _DLNAPageState extends State<DLNAPage> {
   final _searcher = DLNAManager();
   final Map<String, DLNADevice> _deviceList = {};
-  late final _url = Get.parameters['url']!;
-  late final _title = Get.parameters['title'];
+  late final _cast =
+      Get.arguments
+          as ({
+            String title,
+            int initialQuality,
+            List<VideoQuality> qualities,
+            Future<DlnaStream?> Function(int) resolveStream,
+          });
+  late int _quality = _cast.initialQuality;
+  int? _actualQuality;
+  bool _isCasting = false;
 
   Timer? _timer;
   bool _isSearching = false;
@@ -39,12 +51,11 @@ class _DLNAPageState extends State<DLNAPage> {
   }
 
   Future<void> _onSearch({bool isInit = false}) async {
-    if (_isSearching) return;
+    if (_isSearching || _isCasting) return;
     _isSearching = true;
     _permissionStatus = null;
     _searchError = null;
     if (!isInit && mounted) {
-      _lastDevice = null;
       _deviceList.clear();
       setState(() {});
     }
@@ -79,6 +90,47 @@ class _DLNAPageState extends State<DLNAPage> {
     }
   }
 
+  Future<void> _castTo(DLNADevice device, String key, int quality) async {
+    if (_isCasting) return;
+    setState(() => _isCasting = true);
+    try {
+      final stream = await _cast.resolveStream(quality);
+      if (!mounted) return;
+      if (stream == null) {
+        SmartDialog.showToast('当前清晰度没有可用的投屏地址');
+        return;
+      }
+      normalizeLegacyDlnaControlUrls(device);
+      await device.setUrl(stream.url, title: _cast.title);
+      if (!mounted) return;
+      await device.play();
+      if (!mounted) return;
+      final previous = _lastDevice;
+      final previousKey = _lastDeviceKey;
+      setState(() {
+        _lastDevice = device;
+        _lastDeviceKey = key;
+        _quality = quality;
+        _actualQuality = stream.quality;
+      });
+      if (previous != null && previousKey != key) {
+        try {
+          await previous.pause();
+        } catch (_) {
+          SmartDialog.showToast('无法暂停上一台投屏设备');
+        }
+      }
+    } catch (_) {
+      if (mounted) SmartDialog.showToast('投屏失败，请重试');
+    } finally {
+      if (mounted) setState(() => _isCasting = false);
+    }
+  }
+
+  String _qualityLabel(int code) =>
+      _cast.qualities.firstWhereOrNull((item) => item.code == code)?.desc ??
+      VideoQuality.fromCode(code).desc;
+
   @override
   void dispose() {
     _timer?.cancel();
@@ -98,7 +150,7 @@ class _DLNAPageState extends State<DLNAPage> {
         actions: [
           IconButton(
             tooltip: '搜索',
-            onPressed: _onSearch,
+            onPressed: _isCasting ? null : _onSearch,
             icon: const Icon(Icons.refresh),
           ),
           const SizedBox(width: 6),
@@ -106,7 +158,38 @@ class _DLNAPageState extends State<DLNAPage> {
       ),
       body: CustomScrollView(
         slivers: [
-          if (_isSearching) linearLoading,
+          if (_isSearching || _isCasting) linearLoading,
+          SliverToBoxAdapter(
+            child: ListTile(
+              title: const Text('投屏清晰度'),
+              subtitle: _lastDevice == null
+                  ? null
+                  : Text(
+                      '实际清晰度：${_actualQuality == null ? '未知' : _qualityLabel(_actualQuality!)}',
+                    ),
+              trailing: DropdownButton<int>(
+                value: _quality,
+                items: [
+                  for (final quality in _cast.qualities)
+                    DropdownMenuItem(
+                      value: quality.code,
+                      child: Text(quality.shortDesc),
+                    ),
+                ],
+                onChanged: _isCasting
+                    ? null
+                    : (quality) {
+                        if (quality == null || quality == _quality) return;
+                        final device = _lastDevice;
+                        if (device == null) {
+                          setState(() => _quality = quality);
+                        } else {
+                          _castTo(device, _lastDeviceKey!, quality);
+                        }
+                      },
+              ),
+            ),
+          ),
           ViewSliverSafeArea(sliver: _buildBody(colorScheme)),
         ],
       ),
@@ -125,10 +208,7 @@ class _DLNAPageState extends State<DLNAPage> {
           onReload: permanentlyDenied ? openAppSettings : _onSearch,
         );
       }
-      return HttpError(
-        errMsg: _searchError ?? '没有设备',
-        onReload: _onSearch,
-      );
+      return HttpError(errMsg: _searchError ?? '没有设备', onReload: _onSearch);
     }
     if (_deviceList.isNotEmpty) {
       final keys = _deviceList.keys.toList();
@@ -144,16 +224,7 @@ class _DLNAPageState extends State<DLNAPage> {
               style: isCurr ? TextStyle(color: colorScheme.primary) : null,
             ),
             subtitle: Text(key),
-            onTap: () async {
-              if (isCurr) return;
-              normalizeLegacyDlnaControlUrls(device);
-              _lastDevice?.pause();
-              _lastDevice = device;
-              _lastDeviceKey = key;
-              setState(() {});
-              await device.setUrl(_url, title: _title ?? '');
-              await device.play();
-            },
+            onTap: _isCasting ? null : () => _castTo(device, key, _quality),
           );
         },
       );
