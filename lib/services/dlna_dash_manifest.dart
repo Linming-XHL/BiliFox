@@ -112,7 +112,155 @@ class DlnaDashManifestBuilder {
 
     final indexRange = read(const ['index_range', 'indexRange']);
     final initialization = read(const ['initialization', 'Initialization']);
-    final rangePattern = RegExp(r'^\\d+-\\d+$');
+    final rangePattern = RegExp(r'^\d+-\d+;
+    if (indexRange == null ||
+        initialization == null ||
+        !rangePattern.hasMatch(indexRange) ||
+        !rangePattern.hasMatch(initialization)) {
+      throw FormatException('电视端返回的$label DASH 分段索引不完整');
+    }
+    return (indexRange, initialization);
+  }
+
+  static String _xml(String value) => value
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&apos;');
+}
+
+/// Serves only an MPD manifest. Video and audio bytes are fetched by the TV
+/// directly from the original Bilibili CDN URLs.
+class DlnaDashManifestServer {
+  DlnaDashManifestServer._(this._server, this._host, this._token, this._body);
+
+  final HttpServer _server;
+  final InternetAddress _host;
+  final String _token;
+  final List<int> _body;
+  bool _closed = false;
+
+  Uri get url => Uri(
+    scheme: 'http',
+    host: _host.address,
+    port: _server.port,
+    pathSegments: [_token, 'stream.mpd'],
+  );
+
+  static Future<DlnaDashManifestServer> open({
+    required Uri receiver,
+    required VideoItem video,
+    required AudioItem audio,
+    required Duration duration,
+  }) async {
+    // Validate and serialize before opening a socket so malformed track
+    // metadata cannot leak a listening server.
+    final body = utf8.encode(
+      DlnaDashManifestBuilder.build(
+        video: video,
+        audio: audio,
+        duration: duration,
+      ),
+    );
+    final host = await _localAddress(receiver);
+    final server = await _bind(host);
+    final token = List.generate(
+      24,
+      (_) => Random.secure().nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    final instance = DlnaDashManifestServer._(server, host, token, body);
+    server.listen(instance._serve);
+    return instance;
+  }
+
+  static Future<InternetAddress> _localAddress(Uri receiver) async {
+    if (receiver.host.isEmpty) throw const FormatException('投屏设备地址无效');
+    if (Platform.isAndroid) {
+      const channel = MethodChannel('io.github.linming_xhl.bilifox/dlna_route');
+      final resolved = await InternetAddress.lookup(receiver.host);
+      final addresses = [
+        ...resolved.where((address) => address.type == InternetAddressType.IPv4),
+        ...resolved.where((address) => address.type == InternetAddressType.IPv6),
+      ];
+      for (final remote in addresses) {
+        try {
+          final bytes = await channel.invokeMethod<Uint8List>(
+            'localAddress',
+            remote.rawAddress,
+          );
+          if (bytes == null || (bytes.length != 4 && bytes.length != 16)) {
+            continue;
+          }
+          final type = bytes.length == 16
+              ? InternetAddressType.IPv6
+              : InternetAddressType.IPv4;
+          return InternetAddress.fromRawAddress(bytes, type: type);
+        } on PlatformException {
+          // Try the other address family on dual-stack receivers.
+        } on MissingPluginException {
+          break;
+        }
+      }
+    }
+
+    final probe = await RawSocket.connect(
+      receiver.host,
+      receiver.port,
+      timeout: const Duration(seconds: 4),
+    );
+    try {
+      return probe.address;
+    } finally {
+      await probe.close();
+    }
+  }
+
+  static Future<HttpServer> _bind(InternetAddress address) async {
+    try {
+      return await HttpServer.bind(address, 0);
+    } on SocketException {
+      final wildcard = address.type == InternetAddressType.IPv6
+          ? InternetAddress.anyIPv6
+          : InternetAddress.anyIPv4;
+      return HttpServer.bind(wildcard, 0);
+    }
+  }
+
+  Future<void> _serve(HttpRequest request) async {
+    final response = request.response;
+    try {
+      final parts = request.uri.pathSegments;
+      if (parts.length != 2 ||
+          parts.first != _token ||
+          parts.last != 'stream.mpd') {
+        response.statusCode = HttpStatus.notFound;
+        return;
+      }
+      if (request.method != 'GET' && request.method != 'HEAD') {
+        response.statusCode = HttpStatus.methodNotAllowed;
+        return;
+      }
+      response.headers
+        ..contentType = ContentType('application', 'dash+xml', charset: 'utf-8')
+        ..set(HttpHeaders.acceptRangesHeader, 'bytes')
+        ..set('transferMode.dlna.org', 'Streaming');
+      response.contentLength = _body.length;
+      if (request.method == 'GET') response.add(_body);
+    } on IOException {
+      // The renderer may disconnect while switching quality or stopping.
+    } finally {
+      await response.close();
+    }
+  }
+
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    await _server.close(force: true);
+  }
+}
+);
     if (indexRange == null ||
         initialization == null ||
         !rangePattern.hasMatch(indexRange) ||
