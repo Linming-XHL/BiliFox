@@ -6,11 +6,13 @@ import 'package:bilifox/common/widgets/loading_widget/loading_widget.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/models/common/video/base_quality.dart';
+import 'package:bilifox/services/dlna_danmaku.dart';
+import 'package:bilifox/services/dlna_media.dart';
 import 'package:bilifox/utils/device_utils.dart';
 import 'package:bilifox/utils/dlna_utils.dart';
 import 'package:bilifox/utils/permission_handler.dart';
-import 'package:collection/collection.dart';
 import 'package:dlna_dart/dlna.dart';
+import 'package:dlna_dart/xmlParser.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,10 +33,25 @@ class _DLNAPageState extends State<DLNAPage> {
             String title,
             int initialQuality,
             List<VideoQuality> qualities,
-            Future<DlnaStream?> Function(int) resolveStream,
+            int cid,
+            int durationMs,
+            Duration position,
+            DlnaTracks Function(int) resolveTracks,
+            Future<void> Function() pauseLocalPlayer,
           });
   late int _quality = _cast.initialQuality;
-  int? _actualQuality;
+  DlnaMedia? _media;
+  Uri? _mediaUrl;
+  DlnaMedia? _preparingMedia;
+  Timer? _positionTimer;
+  bool _polling = false;
+  bool _playing = false;
+  bool _danmaku = false;
+  String? _danmakuScript;
+  bool _loadedDanmaku = false;
+  late int _position = _cast.position.inSeconds;
+  late int _duration = _cast.durationMs ~/ 1000;
+  double? _scrubPosition;
   bool _isCasting = false;
 
   Timer? _timer;
@@ -90,52 +107,250 @@ class _DLNAPageState extends State<DLNAPage> {
     }
   }
 
-  Future<void> _castTo(DLNADevice device, String key, int quality) async {
+  Future<void> _castTo(
+    DLNADevice device,
+    String key,
+    int quality, {
+    bool? danmaku,
+  }) async {
     if (_isCasting) return;
+    final showDanmaku = danmaku ?? _danmaku;
     setState(() => _isCasting = true);
+    DlnaMedia? pending;
+    var changedReceiver = false;
     try {
-      final stream = await _cast.resolveStream(quality);
+      normalizeLegacyDlnaControlUrls(device);
+      pending = await DlnaMedia.open(
+        Uri.parse(device.controlURL('AVTransport')),
+      );
       if (!mounted) return;
-      if (stream == null) {
-        SmartDialog.showToast('当前清晰度没有可用的投屏地址');
+      _preparingMedia = pending;
+      if (showDanmaku && !_loadedDanmaku) {
+        _danmakuScript = await buildDlnaDanmaku(_cast.cid, _cast.durationMs);
+        _loadedDanmaku = true;
+      }
+      if (!mounted) return;
+      final url = await pending.prepare(
+        _cast.resolveTracks(quality),
+        showDanmaku ? _danmakuScript : null,
+      );
+      if (!mounted) return;
+
+      final previous = _lastDevice;
+      final oldMedia = _media;
+      final sameDevice = _lastDeviceKey == key;
+      final keepPaused = previous != null && !_playing;
+      final position = await _readPosition(previous);
+      if (!mounted) return;
+      await device.setUrl(
+        url.toString(),
+        title: _cast.title,
+        type: VideoMime.mp4,
+      );
+      changedReceiver = true;
+      await device.play();
+      if (position > 0) {
+        await _restorePosition(device, position);
+      }
+      if (keepPaused) await device.pause();
+      if (!mounted) {
+        await _stopDevice(device);
         return;
       }
-      normalizeLegacyDlnaControlUrls(device);
-      await device.setUrl(stream.url, title: _cast.title);
-      if (!mounted) return;
-      await device.play();
-      if (!mounted) return;
-      final previous = _lastDevice;
-      final previousKey = _lastDeviceKey;
+
       setState(() {
+        _media = pending;
+        _mediaUrl = url;
         _lastDevice = device;
         _lastDeviceKey = key;
         _quality = quality;
-        _actualQuality = stream.quality;
+        _danmaku = showDanmaku;
+        _playing = !keepPaused;
+        _position = position;
       });
-      if (previous != null && previousKey != key) {
-        try {
-          await previous.pause();
-        } catch (_) {
-          SmartDialog.showToast('无法暂停上一台投屏设备');
-        }
-      }
+      pending = null;
+      changedReceiver = false;
+      _positionTimer ??= Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => unawaited(_pollPosition()),
+      );
+      if (previous == null) await _cast.pauseLocalPlayer();
+      if (!sameDevice) await _stopDevice(previous);
+      await oldMedia?.close();
     } catch (_) {
-      if (mounted) SmartDialog.showToast('投屏失败，请重试');
+      final previousUrl = _mediaUrl;
+      if (changedReceiver &&
+          mounted &&
+          _lastDeviceKey == key &&
+          previousUrl != null) {
+        try {
+          await device.setUrl(
+            previousUrl.toString(),
+            title: _cast.title,
+            type: VideoMime.mp4,
+          );
+          await device.play();
+          await _restorePosition(device, _position);
+          if (!_playing) await device.pause();
+        } catch (_) {
+          await _stopDevice(device);
+        }
+      } else if (changedReceiver) {
+        await _stopDevice(device);
+      }
+      if (mounted) SmartDialog.showToast('投屏准备或播放失败，请检查设备和网络');
     } finally {
-      if (mounted) setState(() => _isCasting = false);
+      _preparingMedia = null;
+      try {
+        await pending?.close();
+      } finally {
+        if (mounted) setState(() => _isCasting = false);
+      }
     }
   }
 
-  String _qualityLabel(int code) =>
-      _cast.qualities.firstWhereOrNull((item) => item.code == code)?.desc ??
-      VideoQuality.fromCode(code).desc;
+  Future<int> _readPosition(DLNADevice? device) async {
+    if (device != null) {
+      try {
+        return PositionParser(await device.position()).RelTimeInt;
+      } catch (_) {
+        // Keep the last position reported by the receiver.
+      }
+    }
+    return _position;
+  }
+
+  Future<void> _restorePosition(DLNADevice device, int position) async {
+    try {
+      await device.seek(PositionParser.toStr(position));
+    } catch (_) {
+      if (mounted) SmartDialog.showToast('当前接收设备不支持恢复播放进度');
+    }
+  }
+
+  Future<void> _pollPosition() async {
+    final device = _lastDevice;
+    if (device == null || _polling || _isCasting || _scrubPosition != null) {
+      return;
+    }
+    _polling = true;
+    try {
+      final status = PositionParser(await device.position());
+      if (!mounted ||
+          device != _lastDevice ||
+          _isCasting ||
+          _scrubPosition != null)
+        return;
+      setState(() {
+        _position = status.RelTimeInt;
+        if (status.TrackDurationInt > 0) _duration = status.TrackDurationInt;
+      });
+    } catch (_) {
+      // Some renderers omit position reporting.
+    } finally {
+      _polling = false;
+    }
+  }
+
+  Future<void> _control(Future<void> Function(DLNADevice) action) async {
+    final device = _lastDevice;
+    if (device == null || _isCasting) return;
+    setState(() => _isCasting = true);
+    try {
+      await action(device);
+    } catch (_) {
+      if (mounted) SmartDialog.showToast('接收设备未能执行控制操作');
+    } finally {
+      if (mounted)
+        setState(() {
+          _isCasting = false;
+          _scrubPosition = null;
+        });
+    }
+  }
+
+  Future<void> _stopDevice(DLNADevice? device) async {
+    try {
+      await device?.stop();
+    } catch (_) {
+      // The receiver may already have gone offline.
+    }
+  }
+
+  Widget _controls() {
+    final position = (_scrubPosition ?? _position.toDouble()).clamp(
+      0.0,
+      _duration.toDouble(),
+    );
+    return Column(
+      children: [
+        Slider(
+          value: position.toDouble(),
+          max: _duration > 0 ? _duration.toDouble() : 1,
+          label: PositionParser.toStr(position.round()),
+          onChanged: _isCasting || _duration <= 0
+              ? null
+              : (value) => setState(() => _scrubPosition = value),
+          onChangeEnd: (value) => _control((device) async {
+            await device.seek(PositionParser.toStr(value.round()));
+            _position = value.round();
+          }),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: _playing ? '暂停' : '播放',
+                icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
+                onPressed: _isCasting
+                    ? null
+                    : () => _control((device) async {
+                        if (_playing) {
+                          await device.pause();
+                        } else {
+                          await device.play();
+                        }
+                        _playing = !_playing;
+                      }),
+              ),
+              Expanded(
+                child: Text(
+                  '${PositionParser.toStr(position.round())} / '
+                  '${PositionParser.toStr(_duration)}',
+                ),
+              ),
+              IconButton(
+                tooltip: '结束投屏',
+                icon: const Icon(Icons.stop),
+                onPressed: _isCasting
+                    ? null
+                    : () => _control((device) async {
+                        await device.stop();
+                        await _media?.close();
+                        _media = null;
+                        _mediaUrl = null;
+                        _lastDevice = null;
+                        _lastDeviceKey = null;
+                        _playing = false;
+                      }),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 
   @override
   void dispose() {
     _timer?.cancel();
     _timer = null;
     _searcher.stop();
+    _positionTimer?.cancel();
+    unawaited(_stopDevice(_lastDevice));
+    unawaited(_media?.close());
+    unawaited(_preparingMedia?.close());
     _lastDevice = null;
     _lastDeviceKey = null;
     super.dispose();
@@ -162,11 +377,7 @@ class _DLNAPageState extends State<DLNAPage> {
           SliverToBoxAdapter(
             child: ListTile(
               title: const Text('投屏清晰度'),
-              subtitle: _lastDevice == null
-                  ? null
-                  : Text(
-                      '实际清晰度：${_actualQuality == null ? '未知' : _qualityLabel(_actualQuality!)}',
-                    ),
+
               trailing: DropdownButton<int>(
                 value: _quality,
                 items: [
@@ -190,6 +401,33 @@ class _DLNAPageState extends State<DLNAPage> {
               ),
             ),
           ),
+          if (_isCasting && _preparingMedia != null)
+            const SliverToBoxAdapter(
+              child: ListTile(title: Text('正在准备本地投屏文件…')),
+            ),
+          SliverToBoxAdapter(
+            child: SwitchListTile(
+              title: const Text('电视弹幕'),
+              subtitle: const Text('开启后需要重新生成带弹幕的视频'),
+              value: _danmaku,
+              onChanged: _isCasting
+                  ? null
+                  : (value) {
+                      final device = _lastDevice;
+                      if (device == null) {
+                        setState(() => _danmaku = value);
+                      } else {
+                        _castTo(
+                          device,
+                          _lastDeviceKey!,
+                          _quality,
+                          danmaku: value,
+                        );
+                      }
+                    },
+            ),
+          ),
+          if (_lastDevice != null) SliverToBoxAdapter(child: _controls()),
           ViewSliverSafeArea(sliver: _buildBody(colorScheme)),
         ],
       ),
@@ -224,7 +462,9 @@ class _DLNAPageState extends State<DLNAPage> {
               style: isCurr ? TextStyle(color: colorScheme.primary) : null,
             ),
             subtitle: Text(key),
-            onTap: _isCasting ? null : () => _castTo(device, key, _quality),
+            onTap: _isCasting || isCurr
+                ? null
+                : () => _castTo(device, key, _quality),
           );
         },
       );
