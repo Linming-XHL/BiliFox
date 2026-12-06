@@ -1112,6 +1112,8 @@ abstract final class VideoHttp {
     required int objectId, // aid, epid
     required int playurlType, // ugc 1, pgc 2
     required int qn,
+    int fnver = 0,
+    int fnval = 4048,
   }) async {
     final accessKey = Accounts.get(AccountType.video).accessKey;
     final params = {
@@ -1119,6 +1121,8 @@ abstract final class VideoHttp {
       'actionKey': 'appkey',
       'cid': cid,
       'fourk': 1,
+      'fnver': fnver,
+      'fnval': fnval,
       'is_proj': 1,
       'mobile_access_key': ?accessKey,
       'object_id': objectId,
