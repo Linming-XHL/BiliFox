@@ -5,8 +5,11 @@ import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
 import 'package:bilifox/common/widgets/loading_widget/loading_widget.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
-import 'package:bilifox/models/common/video/base_quality.dart';
 import 'package:bilifox/http/video.dart';
+import 'package:bilifox/models/common/video/base_quality.dart';
+import 'package:bilifox/services/cast/nva_connection.dart';
+import 'package:bilifox/services/cast/nva_discovery.dart';
+import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/device_utils.dart';
 import 'package:bilifox/utils/dlna_utils.dart';
 import 'package:bilifox/utils/permission_handler.dart';
@@ -15,6 +18,7 @@ import 'package:dlna_dart/xmlParser.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:uuid/uuid.dart';
 
 class DLNAPage extends StatefulWidget {
   const DLNAPage({super.key});
@@ -25,6 +29,16 @@ class DLNAPage extends StatefulWidget {
 
 class _DLNAPageState extends State<DLNAPage> {
   final _searcher = DLNAManager();
+  final _nvaSearcher = NvaDiscovery();
+  final _nvaDevices = <String, NvaDevice>{};
+  NvaConnection? _nva;
+  NvaConnection? _pendingNva;
+  NvaDevice? _activeNvaDevice;
+  String? get _nvaKey => _activeNvaDevice?.key;
+  bool? _nvaDanmaku;
+  int? _nvaQuality;
+  int? _nvaRequestedQuality;
+  Map<int, VideoQuality>? _nvaQualities;
   final Map<String, DLNADevice> _deviceList = {};
   late final _cast =
       Get.arguments
@@ -33,16 +47,23 @@ class _DLNAPageState extends State<DLNAPage> {
             int initialQuality,
             List<VideoQuality> qualities,
             int cid,
+            int aid,
+            int seasonId,
             int objectId,
             int playurlType,
             int durationMs,
             Duration position,
             Future<void> Function() pauseLocalPlayer,
           });
-  late int _quality = _cast.initialQuality;
+  static const _dlnaMax = 64;
+  late int _quality = _cast.initialQuality.clamp(1, _dlnaMax);
+  bool get _hasReceiver => _lastDevice != null || _nva != null;
+  late int _preferredNvaQuality = _cast.initialQuality;
   ({String url, VideoMime mime})? _media;
   late final _qualities = {
-    for (final quality in _cast.qualities) quality.code: quality,
+    _dlnaMax: VideoQuality.high720,
+    for (final quality in _cast.qualities)
+      if (quality.code > 0 && quality.code <= _dlnaMax) quality.code: quality,
   };
   Timer? _positionTimer;
   bool _polling = false;
@@ -72,6 +93,7 @@ class _DLNAPageState extends State<DLNAPage> {
     _searchError = null;
     if (!isInit && mounted) {
       _deviceList.clear();
+      _nvaDevices.clear();
       setState(() {});
     }
     try {
@@ -82,17 +104,7 @@ class _DLNAPageState extends State<DLNAPage> {
         _permissionStatus = status;
         if (!status.isGranted) return;
       }
-      final deviceManager = await _searcher.start();
-      if (!mounted) return;
-      _timer = Timer(const Duration(seconds: 20), _searcher.stop);
-      await for (final deviceList in deviceManager.devices.stream) {
-        if (mounted) {
-          _deviceList.addAll(deviceList);
-          setState(() {});
-        }
-      }
-    } catch (_) {
-      _searchError = '搜索设备失败，请检查网络后重试';
+      await Future.wait([_findDlnaDevices(), _findNvaDevices()]);
     } finally {
       _timer?.cancel();
       _timer = null;
@@ -100,6 +112,318 @@ class _DLNAPageState extends State<DLNAPage> {
       if (mounted) {
         setState(() {
           _isSearching = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _findDlnaDevices() async {
+    try {
+      final deviceManager = await _searcher.start();
+      if (!mounted) return;
+      _timer = Timer(const Duration(seconds: 20), _searcher.stop);
+      await for (final deviceList in deviceManager.devices.stream) {
+        if (mounted) {
+          setState(() => _deviceList.addAll(deviceList));
+        }
+      }
+    } catch (_) {
+      _searchError = '搜索普通 DLNA 设备失败，请检查网络后重试';
+    }
+  }
+
+  Future<void> _findNvaDevices() async {
+    await for (final device in _nvaSearcher.start()) {
+      if (mounted) setState(() => _nvaDevices[device.key] = device);
+    }
+  }
+
+  Future<void> _castNva(NvaDevice device) async {
+    if (_isCasting) return;
+    setState(() => _isCasting = true);
+    NvaConnection? pending;
+    try {
+      final key = Accounts.video.accessKey;
+      // LAN discovery is not authentication. Never send the account token
+      // without an explicit choice for this receiver and this cast.
+      final bool? share;
+      if (key != null && key.isNotEmpty) {
+        share = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text('投屏到 ${device.name}'),
+            content: Text(
+              '访客投屏不发送账号凭证，部分画质可能不可用。'
+              '授权账号会通过未加密的局域网向 ${device.address.address} '
+              '发送播放账号的访问令牌，接收端可能保存它。请只对自己的设备和信任的网络授权。',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('取消'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('访客投屏'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('仅本次发送'),
+              ),
+            ],
+          ),
+        );
+      } else {
+        share = false;
+      }
+      if (!mounted || share == null) return;
+      final oldNva = _nva;
+      final oldDlna = _lastDevice;
+      final position = await _readPosition(oldDlna);
+      if (!mounted) return;
+      final paused = _hasReceiver && !_playing;
+      final conn = await NvaConnection.connect(device.address, device.port);
+      pending = conn;
+      if (!mounted) return;
+      _pendingNva = conn;
+      final started = Completer<bool>();
+      final pendingEvents = <NvaFrame>[];
+      conn.events.listen(
+        (frame) {
+          if (frame.method == 'OnPlayState') {
+            switch (_nvaInt(frame.data?['playState'])) {
+              case 4:
+              case 5:
+                if (!started.isCompleted) started.complete(true);
+              case 6:
+              case 7:
+                if (!started.isCompleted) started.complete(false);
+            }
+          }
+          if (!mounted) return;
+          if (identical(_nva, conn)) {
+            _handleNvaEvent(frame);
+          } else if (identical(_pendingNva, conn) &&
+              pendingEvents.length < 64) {
+            pendingEvents.add(frame);
+          }
+        },
+        onDone: () {
+          if (!started.isCompleted) started.complete(false);
+          if (!mounted || !identical(_nva, conn)) return;
+          _forgetNva();
+          SmartDialog.showToast('哔哩必连已断开');
+        },
+      );
+      const uuid = Uuid();
+      await conn.command('Play', {
+        'aid': _cast.aid.toString(),
+        'cid': _cast.cid.toString(),
+        'oid': _cast.objectId.toString(),
+        'epId': (_cast.playurlType == 2 ? _cast.objectId : 0).toString(),
+        'seasonId': _cast.seasonId.toString(),
+        'contentType': '0',
+        'type': 0,
+        'isOpen': 'true',
+        'autoNext': 'false',
+        'desc': 1,
+        'roomId': '0',
+        'title': _cast.title,
+        'userDesireQn': _preferredNvaQuality,
+        'userDesireSpeed': '1',
+        'seekTs': position,
+        'danmakuSwitchSave': true,
+        'accessKey': share ? key : '',
+        'proj_type': '1',
+        'sessionId': uuid.v4(),
+        'biz_session_id': uuid.v4(),
+      });
+      final didStart = await started.future.timeout(
+        const Duration(seconds: 15),
+      );
+      if (!didStart) throw StateError('NVA receiver did not start playback');
+      if (!mounted) return;
+      if (paused) await conn.command('Pause');
+      if (!mounted) return;
+
+      setState(() {
+        _nva = conn;
+        _activeNvaDevice = device;
+        _nvaDanmaku = null;
+        _nvaQuality = null;
+        _nvaRequestedQuality = _preferredNvaQuality;
+        _nvaQualities = null;
+        _lastDevice = null;
+        _lastDeviceKey = null;
+        _media = null;
+        _playing = !paused;
+        _position = position;
+      });
+      if (paused) {
+        pendingEvents.removeWhere((event) => event.method == 'OnPlayState');
+      }
+      pending = null;
+      _pendingNva = null;
+      for (final frame in pendingEvents) {
+        if (identical(_nva, conn)) _handleNvaEvent(frame);
+      }
+      await _stopNva(oldNva);
+      if (!_sameReceiver(oldDlna, device)) await _stopDevice(oldDlna);
+      if (oldNva == null && oldDlna == null) await _pauseLocal();
+    } catch (_) {
+      if (mounted) SmartDialog.showToast('哔哩必连未能开始播放，请确认电视在线并支持该视频');
+    } finally {
+      _pendingNva = null;
+      await _stopNva(pending);
+      if (mounted) setState(() => _isCasting = false);
+    }
+  }
+
+  static int? _nvaInt(Object? value) {
+    if (value is num && value.isFinite) return value.toInt();
+    if (value is String) return int.tryParse(value);
+    return null;
+  }
+
+  void _handleNvaEvent(NvaFrame event) {
+    final data = event.data;
+    if (data == null) return;
+    switch (event.method) {
+      case 'OnPlayState':
+        switch (_nvaInt(data['playState'])) {
+          case 4:
+            setState(() => _playing = true);
+          case 5:
+            setState(() => _playing = false);
+          case 6:
+          case 7:
+            _forgetNva();
+        }
+      case 'OnProgress':
+        final duration = _nvaInt(data['duration']);
+        final position = _nvaInt(data['position']);
+        setState(() {
+          if (duration != null && duration > 0) _duration = duration;
+          if (_scrubPosition == null && position != null && position >= 0) {
+            _position = position;
+          }
+        });
+      case 'OnEpisodeSwitch':
+        if (data['qnDesc'] case final Map<String, dynamic> info) {
+          _onNvaQuality(info);
+        }
+      case 'OnQnSwitch':
+        _onNvaQuality(data);
+      case 'OnDanmakuSwitch':
+        final value = data['open'];
+        if (value is bool || value == 'true' || value == 'false') {
+          setState(() => _nvaDanmaku = value == true || value == 'true');
+        }
+    }
+  }
+
+  void _onNvaQuality(Map<String, dynamic> info) {
+    final current = _nvaInt(info['curQn']);
+    final reportedRequest = _nvaInt(info['userDesireQn']);
+    final choices = <int, VideoQuality>{};
+    if (info['supportQnList'] case final List<dynamic> list) {
+      for (final item in list.take(32)) {
+        if (item is! Map) continue;
+        final code = _nvaInt(item['quality']);
+        if (code == null || code <= 0 || code > 65535) continue;
+        final label = item['displayDesc'];
+        choices[code] = label is String && label.trim().isNotEmpty
+            ? VideoQuality(code, label, label)
+            : VideoQuality.fromCode(code);
+      }
+    }
+    setState(() {
+      if (choices.isNotEmpty) _nvaQualities = choices;
+      if (current != null && current > 0 && current <= 65535) {
+        _nvaQuality = current;
+        _nvaQualities ??= {};
+        _nvaQualities!.putIfAbsent(
+          current,
+          () => VideoQuality.fromCode(current),
+        );
+        final requested = _nvaRequestedQuality;
+        if (requested != null &&
+            (reportedRequest == null || reportedRequest == requested)) {
+          _nvaRequestedQuality = null;
+          if (current != requested) {
+            SmartDialog.showToast(
+              '接收端实际播放 ${_nvaQualities![current]!.shortDesc}',
+            );
+          }
+        }
+      } else if (_nvaQuality case final previous?) {
+        _nvaQualities?.putIfAbsent(
+          previous,
+          () => VideoQuality.fromCode(previous),
+        );
+      }
+    });
+  }
+
+  void _forgetNva() {
+    final conn = _nva;
+    if (!mounted || conn == null) return;
+    setState(() {
+      _nva = null;
+      _activeNvaDevice = null;
+      _nvaQuality = null;
+      _nvaRequestedQuality = null;
+      _nvaQualities = null;
+      _nvaDanmaku = null;
+      _playing = false;
+      _scrubPosition = null;
+    });
+    conn.close();
+  }
+
+  Future<void> _stopNva(NvaConnection? conn) async {
+    if (conn == null) return;
+    try {
+      await conn.command('Stop');
+    } catch (_) {
+      // The receiver may already have disconnected.
+    } finally {
+      conn.close();
+    }
+  }
+
+  bool _sameReceiver(DLNADevice? dlna, NvaDevice? nva) {
+    if (dlna == null || nva == null) return false;
+    final uri = Uri.tryParse(dlna.info.URLBase);
+    return uri?.host == nva.address.address && uri?.port == nva.port;
+  }
+
+  Future<void> _pauseLocal() async {
+    try {
+      await _cast.pauseLocalPlayer();
+    } catch (_) {
+      if (mounted) SmartDialog.showToast('已开始投屏，手机端暂停失败');
+    }
+  }
+
+  Future<void> _nvaControl(String action, [Map<String, dynamic>? data]) async {
+    final conn = _nva;
+    if (conn == null || _isCasting) return;
+    setState(() => _isCasting = true);
+    try {
+      await conn.command(action, data);
+      if (!mounted || !identical(_nva, conn)) return;
+      if (action == 'Stop') _forgetNva();
+    } catch (_) {
+      if (identical(_nva, conn) && action == 'SwitchQn') {
+        _nvaRequestedQuality = null;
+      }
+      if (mounted) SmartDialog.showToast('哔哩必连接收端未确认操作');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCasting = false;
+          _scrubPosition = null;
         });
       }
     }
@@ -116,12 +440,17 @@ class _DLNAPageState extends State<DLNAPage> {
         cid: _cast.cid,
         objectId: _cast.objectId,
         playurlType: _cast.playurlType,
-        qn: quality,
+        qn: quality.clamp(1, _dlnaMax),
       );
       if (!mounted) return;
       final response = result.dataOrNull;
       if (response == null) {
         await result.toast();
+        return;
+      }
+      final actual = response.quality;
+      if (actual == null || actual <= 0 || actual > _dlnaMax) {
+        SmartDialog.showToast('普通 DLNA 未获得可确认的 720p 或以下视频流');
         return;
       }
       final urls = dlnaTvUrls(response);
@@ -130,9 +459,11 @@ class _DLNAPageState extends State<DLNAPage> {
         return;
       }
 
+      final oldNva = _nva;
+      final nvaWasSameReceiver = _sameReceiver(device, _activeNvaDevice);
       final previous = _lastDevice;
       final sameDevice = _lastDeviceKey == key;
-      final keepPaused = previous != null && !_playing;
+      final keepPaused = _hasReceiver && !_playing;
       final position = await _readPosition(previous);
       if (!mounted) return;
       ({String url, VideoMime mime})? media;
@@ -165,16 +496,19 @@ class _DLNAPageState extends State<DLNAPage> {
         return;
       }
 
-      final actualQuality = response.quality;
       setState(() {
+        _nva = null;
+        _activeNvaDevice = null;
+        _nvaQualities = null;
+        _nvaQuality = null;
+        _nvaRequestedQuality = null;
+        _nvaDanmaku = null;
         _media = media;
         _lastDevice = device;
         _lastDeviceKey = key;
-        _quality = actualQuality != null && actualQuality > 0
-            ? actualQuality
-            : quality;
+        _quality = actual;
         for (final code in {_quality, ...?response.acceptQuality}) {
-          if (code > 0) {
+          if (code > 0 && code <= _dlnaMax) {
             _qualities.putIfAbsent(
               code,
               () => VideoQuality.fromFormat(code, response.supportFormats),
@@ -192,20 +526,16 @@ class _DLNAPageState extends State<DLNAPage> {
         const Duration(seconds: 1),
         (_) => unawaited(_pollPosition()),
       );
-      if (actualQuality != null &&
-          actualQuality > 0 &&
-          actualQuality != quality) {
-        final actual = _qualities[_quality]!.shortDesc;
-        SmartDialog.showToast('TV 接口返回的投屏清晰度为 $actual');
+      if (actual != quality) {
+        SmartDialog.showToast('TV 接口实际返回 ${_qualities[_quality]!.shortDesc}');
       }
       if (!sameDevice) await _stopDevice(previous);
-      if (previous == null) {
-        try {
-          await _cast.pauseLocalPlayer();
-        } catch (_) {
-          if (mounted) SmartDialog.showToast('已开始投屏，手机端暂停失败');
-        }
+      if (nvaWasSameReceiver) {
+        oldNva?.close();
+      } else {
+        await _stopNva(oldNva);
       }
+      if (previous == null && oldNva == null) await _pauseLocal();
     } catch (_) {
       if (changedReceiver) await _recoverReceiver(device, key);
       if (mounted) SmartDialog.showToast(failureMessage);
@@ -307,8 +637,9 @@ class _DLNAPageState extends State<DLNAPage> {
       if (!mounted ||
           device != _lastDevice ||
           _isCasting ||
-          _scrubPosition != null)
+          _scrubPosition != null) {
         return;
+      }
       setState(() {
         _position = status.RelTimeInt;
         if (status.TrackDurationInt > 0) _duration = status.TrackDurationInt;
@@ -329,11 +660,12 @@ class _DLNAPageState extends State<DLNAPage> {
     } catch (_) {
       if (mounted) SmartDialog.showToast('接收设备未能执行控制操作');
     } finally {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _isCasting = false;
           _scrubPosition = null;
         });
+      }
     }
   }
 
@@ -359,10 +691,12 @@ class _DLNAPageState extends State<DLNAPage> {
           onChanged: _isCasting || _duration <= 0
               ? null
               : (value) => setState(() => _scrubPosition = value),
-          onChangeEnd: (value) => _control((device) async {
-            await device.seek(PositionParser.toStr(value.round()));
-            _position = value.round();
-          }),
+          onChangeEnd: (value) => _nva != null
+              ? _nvaControl('Seek', {'seekTs': value.round()})
+              : _control((device) async {
+                  await device.seek(PositionParser.toStr(value.round()));
+                  _position = value.round();
+                }),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -373,6 +707,8 @@ class _DLNAPageState extends State<DLNAPage> {
                 icon: Icon(_playing ? Icons.pause : Icons.play_arrow),
                 onPressed: _isCasting
                     ? null
+                    : _nva != null
+                    ? () => _nvaControl(_playing ? 'Pause' : 'Resume')
                     : () => _control((device) async {
                         if (_playing) {
                           await device.pause();
@@ -388,11 +724,27 @@ class _DLNAPageState extends State<DLNAPage> {
                   '${PositionParser.toStr(_duration)}',
                 ),
               ),
+              if (_nva != null)
+                IconButton(
+                  tooltip: _nvaDanmaku == true ? '关闭投屏弹幕' : '开启投屏弹幕',
+                  icon: Icon(
+                    _nvaDanmaku == true
+                        ? Icons.subtitles
+                        : Icons.subtitles_off_outlined,
+                  ),
+                  onPressed: _isCasting
+                      ? null
+                      : () => _nvaControl('SwitchDanmaku', {
+                          'open': _nvaDanmaku != true,
+                        }),
+                ),
               IconButton(
                 tooltip: '结束投屏',
                 icon: const Icon(Icons.stop),
                 onPressed: _isCasting
                     ? null
+                    : _nva != null
+                    ? () => _nvaControl('Stop')
                     : () => _control((device) async {
                         await device.stop();
                         _media = null;
@@ -413,7 +765,10 @@ class _DLNAPageState extends State<DLNAPage> {
     _timer?.cancel();
     _timer = null;
     _searcher.stop();
+    _nvaSearcher.stop();
     _positionTimer?.cancel();
+    unawaited(_stopNva(_nva));
+    _pendingNva?.close();
     unawaited(_stopDevice(_lastDevice));
     _lastDevice = null;
     _lastDeviceKey = null;
@@ -423,6 +778,10 @@ class _DLNAPageState extends State<DLNAPage> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
+    final official = _nva != null;
+    final qualities = official
+        ? (_nvaQualities ?? <int, VideoQuality>{})
+        : _qualities;
     return SimpleScaffold(
       appBar: AppBar(
         title: const Text('投屏'),
@@ -441,12 +800,15 @@ class _DLNAPageState extends State<DLNAPage> {
           SliverToBoxAdapter(
             child: ListTile(
               title: const Text('投屏清晰度'),
-
+              subtitle: Text(
+                official ? '哔哩必连 · 以接收端支持为准' : '普通 DLNA · 最高 720p',
+              ),
               trailing: DropdownButton<int>(
-                value: _quality,
+                value: official ? _nvaQuality : _quality,
+                hint: official ? const Text('待接收端确认') : null,
                 items: [
                   for (final quality
-                      in (_qualities.values.toList()
+                      in (qualities.values.toList()
                         ..sort((a, b) => b.code.compareTo(a.code))))
                     DropdownMenuItem(
                       value: quality.code,
@@ -456,7 +818,18 @@ class _DLNAPageState extends State<DLNAPage> {
                 onChanged: _isCasting
                     ? null
                     : (quality) {
-                        if (quality == null || quality == _quality) return;
+                        if (quality == null) return;
+                        if (official) {
+                          if (quality == _nvaQuality) return;
+                          _preferredNvaQuality = quality;
+                          _nvaRequestedQuality = quality;
+                          _nvaControl('SwitchQn', {
+                            'qn': quality,
+                            'userDesireQn': quality,
+                          });
+                          return;
+                        }
+                        if (quality == _quality) return;
                         final device = _lastDevice;
                         if (device == null) {
                           setState(() => _quality = quality);
@@ -467,7 +840,7 @@ class _DLNAPageState extends State<DLNAPage> {
               ),
             ),
           ),
-          if (_lastDevice != null) SliverToBoxAdapter(child: _controls()),
+          if (_hasReceiver) SliverToBoxAdapter(child: _controls()),
           ViewSliverSafeArea(sliver: _buildBody(colorScheme)),
         ],
       ),
@@ -475,7 +848,7 @@ class _DLNAPageState extends State<DLNAPage> {
   }
 
   Widget _buildBody(ColorScheme colorScheme) {
-    if (!_isSearching && _deviceList.isEmpty) {
+    if (!_isSearching && _deviceList.isEmpty && _nvaDevices.isEmpty) {
       if (_permissionStatus case final status? when !status.isGranted) {
         final permanentlyDenied = status.isPermanentlyDenied;
         return HttpError(
@@ -488,25 +861,56 @@ class _DLNAPageState extends State<DLNAPage> {
       }
       return HttpError(errMsg: _searchError ?? '没有设备', onReload: _onSearch);
     }
-    if (_deviceList.isNotEmpty) {
-      final keys = _deviceList.keys.toList();
-      return SliverList.builder(
-        itemCount: keys.length,
-        itemBuilder: (context, index) {
-          final key = keys[index];
-          final device = _deviceList[key]!;
-          final isCurr = key == _lastDeviceKey;
-          return ListTile(
-            title: Text(
-              device.info.friendlyName,
-              style: isCurr ? TextStyle(color: colorScheme.primary) : null,
+    if (_deviceList.isNotEmpty || _nvaDevices.isNotEmpty) {
+      return SliverList.list(
+        children: [
+          for (final device in _nvaDevices.values)
+            ListTile(
+              title: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      device.name,
+                      overflow: TextOverflow.ellipsis,
+                      style: device.key == _nvaKey
+                          ? TextStyle(color: colorScheme.primary)
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Tooltip(
+                    message: '支持哔哩必连协议，不代表设备经过官方认证',
+                    child: Text(
+                      '官',
+                      style: TextStyle(
+                        color: colorScheme.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              subtitle: Text('哔哩必连 · ${device.address.address}'),
+              onTap: _isCasting || device.key == _nvaKey
+                  ? null
+                  : () => _castNva(device),
             ),
-            subtitle: Text(key),
-            onTap: _isCasting || isCurr
-                ? null
-                : () => _castTo(device, key, _quality),
-          );
-        },
+          for (final entry in _deviceList.entries)
+            ListTile(
+              title: Text(
+                entry.value.info.friendlyName,
+                style: entry.key == _lastDeviceKey
+                    ? TextStyle(color: colorScheme.primary)
+                    : null,
+              ),
+              subtitle: Text(
+                '普通 DLNA · ${Uri.tryParse(entry.key)?.host ?? entry.key}',
+              ),
+              onTap: _isCasting || entry.key == _lastDeviceKey
+                  ? null
+                  : () => _castTo(entry.value, entry.key, _quality),
+            ),
+        ],
       );
     }
     return const SliverToBoxAdapter();
