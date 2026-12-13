@@ -692,14 +692,6 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
                     style: TextStyle(color: Colors.white, fontSize: 13),
                   ),
                 ),
-                const PopupMenuItem<int>(
-                  enabled: false,
-                  height: 30,
-                  child: Text(
-                    '依次选主、副字幕；再点可取消',
-                    style: TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
-                ),
                 ...videoDetailController.subtitles.mapIndexed((i, e) {
                   final index = i + 1;
                   final role = index == primary
