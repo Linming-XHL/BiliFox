@@ -39,7 +39,7 @@ jobs:
         run: lib/scripts/patch.ps1 Linux
       - name: Analyze subtitle integration
         run: |
-          dart analyze --no-fatal-infos \
+          dart analyze \
             lib/pages/video/controller.dart \
             lib/pages/video/models \
             lib/pages/video/widgets/header_control.dart \
