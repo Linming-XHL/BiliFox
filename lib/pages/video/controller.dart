@@ -1767,6 +1767,8 @@ class VideoDetailController extends GetxController
         title: title ?? '',
         initialQuality: initialQuality,
         cid: videoCid,
+        aid: aid,
+        seasonId: seasonId ?? 0,
         objectId: objectId,
         playurlType: isUgc ? 1 : 2,
         durationMs: data.timeLength ?? 0,
@@ -1777,7 +1779,7 @@ class VideoDetailController extends GetxController
           for (final code in qualityCodes)
             VideoQuality.fromFormat(code, formats),
         ],
-        pauseLocalPlayer: () => plPlayerController.pause(),
+        pauseLocalPlayer: plPlayerController.pause,
       ),
     );
   }
