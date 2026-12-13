@@ -46,6 +46,7 @@ import 'package:bilifox/plugin/pl_player/widgets/app_bar_ani.dart';
 import 'package:bilifox/plugin/pl_player/widgets/backward_seek.dart';
 import 'package:bilifox/plugin/pl_player/widgets/bottom_control.dart';
 import 'package:bilifox/plugin/pl_player/widgets/common_btn.dart';
+import 'package:bilifox/plugin/pl_player/widgets/dual_cc_subtitle_view.dart';
 import 'package:bilifox/plugin/pl_player/widgets/forward_seek.dart';
 import 'package:bilifox/plugin/pl_player/widgets/mpv_convert_webp.dart';
 import 'package:bilifox/plugin/pl_player/widgets/play_pause_btn.dart';
@@ -219,19 +220,19 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       _animationController.reverse();
     }
 
-    if (widget.videoDetailController case final controller?) {
-      if (controller.vttSubtitlesIndex.value != 0) {
-        if (visible) {
-          _adjustSubPaddingIfNeeded();
-        } else {
-          _resetSubPaddingIfNeeded();
-        }
-      }
+    final primary =
+        widget.videoDetailController?.ccSubtitleSelection.value.primary;
+    if (!visible) {
+      _resetSubPaddingIfNeeded();
+    } else if ((primary ?? 0) > 0) {
+      _adjustSubPaddingIfNeeded();
     }
   }
 
+  static const _subtitleControlsPadding = 70;
+
   void _adjustSubPaddingIfNeeded() {
-    const int minPadding = 70;
+    const minPadding = _subtitleControlsPadding;
     if (plPlayerController.subtitlePaddingB < minPadding) {
       plPlayerController
         ..tmpSubtitlePaddingB = plPlayerController.subtitlePaddingB
@@ -672,64 +673,92 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
       ),
 
       /// 字幕
-      BottomControlType.subtitle => Obx(
-        () {
-          if (videoDetailController.subtitles.isNotEmpty) {
-            final val = videoDetailController.vttSubtitlesIndex.value;
-            return PopupMenuButton<int>(
-              tooltip: '字幕',
-              requestFocus: false,
-              initialValue: val,
-              color: Colors.black.withValues(alpha: 0.8),
-              itemBuilder: (context) {
-                return [
-                  PopupMenuItem<int>(
-                    value: 0,
-                    height: 35,
-                    onTap: () => videoDetailController.setSubtitle(0),
-                    child: const Text(
-                      "关闭字幕",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                      ),
-                    ),
+      BottomControlType.subtitle => Obx(() {
+        if (videoDetailController.subtitles.isNotEmpty) {
+          final (:primary, :secondary) =
+              videoDetailController.ccSubtitleSelection.value;
+          return PopupMenuButton<int>(
+            tooltip: '字幕',
+            requestFocus: false,
+            onSelected: videoDetailController.toggleSubtitle,
+            color: Colors.black.withValues(alpha: 0.8),
+            itemBuilder: (context) {
+              return [
+                const PopupMenuItem<int>(
+                  value: 0,
+                  height: 35,
+                  child: Text(
+                    "关闭字幕",
+                    style: TextStyle(color: Colors.white, fontSize: 13),
                   ),
-                  ...videoDetailController.subtitles.mapIndexed((i, e) {
-                    return PopupMenuItem<int>(
-                      value: i + 1,
-                      height: 35,
-                      onTap: () => videoDetailController.setSubtitle(i + 1),
-                      child: Text(
-                        e.lanDoc ?? e.lan,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const .new(color: Colors.white, fontSize: 13),
-                      ),
-                    );
-                  }),
-                ];
-              },
-              child: SizedBox(
-                width: widgetWidth,
-                height: 30,
-                child: val == 0
-                    ? const Icon(
-                        Icons.closed_caption_off_outlined,
-                        size: 22,
-                        color: Colors.white,
-                      )
-                    : const Icon(
-                        Icons.closed_caption_off_rounded,
-                        size: 22,
-                        color: Colors.white,
-                      ),
-              ),
-            );
-          }
-          return const SizedBox.shrink();
-        },
-      ),
+                ),
+                const PopupMenuItem<int>(
+                  enabled: false,
+                  height: 30,
+                  child: Text(
+                    '依次选主、副字幕；再点可取消',
+                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                ),
+                ...videoDetailController.subtitles.mapIndexed((i, e) {
+                  final index = i + 1;
+                  final role = index == primary
+                      ? '主'
+                      : index == secondary
+                      ? '副'
+                      : null;
+                  return PopupMenuItem<int>(
+                    value: index,
+                    height: 35,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            e.lanDoc ?? e.lan,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        if (role != null)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: Text(
+                              role,
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+                }),
+              ];
+            },
+            child: SizedBox(
+              width: widgetWidth,
+              height: 30,
+              child: primary <= 0
+                  ? const Icon(
+                      Icons.closed_caption_off_outlined,
+                      size: 22,
+                      color: Colors.white,
+                    )
+                  : const Icon(
+                      Icons.closed_caption_off_rounded,
+                      size: 22,
+                      color: Colors.white,
+                    ),
+            ),
+          );
+        }
+        return const SizedBox.shrink();
+      }),
 
       /// 播放速度
       BottomControlType.speed => Obx(
@@ -1348,14 +1377,30 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           Positioned.fill(
             child: IgnorePointer(
               ignoring: !plPlayerController.enableDragSubtitle,
-              child: Obx(
-                () => SubtitleView(
+              child: Obx(() {
+                final config = plPlayerController.subtitleConfig.value;
+                if (widget.videoDetailController?.secondaryCc.value
+                    case final timeline?) {
+                  return DualCcSubtitleView(
+                    key: ObjectKey(videoController.player),
+                    player: videoController.player,
+                    timeline: timeline,
+                    minimumBottom: plPlayerController.showControls.value &&
+                            !plPlayerController.controlsLock.value
+                        ? _subtitleControlsPadding.toDouble()
+                        : 0,
+                    configuration: config,
+                    enableDragSubtitle: plPlayerController.enableDragSubtitle,
+                    onUpdatePadding: plPlayerController.onUpdatePadding,
+                  );
+                }
+                return SubtitleView(
                   controller: videoController,
-                  configuration: plPlayerController.subtitleConfig.value,
+                  configuration: config,
                   enableDragSubtitle: plPlayerController.enableDragSubtitle,
                   onUpdatePadding: plPlayerController.onUpdatePadding,
-                ),
-              ),
+                );
+              }),
             ),
           ),
 

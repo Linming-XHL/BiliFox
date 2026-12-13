@@ -19,7 +19,6 @@ import 'package:bilifox/models/common/video/base_quality.dart';
 import 'package:bilifox/models/common/video/cdn_type.dart';
 import 'package:bilifox/models/common/video/video_decode_type.dart';
 import 'package:bilifox/models/video/play/url.dart';
-import 'package:bilifox/models_new/video/video_play_info/subtitle.dart';
 import 'package:bilifox/pages/common/common_intro_controller.dart';
 import 'package:bilifox/pages/danmaku/danmaku_model.dart';
 import 'package:bilifox/pages/setting/models/play_settings.dart'
@@ -710,19 +709,7 @@ class HeaderControlState extends State<HeaderControl>
                         final file = result.xFile;
                         final path = file.path;
                         final name = file.name;
-                        final length = videoDetailCtr.subtitles.length;
-                        await videoDetailCtr.loadFileSubtitle(
-                          path: path,
-                          fileName: name,
-                        );
-                        videoDetailCtr.subtitles.add(
-                          Subtitle(
-                            id: null,
-                            lan: '',
-                            lanDoc: name.split('.').firstOrNull ?? name,
-                          ),
-                        );
-                        await videoDetailCtr.setSubtitle(length + 1);
+                        await videoDetailCtr.importSubtitle(path, name);
                       }
                     } catch (e) {
                       SmartDialog.showToast('加载失败: $e');
@@ -1216,7 +1203,11 @@ class HeaderControlState extends State<HeaderControl>
                   final Uint8List bytes;
                   switch (format) {
                     case .vtt || .srt:
-                      var subtitle = format == .vtt
+                      var subtitle = format == .vtt &&
+                              identical(
+                                videoDetailCtr.subtitles.elementAtOrNull(i),
+                                item,
+                              )
                           ? videoDetailCtr.vttSubtitles[i]?.id
                           : null;
                       if (subtitle == null) {
@@ -1226,12 +1217,6 @@ class HeaderControlState extends State<HeaderControl>
                         );
                         if (res == null) return;
                         subtitle = res;
-                        if (format == .vtt) {
-                          videoDetailCtr.vttSubtitles[i] = (
-                            isData: true,
-                            id: res,
-                          );
-                        }
                       }
                       bytes = utf8.encode(subtitle);
                     case .json:
