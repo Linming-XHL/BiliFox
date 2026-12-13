@@ -5,9 +5,54 @@ import 'dart:typed_data';
 
 import 'package:bilifox/services/cast/nva_connection.dart';
 import 'package:bilifox/services/cast/nva_discovery.dart';
+import 'package:bilifox/services/cast/nva_play.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+Map<String, Object> play({int episodeId = 0, String? authorizedAccessKey}) =>
+    nvaPlayPayload(
+      aid: 123,
+      cid: 456,
+      episodeId: episodeId,
+      seasonId: episodeId > 0 ? 789 : 0,
+      quality: 120,
+      seekSeconds: 40,
+      title: '测试',
+      sessionId: 'session',
+      businessSessionId: 'business-session',
+      authorizedAccessKey: authorizedAccessKey,
+    );
+
 void main() {
+  test('NVA guest Play supplies both layouts without credentials', () {
+    final params = play();
+    expect(params['aid'], '123');
+    expect(params['cid'], '456');
+    expect(params['oid'], '123');
+    expect(params['epId'], '0');
+    expect(params['epid'], '0');
+    expect(params['contentType'], '0');
+    expect(params['content_type'], 1);
+    expect(params['userDesireQn'], 120);
+    expect(params['desire_qn'], 120);
+    expect(params['seekTs'], 40);
+    expect(params['biz_id'], 0);
+    for (final field in ['accessKey', 'access_key', 'accessCode', 'startKey']) {
+      expect(params[field], '');
+    }
+  });
+
+  test('NVA episode Play keeps legacy and current IDs in sync', () {
+    final params = play(episodeId: 321, authorizedAccessKey: 'test-only');
+    expect(params['aid'], '123');
+    expect(params['oid'], '321');
+    expect(params['epId'], '321');
+    expect(params['epid'], '321');
+    expect(params['seasonId'], '789');
+    expect(params['season_id'], '789');
+    expect(params['accessKey'], 'test-only');
+    expect(params['access_key'], 'test-only');
+  });
+
   test('NVA command uses the expected wire bytes', () {
     const frame = NvaFrame(NvaFrameType.command, 0x01020304, method: 'Seek');
     expect(frame.encode(), [
@@ -167,7 +212,7 @@ void main() {
       final changed = conn.events.firstWhere(
         (event) => event.method == 'OnQnSwitch',
       );
-      await conn.command('Play', {'aid': '1', 'cid': '2', 'accessKey': ''});
+      await conn.command('Play', play());
       await conn.command('SwitchQn', {'qn': 120});
       expect((await changed).data?['curQn'], 120);
       await receiverSawAck.future.timeout(const Duration(seconds: 2));
@@ -185,7 +230,7 @@ void main() {
         'Resume',
         'Stop',
       ]);
-      expect(frames.first.data?['accessKey'], isEmpty);
+      expect(frames.first.data, play());
       expect(frames[2].data?['open'], isFalse);
     },
   );

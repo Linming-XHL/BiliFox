@@ -6,3 +6,5 @@
 The “官” badge denotes protocol compatibility, not device authenticity. Discovery is unauthenticated. Guest mode never sends account credentials; the user can choose to share the playback account key on a trusted LAN for that one cast. NVA itself does not encrypt this exchange. Never log or persist the key in the sender's casting code.
 
 Protocol interoperability reference: [kodi-bilibili-cast (MIT), revision a3a3869](https://github.com/autulin/kodi-bilibili-cast/tree/a3a386901c304ac66c4cd9441295e25a3626b051), which also credits [Macast nirvana](https://github.com/xfangfang/Macast-plugins/tree/main/nirvana). See the receiver's wire framing and its example clients.
+
+The Play request includes field names observed in both the [older official-client capture](https://www.xfangfang.cn/028) and the newer [compatibility test sender](https://github.com/autulin/kodi-bilibili-cast/blob/a3a386901c304ac66c4cd9441295e25a3626b051/tools/cast_test.py). A successful command acknowledgment does not mean playback started; the casting screen distinguishes these stages.

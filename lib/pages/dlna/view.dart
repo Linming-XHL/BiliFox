@@ -9,6 +9,7 @@ import 'package:bilifox/http/video.dart';
 import 'package:bilifox/models/common/video/base_quality.dart';
 import 'package:bilifox/services/cast/nva_connection.dart';
 import 'package:bilifox/services/cast/nva_discovery.dart';
+import 'package:bilifox/services/cast/nva_play.dart';
 import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/device_utils.dart';
 import 'package:bilifox/utils/dlna_utils.dart';
@@ -142,6 +143,9 @@ class _DLNAPageState extends State<DLNAPage> {
     if (_isCasting) return;
     setState(() => _isCasting = true);
     NvaConnection? pending;
+    var failureMessage = '无法与哔哩必连接收端建立连接';
+    var receiverEnded = false;
+    var sharesDlnaReceiver = false;
     try {
       final key = Accounts.video.accessKey;
       // LAN discovery is not authentication. Never send the account token
@@ -179,6 +183,7 @@ class _DLNAPageState extends State<DLNAPage> {
       if (!mounted || share == null) return;
       final oldNva = _nva;
       final oldDlna = _lastDevice;
+      sharesDlnaReceiver = _sameReceiver(oldDlna, device);
       final position = await _readPosition(oldDlna);
       if (!mounted) return;
       final paused = _hasReceiver && !_playing;
@@ -197,6 +202,7 @@ class _DLNAPageState extends State<DLNAPage> {
                 if (!started.isCompleted) started.complete(true);
               case 6:
               case 7:
+                receiverEnded = true;
                 if (!started.isCompleted) started.complete(false);
             }
           }
@@ -216,33 +222,33 @@ class _DLNAPageState extends State<DLNAPage> {
         },
       );
       const uuid = Uuid();
-      await conn.command('Play', {
-        'aid': _cast.aid.toString(),
-        'cid': _cast.cid.toString(),
-        'oid': _cast.objectId.toString(),
-        'epId': (_cast.playurlType == 2 ? _cast.objectId : 0).toString(),
-        'seasonId': _cast.seasonId.toString(),
-        'contentType': '0',
-        'type': 0,
-        'isOpen': 'true',
-        'autoNext': 'false',
-        'desc': 1,
-        'roomId': '0',
-        'title': _cast.title,
-        'userDesireQn': _preferredNvaQuality,
-        'userDesireSpeed': '1',
-        'seekTs': position,
-        'danmakuSwitchSave': true,
-        'accessKey': share ? key : '',
-        'proj_type': '1',
-        'sessionId': uuid.v4(),
-        'biz_session_id': uuid.v4(),
-      });
+      failureMessage = '未收到哔哩必连接收端的播放指令确认';
+      await conn.command(
+        'Play',
+        nvaPlayPayload(
+          aid: _cast.aid,
+          cid: _cast.cid,
+          episodeId: _cast.playurlType == 2 ? _cast.objectId : 0,
+          seasonId: _cast.seasonId,
+          quality: _preferredNvaQuality,
+          seekSeconds: position,
+          title: _cast.title,
+          sessionId: uuid.v4(),
+          businessSessionId: uuid.v4(),
+          authorizedAccessKey: share ? key : null,
+        ),
+      );
+      failureMessage = '接收端已收到指令，但未确认开始播放';
       final didStart = await started.future.timeout(
         const Duration(seconds: 15),
       );
-      if (!didStart) throw StateError('NVA receiver did not start playback');
+      if (!didStart || receiverEnded) {
+        failureMessage = receiverEnded ? '接收端在开始播放前已停止' : '接收端在开始播放前已断开';
+        if (mounted) SmartDialog.showToast(failureMessage);
+        return;
+      }
       if (!mounted) return;
+      failureMessage = '接收端已起播，但未能恢复暂停状态';
       if (paused) await conn.command('Pause');
       if (!mounted) return;
 
@@ -271,10 +277,14 @@ class _DLNAPageState extends State<DLNAPage> {
       if (!_sameReceiver(oldDlna, device)) await _stopDevice(oldDlna);
       if (oldNva == null && oldDlna == null) await _pauseLocal();
     } catch (_) {
-      if (mounted) SmartDialog.showToast('哔哩必连未能开始播放，请确认电视在线并支持该视频');
+      if (mounted) SmartDialog.showToast(failureMessage);
     } finally {
       _pendingNva = null;
-      await _stopNva(pending);
+      if (receiverEnded || sharesDlnaReceiver) {
+        pending?.close();
+      } else {
+        await _stopNva(pending);
+      }
       if (mounted) setState(() => _isCasting = false);
     }
   }
