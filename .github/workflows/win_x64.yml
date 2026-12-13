@@ -3,6 +3,9 @@ name: Build for Windows x64
 on:
   workflow_call:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/win_x64.yml'
 
 permissions:
   contents: read
@@ -17,6 +20,18 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+
+      - name: Install Info-ZIP for Flutter SDK extraction
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip.exe -ErrorAction SilentlyContinue)) {
+            choco install unzip --version=6.0.0.20250209 --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Check unzip is available in Git Bash
+        shell: bash
+        run: command -v unzip
 
       - name: Setup flutter
         uses: subosito/flutter-action@v2
