@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:convert' show utf8, jsonDecode;
+import 'dart:convert' show jsonDecode;
 import 'dart:io' show Platform, File;
 import 'dart:math' show min;
 import 'dart:ui';
@@ -43,6 +43,8 @@ import 'package:bilifox/pages/video/download_panel/view.dart';
 import 'package:bilifox/pages/video/introduction/pgc/controller.dart';
 import 'package:bilifox/pages/video/introduction/ugc/controller.dart';
 import 'package:bilifox/pages/video/medialist/view.dart';
+import 'package:bilifox/pages/video/models/cc_subtitle_selection.dart';
+import 'package:bilifox/pages/video/models/cc_subtitle_timeline.dart';
 import 'package:bilifox/pages/video/note/view.dart';
 import 'package:bilifox/pages/video/post_panel/view.dart';
 import 'package:bilifox/pages/video/send_danmaku/view.dart';
@@ -374,7 +376,7 @@ class VideoDetailController extends GetxController
     final subtitles = entry.subtitles;
     if (subtitles != null && subtitles.isNotEmpty) {
       this.subtitles.assignAll(subtitles);
-      vttSubtitlesIndex.value = 0;
+      ccSubtitleSelection.value = (primary: 0, secondary: null);
     }
     // volume
     volume = entry.volume;
@@ -782,7 +784,8 @@ class VideoDetailController extends GetxController
       videoType: videoType,
       onInit: () {
         videoState.value = true;
-        setSubtitle(vttSubtitlesIndex.value);
+        _installedSubtitlePlayer = null;
+        unawaited(_applyPrimarySubtitle());
       },
       width: firstVideo.width,
       height: firstVideo.height,
@@ -798,7 +801,7 @@ class VideoDetailController extends GetxController
     }
 
     if (!isFileSource) {
-      if (vttSubtitlesIndex.value == -1) {
+      if (ccSubtitleSelection.value.primary == -1) {
         _queryPlayInfo();
       }
 
@@ -1059,80 +1062,189 @@ class VideoDetailController extends GetxController
 
   final RxList<Subtitle> subtitles = RxList<Subtitle>();
   final Map<int, SubtitleData> vttSubtitles = {};
-  late final vttSubtitlesIndex = (-1).obs;
-  Future<SubtitleData?> loadFileSubtitle({
-    required String path,
-    required String fileName,
-  }) async {
-    SubtitleData? data;
-    final length = subtitles.length;
-    if (SubtitleUtils.isJson(fileName)) {
-      final file = File(path);
-      final stream = file.openRead().transform(utf8.decoder);
-      final buffer = StringBuffer();
-      await for (final chunk in stream) {
-        if (isClosed) return null;
-        buffer.write(chunk);
-      }
-      if (isClosed) return null;
-      String sub = buffer.toString();
-      sub = await compute<List, String>(
-        SubtitleUtils.json2Vtt,
-        jsonDecode(sub)['body'],
-      );
-      if (isClosed) return null;
-      data = (isData: true, id: sub);
-      vttSubtitles[length] = data;
-    } else {
-      data = (isData: false, id: path);
-      vttSubtitles[length] = data;
+  final Rx<CcSubtitleSelection> ccSubtitleSelection = Rx<CcSubtitleSelection>((
+    primary: -1,
+    secondary: null,
+  ));
+  final secondaryCc = Rxn<CcSubtitleTimeline>();
+
+  int _ccMediaGeneration = 0;
+  bool _ccManuallySelected = false;
+  final _pendingCc = <int, Future<SubtitleData?>>{};
+  Future<void> _primarySubtitleQueue = Future<void>.value();
+  Player? _installedSubtitlePlayer;
+  int? _installedPrimary;
+  int _secondarySubtitleRequest = 0;
+
+  Future<SubtitleData> _readFileSubtitle(String path, String fileName) async {
+    if (!SubtitleUtils.isJson(fileName.toLowerCase())) {
+      return (isData: false, id: path);
     }
-    return data;
+    final contents = await File(path).readAsString();
+    final vtt = await compute<List, String>(
+      SubtitleUtils.json2Vtt,
+      jsonDecode(contents)['body'],
+    );
+    return (isData: true, id: vtt);
   }
 
-  // 设定字幕轨道
-  Future<void> setSubtitle(int index) async {
-    if (index <= 0) {
-      await plPlayerController.videoPlayerController?.setSubtitleTrack(.no());
-      vttSubtitlesIndex.value = index;
+  Future<void> importSubtitle(String path, String fileName) async {
+    final generation = _ccMediaGeneration;
+    final data = await _readFileSubtitle(path, fileName);
+    if (isClosed || generation != _ccMediaGeneration) return;
+    _ccManuallySelected = true;
+    final index = subtitles.length;
+    vttSubtitles[index] = data;
+    subtitles.add(
+      Subtitle(id: null, lan: '', lanDoc: fileName.split('.').first),
+    );
+    await _selectCc((
+      primary: index + 1,
+      secondary: ccSubtitleSelection.value.secondary,
+    ));
+  }
+
+  Future<SubtitleData?> _loadSubtitle(int index) async {
+    final key = index - 1;
+    if (key < 0 || key >= subtitles.length) return null;
+    if (vttSubtitles[key] case final data?) return data;
+    final generation = _ccMediaGeneration;
+    final source = subtitles[key];
+    final pending = _pendingCc.putIfAbsent(key, () async {
+      if (source is LocalSubtitle) {
+        return _readFileSubtitle(source.path, PathUtils.subtitleExt);
+      }
+      final url = source.subtitleUrl;
+      if (url == null || url.isEmpty) return null;
+      final text = await VideoHttp.getSubtitles(url);
+      return text == null ? null : (isData: true, id: text);
+    });
+    try {
+      final result = await pending;
+      if (isClosed || generation != _ccMediaGeneration) return null;
+      if (result != null) vttSubtitles[key] = result;
+      return result;
+    } finally {
+      if (identical(_pendingCc[key], pending)) _pendingCc.remove(key);
+    }
+  }
+
+  void toggleSubtitle(int index) {
+    if (index < 0 || index > subtitles.length) return;
+    final current = ccSubtitleSelection.value;
+    final next = toggleCcSubtitle(
+      current,
+      index,
+      replaceAutomatic: !_ccManuallySelected,
+    );
+    _ccManuallySelected = true;
+    if (next == current && current.secondary != null) {
+      SmartDialog.showToast('已选两条字幕，请先取消一条');
       return;
     }
-
-    var subtitle = vttSubtitles[index - 1];
-    if (subtitle == null) {
-      final rawSub = subtitles[index - 1];
-      if (rawSub is LocalSubtitle) {
-        subtitle = await loadFileSubtitle(
-          path: rawSub.path,
-          fileName: PathUtils.subtitleExt,
-        );
-      } else {
-        final result = await VideoHttp.getSubtitles(
-          subtitles[index - 1].subtitleUrl!,
-        );
-        if (!isClosed && result != null) {
-          subtitle = (isData: true, id: result);
-          vttSubtitles[index - 1] = subtitle;
-        } else {
-          return;
-        }
-      }
-    }
-    if (subtitle == null) return;
-    await _setSub(index, subtitle);
+    unawaited(_selectCc(next));
   }
 
-  Future<void> _setSub(int index, SubtitleData subtitle) async {
-    final sub = subtitles[index - 1];
-
-    String subUri = subtitle.id;
-    if (subtitle.isData) {
-      subUri = 'memory://$subUri';
+  Future<void> _selectCc(CcSubtitleSelection next) async {
+    final old = ccSubtitleSelection.value;
+    ccSubtitleSelection.value = next;
+    final futures = <Future<void>>[];
+    if (next.secondary != old.secondary) {
+      secondaryCc.value = null;
+      final request = ++_secondarySubtitleRequest;
+      if (next.secondary case final index?) {
+        futures.add(_applySecondarySubtitle(index, request));
+      }
     }
-    await plPlayerController.videoPlayerController?.setSubtitleTrack(
-      SubtitleTrack(subUri, sub.lanDoc, sub.lan, uri: true),
-    );
-    vttSubtitlesIndex.value = index;
+    if (next.primary != old.primary) futures.add(_applyPrimarySubtitle());
+    await Future.wait(futures);
+  }
+
+  Future<void> _applyPrimarySubtitle() async {
+    final player = plPlayerController.videoPlayerController;
+    if (player == null) return;
+    final generation = _ccMediaGeneration;
+    final index = ccSubtitleSelection.value.primary;
+    bool isCurrent() =>
+        !isClosed &&
+        generation == _ccMediaGeneration &&
+        index == ccSubtitleSelection.value.primary &&
+        identical(player, plPlayerController.videoPlayerController);
+    try {
+      final data = index > 0 ? await _loadSubtitle(index) : null;
+      if (!isCurrent()) return;
+      if (index > 0 && data == null) throw const FormatException();
+      final next = _primarySubtitleQueue.then((_) async {
+        if (!isCurrent() ||
+            (identical(_installedSubtitlePlayer, player) &&
+                _installedPrimary == index)) {
+          return;
+        }
+        _installedSubtitlePlayer = null;
+        if (data == null) {
+          await player.setSubtitleTrack(SubtitleTrack.no());
+        } else {
+          final sub = subtitles[index - 1];
+          final uri = data.isData ? 'memory://${data.id}' : data.id;
+          await player.setSubtitleTrack(
+            SubtitleTrack(uri, sub.lanDoc, sub.lan, uri: true),
+          );
+        }
+        if (isCurrent()) {
+          _installedSubtitlePlayer = player;
+          _installedPrimary = index;
+        }
+      });
+      _primarySubtitleQueue = next.then<void>((_) {}, onError: (Object _) {});
+      await next;
+    } catch (_) {
+      if (isCurrent() && index > 0) {
+        SmartDialog.showToast('主字幕加载失败');
+        await _selectCc(toggleCcSubtitle(ccSubtitleSelection.value, index));
+      }
+    }
+  }
+
+  Future<void> _applySecondarySubtitle(int index, int request) async {
+    bool isCurrent() => !isClosed && request == _secondarySubtitleRequest;
+    try {
+      final data = await _loadSubtitle(index);
+      if (!isCurrent()) return;
+      if (data == null) throw const FormatException();
+      String text;
+      if (data.isData) {
+        text = data.id;
+      } else {
+        final path = data.id.toLowerCase();
+        if (!path.endsWith('.srt') && !path.endsWith('.vtt')) {
+          SmartDialog.showToast('此文件格式仅支持用作主字幕');
+          await _selectCc(toggleCcSubtitle(ccSubtitleSelection.value, index));
+          return;
+        }
+        text = await File(data.id).readAsString();
+      }
+      if (!isCurrent()) return;
+      final timeline = CcSubtitleTimeline.parse(text);
+      if (timeline.isEmpty) throw const FormatException();
+      secondaryCc.value = timeline;
+    } catch (_) {
+      if (isCurrent()) {
+        SmartDialog.showToast('副字幕加载失败');
+        await _selectCc(toggleCcSubtitle(ccSubtitleSelection.value, index));
+      }
+    }
+  }
+
+  void _resetCc(int primary) {
+    _ccMediaGeneration++;
+    _ccManuallySelected = false;
+    _secondarySubtitleRequest++;
+    _pendingCc.clear();
+    _installedSubtitlePlayer = null;
+    subtitles.clear();
+    vttSubtitles.clear();
+    secondaryCc.value = null;
+    ccSubtitleSelection.value = (primary: primary, secondary: null);
   }
 
   // interactive video
@@ -1166,8 +1278,8 @@ class VideoDetailController extends GetxController
   late bool continuePlayingPart = Pref.continuePlayingPart;
 
   Future<void> _queryPlayInfo() async {
-    vttSubtitles.clear();
-    vttSubtitlesIndex.value = 0;
+    _resetCc(0);
+    final generation = _ccMediaGeneration;
     if (plPlayerController.showViewPoints) {
       viewPointList.clear();
     }
@@ -1177,6 +1289,7 @@ class VideoDetailController extends GetxController
       seasonId: seasonId,
       epId: epId,
     );
+    if (isClosed || generation != _ccMediaGeneration) return;
     if (res case Success(:final response)) {
       // interactive video
       if (isUgc && graphVersion == null) {
@@ -1217,13 +1330,14 @@ class VideoDetailController extends GetxController
       }
 
       if (response.subtitle?.subtitles case final sub? when (sub.isNotEmpty)) {
-        _setSubtitle(sub);
+        unawaited(_setSubtitle(sub));
       } else if (!Accounts.main.isLogin) {
         final res = await DmGrpc.dmView(aid, cid.value);
+        if (isClosed || generation != _ccMediaGeneration) return;
         if (res case Success(:final response)) {
           if (DmGrpc.dmViewToSubtitle(response) case final sub?
               when (sub.isNotEmpty)) {
-            _setSubtitle(sub);
+            unawaited(_setSubtitle(sub));
           }
         } else {
           res.toast();
@@ -1233,7 +1347,9 @@ class VideoDetailController extends GetxController
   }
 
   Future<void> _setSubtitle(List<Subtitle> sub) async {
-    subtitles.value = sub;
+    final generation = _ccMediaGeneration;
+    final firstIndex = subtitles.length + 1;
+    subtitles.addAll(sub);
     final idx = switch (Pref.subtitlePreferenceV2) {
       .off => 0,
       .on => 1,
@@ -1245,7 +1361,12 @@ class VideoDetailController extends GetxController
             ? 1
             : 0,
     };
-    await setSubtitle(idx);
+    if (!isClosed &&
+        generation == _ccMediaGeneration &&
+        !_ccManuallySelected &&
+        ccSubtitleSelection.value.primary == 0) {
+      await _selectCc((primary: idx == 0 ? 0 : firstIndex, secondary: null));
+    }
   }
 
   void updateMediaListHistory(int aid) {
@@ -1296,8 +1417,7 @@ class VideoDetailController extends GetxController
     animController
       ?..removeListener(_animListener)
       ..dispose();
-    subtitles.clear();
-    vttSubtitles.clear();
+    _resetCc(-1);
     super.onClose();
   }
 
@@ -1315,9 +1435,7 @@ class VideoDetailController extends GetxController
     savedDanmaku = null;
 
     // subtitle
-    subtitles.clear();
-    vttSubtitlesIndex.value = -1;
-    vttSubtitles.clear();
+    _resetCc(-1);
 
     // sponsor block
     if (blockConfig.enableBlock) {

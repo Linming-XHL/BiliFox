@@ -1,0 +1,52 @@
+name: CC subtitle checks
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/cc_subtitle_tests.yml"
+      - "lib/pages/video/controller.dart"
+      - "lib/pages/video/models/cc_subtitle_*.dart"
+      - "lib/pages/video/widgets/header_control.dart"
+      - "lib/plugin/pl_player/**"
+      - "lib/scripts/**"
+      - "test/pages/video/cc_subtitles_test.dart"
+      - "test/plugin/pl_player/dual_cc_subtitle_view_test.dart"
+      - "pubspec.*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cc-subtitles:
+    name: Check dual CC subtitles
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Linux test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version-file: pubspec.yaml
+      - name: Apply repository Flutter patches
+        shell: pwsh
+        run: lib/scripts/patch.ps1 Linux
+      - name: Analyze subtitle integration
+        run: |
+          dart analyze --no-fatal-infos \
+            lib/pages/video/controller.dart \
+            lib/pages/video/models \
+            lib/pages/video/widgets/header_control.dart \
+            lib/plugin/pl_player/view/view.dart \
+            lib/plugin/pl_player/widgets/dual_cc_subtitle_view.dart
+      - name: Test subtitle selection, timing, and layout
+        run: |
+          flutter test --no-pub \
+            test/pages/video/cc_subtitles_test.dart \
+            test/plugin/pl_player/dual_cc_subtitle_view_test.dart
