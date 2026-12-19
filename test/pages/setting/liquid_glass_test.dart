@@ -14,6 +14,7 @@ import 'package:bilifox/utils/path_utils.dart';
 import 'package:bilifox/utils/storage.dart';
 import 'package:bilifox/utils/storage_key.dart';
 import 'package:bilifox/utils/storage_pref.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:hive_ce/hive.dart';
@@ -253,6 +254,21 @@ void main() {
           ui.ImageFilter.isShaderFilterSupported
               ? findsNWidgets(3)
               : findsNothing,
+        );
+        final overlay = tester
+            .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+              find.descendant(
+                of: find.byType(AppBar),
+                matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+              ),
+            )
+            .value;
+        expect(overlay.statusBarBrightness, theme.brightness);
+        expect(
+          overlay.statusBarIconBrightness,
+          theme.brightness == Brightness.light
+              ? Brightness.dark
+              : Brightness.light,
         );
         await tester.drag(find.byType(ListView), const Offset(0, -400));
         await tester.pumpAndSettle();

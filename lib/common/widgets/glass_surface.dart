@@ -6,6 +6,7 @@ import 'package:bilifox/utils/storage.dart';
 import 'package:bilifox/utils/storage_key.dart';
 import 'package:bilifox/utils/storage_pref.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -152,9 +153,20 @@ class GlassSurface extends StatelessWidget {
       );
     } else if (decoration == null) {
       final theme = AppBarTheme.of(context);
+      final brightness = ColorScheme.of(context).brightness;
       content = AppBarTheme(
         data: active
-            ? theme.copyWith(backgroundColor: Colors.transparent)
+            ? theme.copyWith(
+                backgroundColor: Colors.transparent,
+                // AppBar 会把透明色当作黑色。状态栏图标应与玻璃下的主题匹配。
+                systemOverlayStyle:
+                    theme.systemOverlayStyle ??
+                    SystemUiOverlayStyle(
+                      statusBarColor: Colors.transparent,
+                      statusBarBrightness: brightness,
+                      statusBarIconBrightness: brightness.reverse,
+                    ),
+              )
             : theme,
         child: child,
       );
