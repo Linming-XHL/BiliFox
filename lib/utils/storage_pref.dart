@@ -1075,6 +1075,11 @@ abstract final class Pref {
   static bool get floatingNavBar =>
       _setting.get(SettingBoxKey.floatingNavBar, defaultValue: false);
 
+  // 仅返回生效值。关闭悬浮底栏时不覆盖用户保存的玻璃偏好。
+  static bool get liquidGlass =>
+      floatingNavBar &&
+      _setting.get(SettingBoxKey.liquidGlass, defaultValue: false);
+
   static bool get removeSafeArea =>
       _setting.get(SettingBoxKey.removeSafeArea, defaultValue: false);
 

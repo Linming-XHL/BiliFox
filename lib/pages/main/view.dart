@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:bilifox/common/style.dart';
 import 'package:bilifox/common/widgets/floating_navigation_bar.dart';
 import 'package:bilifox/common/widgets/flutter/pop_scope.dart';
+import 'package:bilifox/common/widgets/glass_surface.dart';
 import 'package:bilifox/common/widgets/image/network_img_layer.dart';
 import 'package:bilifox/common/widgets/main_layout.dart';
 import 'package:bilifox/common/widgets/route_aware_mixin.dart';
@@ -151,7 +152,7 @@ class _MainAppState extends PopScopeState<MainApp>
   Widget? get _bottomNav {
     Widget? bottomNav;
     if (_mainController.navigationBars.length > 1) {
-      if (_mainController.floatingNavBar) {
+      if (GlassScope.floatingNavBarOf(context)) {
         bottomNav = Obx(
           () => FloatingNavigationBar(
             onDestinationSelected: _mainController.setIndex,
@@ -346,7 +347,8 @@ class _MainAppState extends PopScopeState<MainApp>
       }
       padding = _padding.copyWith(bottom: 0);
     } else {
-      sideBar = DecoratedBox(
+      sideBar = GlassSurface(
+        radius: 20,
         decoration: BoxDecoration(
           border: Border(
             right: BorderSide(

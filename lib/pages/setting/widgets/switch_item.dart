@@ -9,6 +9,7 @@ class SetSwitchItem extends StatefulWidget {
   final String title;
   final String? subtitle;
   final String setKey;
+  final String? dependsOn;
   final bool defaultVal;
   final ValueChanged<bool>? onChanged;
   final bool needReboot;
@@ -26,6 +27,7 @@ class SetSwitchItem extends StatefulWidget {
     required this.title,
     this.subtitle,
     required this.setKey,
+    this.dependsOn,
     this.defaultVal = false,
     this.onChanged,
     this.needReboot = false,
@@ -42,47 +44,49 @@ class SetSwitchItem extends StatefulWidget {
 }
 
 class _SetSwitchItemState extends State<SetSwitchItem> {
-  late bool val;
+  // 外观页和设置搜索可以同时挂载。只在当前开关或其依赖改变时刷新。
+  late final _changes = GStorage.setting.watch().where(
+    (event) => event.key == widget.setKey || event.key == widget.dependsOn,
+  );
 
-  void _setVal() {
-    val = GStorage.setting.get(widget.setKey, defaultValue: widget.defaultVal);
-  }
+  bool get _value =>
+      GStorage.setting.get(widget.setKey, defaultValue: widget.defaultVal);
 
-  @override
-  void didUpdateWidget(SetSwitchItem oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.setKey != widget.setKey) {
-      _setVal();
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _setVal();
-  }
+  bool get _enabled =>
+      widget.dependsOn == null ||
+      GStorage.setting.get(widget.dependsOn) == true;
 
   Future<void> switchChange([bool? value]) async {
-    val = value ?? !val;
+    if (!_enabled) return;
+    final item = widget;
+    final val = value ?? !_value;
 
-    if (val && widget.setKey == SettingBoxKey.badCertificateCallback) {
-      val = await showConfirmDialog(
+    if (val && item.setKey == SettingBoxKey.badCertificateCallback) {
+      final confirmed = await showConfirmDialog(
         context: context,
         title: const Text('确定禁用 SSL 证书验证？'),
         content: const Text('禁用容易受到中间人攻击'),
       );
-      if (!val) return;
+      if (!confirmed) return;
     }
 
-    await GStorage.setting.put(widget.setKey, val);
+    await GStorage.setting.put(item.setKey, val);
 
-    widget.onChanged?.call(val);
-    if (widget.needReboot) SmartDialog.showToast('重启生效');
-    if (mounted) setState(() {});
+    item.onChanged?.call(val);
+    if (item.needReboot) SmartDialog.showToast('重启生效');
   }
 
   @override
   Widget build(BuildContext context) {
+    return StreamBuilder(
+      stream: _changes,
+      builder: (context, _) => _buildItem(context),
+    );
+  }
+
+  Widget _buildItem(BuildContext context) {
+    final val = _value;
+    final enabled = _enabled;
     final theme = Theme.of(context);
     final titleStyle =
         widget.titleStyle ??
@@ -92,23 +96,34 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
               : null,
         );
     final subTitleStyle = theme.textTheme.labelMedium!.copyWith(
-      color: theme.colorScheme.outline,
+      color: enabled ? theme.colorScheme.outline : theme.disabledColor,
     );
 
     final switchBtn = Transform.scale(
       scale: 0.8,
       alignment: .centerRight,
       child: Switch(
-        value: val,
-        onChanged: switchChange,
+        value: enabled && val,
+        onChanged: enabled ? switchChange : null,
       ),
     );
 
     Widget child(Widget? trailing) => ListTile(
       contentPadding: widget.contentPadding,
-      enabled: widget.onTap == null || val || widget.canConfigureWhenOff,
-      onTap: widget.onTap == null ? switchChange : () => widget.onTap!(context),
-      title: Text(widget.title, style: titleStyle),
+      enabled:
+          enabled &&
+          (widget.onTap == null || val || widget.canConfigureWhenOff),
+      onTap: !enabled
+          ? null
+          : widget.onTap == null
+          ? switchChange
+          : () => widget.onTap!(context),
+      title: Text(
+        widget.title,
+        style: enabled
+            ? titleStyle
+            : titleStyle.copyWith(color: theme.disabledColor),
+      ),
       subtitle: widget.subtitle != null
           ? Text(widget.subtitle!, style: subTitleStyle)
           : null,

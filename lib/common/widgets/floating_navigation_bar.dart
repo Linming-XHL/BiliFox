@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import 'package:bilifox/common/widgets/glass_surface.dart';
 import 'package:bilifox/utils/extension/theme_ext.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -84,7 +85,8 @@ class FloatingNavigationBar extends StatelessWidget {
       child: SizedBox(
         height: _kNavigationHeight,
         width: destinations.length * _kIndicatorWidth,
-        child: DecoratedBox(
+        child: GlassSurface(
+          radius: _kNavigationHeight / 2,
           decoration: ShapeDecoration(
             color: ElevationOverlay.applySurfaceTint(
               backgroundColor ??

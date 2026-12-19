@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:bilifox/common/widgets/glass_surface.dart';
 import 'package:bilifox/common/widgets/slotted_layout_helper.dart';
 import 'package:flutter/rendering.dart' show ChildLayoutHelper;
 import 'package:material_ui/material_ui.dart';
@@ -20,11 +21,19 @@ class SimpleScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    var bar = appBar;
+    // 播放器的状态栏和自定义背景沿用原有绘制方式。
+    if (bar is AppBar &&
+        bar.backgroundColor == null &&
+        bar.flexibleSpace == null &&
+        bar.shape == null) {
+      bar = GlassSurface.appBar(child: bar);
+    }
     return Material(
       color: backgroundColor,
       child: ScaffoldLayout(
         fab: fab,
-        appBar: appBar,
+        appBar: bar,
         body: body,
       ),
     );

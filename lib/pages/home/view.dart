@@ -1,5 +1,6 @@
 import 'package:bilifox/common/style.dart';
 import 'package:bilifox/common/widgets/custom_height_widget.dart';
+import 'package:bilifox/common/widgets/glass_surface.dart';
 import 'package:bilifox/common/widgets/image/network_img_layer.dart';
 import 'package:bilifox/common/widgets/scroll_physics.dart' show tabBarView;
 import 'package:bilifox/pages/common/common_page.dart';
@@ -147,8 +148,8 @@ class _HomePageState extends CommonPageState<HomePage>
     return Expanded(
       child: SizedBox(
         height: 44,
-        child: Material(
-          borderRadius: borderRadius,
+        child: GlassSurface.material(
+          radius: 25,
           color: _colorScheme.onSecondaryContainer.withValues(alpha: 0.05),
           child: InkWell(
             borderRadius: borderRadius,
