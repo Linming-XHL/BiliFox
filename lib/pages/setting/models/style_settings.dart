@@ -145,7 +145,14 @@ List<SettingsModel> get styleSettings => [
     leading: Icon(MdiIcons.soundbar),
     setKey: SettingBoxKey.floatingNavBar,
     defaultVal: false,
-    needReboot: true,
+  ),
+  const SwitchModel(
+    title: '液态玻璃',
+    subtitle: '需先开启悬浮底栏。设备不支持或持续掉帧时使用原材质',
+    leading: Icon(Icons.water_drop_outlined),
+    setKey: SettingBoxKey.liquidGlass,
+    dependsOn: SettingBoxKey.floatingNavBar,
+    defaultVal: false,
   ),
   SwitchModel(
     title: '显示粉丝勋章',

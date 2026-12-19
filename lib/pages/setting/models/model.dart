@@ -56,6 +56,7 @@ class SplitModel extends SettingsModel {
     title: effectiveTitle,
     subtitle: effectiveSubtitle,
     setKey: switchModel.setKey,
+    dependsOn: switchModel.dependsOn,
     defaultVal: switchModel.defaultVal,
     onChanged: switchModel.onChanged,
     needReboot: switchModel.needReboot,
@@ -161,6 +162,9 @@ class SwitchModel extends SettingsModel {
   @override
   final String? title;
   final String setKey;
+
+  /// 依赖的布尔设置未开启时禁用此项，并保留已存的偏好。
+  final String? dependsOn;
   final bool defaultVal;
   final ValueChanged<bool>? onChanged;
   final bool needReboot;
@@ -179,6 +183,7 @@ class SwitchModel extends SettingsModel {
     super.titleStyle,
     required String this.title,
     required this.setKey,
+    this.dependsOn,
     this.defaultVal = false,
     this.onChanged,
     this.needReboot = false,
@@ -188,6 +193,7 @@ class SwitchModel extends SettingsModel {
 
   const SwitchModel.split({
     required this.setKey,
+    this.dependsOn,
     this.defaultVal = false,
     this.needReboot = false,
     this.canConfigureWhenOff = false,
@@ -205,6 +211,7 @@ class SwitchModel extends SettingsModel {
     title: title!,
     subtitle: subtitle,
     setKey: setKey,
+    dependsOn: dependsOn,
     defaultVal: defaultVal,
     onChanged: onChanged,
     needReboot: needReboot,

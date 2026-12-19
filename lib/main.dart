@@ -5,6 +5,7 @@ import 'package:bilifox/build_config.dart';
 import 'package:bilifox/common/project_info.dart';
 import 'package:bilifox/common/widgets/back_detector.dart';
 import 'package:bilifox/common/widgets/custom_toast.dart';
+import 'package:bilifox/common/widgets/glass_surface.dart';
 import 'package:bilifox/common/widgets/launch_splash.dart';
 import 'package:bilifox/common/widgets/route_aware_mixin.dart';
 import 'package:bilifox/common/widgets/scale_app.dart';
@@ -365,6 +366,7 @@ class MyApp extends StatelessWidget {
         child: child!,
       );
     }
+    child = GlassScope(child: child);
     if (PlatformUtils.isDesktop) {
       return BackDetector(
         onBack: _onBack,

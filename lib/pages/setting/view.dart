@@ -1,5 +1,6 @@
 import 'package:bilifox/common/widgets/custom_icon.dart';
 import 'package:bilifox/common/widgets/flutter/list_tile.dart';
+import 'package:bilifox/common/widgets/glass_surface.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:bilifox/common/widgets/view_safe_area.dart';
 import 'package:bilifox/http/login.dart';
@@ -309,9 +310,9 @@ class _SettingPageState extends State<SettingPage> {
       right: 16,
       bottom: 8,
     ),
-    child: Material(
+    child: GlassSurface.material(
       color: theme.colorScheme.onInverseSurface,
-      borderRadius: const BorderRadius.all(Radius.circular(50)),
+      radius: 50,
       child: InkWell(
         onTap: () => Get.toNamed('/settingsSearch'),
         borderRadius: const BorderRadius.all(Radius.circular(50)),

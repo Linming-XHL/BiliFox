@@ -125,6 +125,7 @@ dependencies:
   intl: ^0.20.2
   jni: ^1.0.0
   json_annotation: ^4.11.0
+  liquid_glass_easy: ^5.2.0
   live_photo_maker: ^0.0.6
   logger: ^2.5.0
   material_color_utilities: ^0.13.0
