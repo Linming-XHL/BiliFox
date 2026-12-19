@@ -23,6 +23,12 @@ class GlassScope extends StatefulWidget {
           ?.floatingNavBar ??
       false;
 
+  static bool activeOf(BuildContext context) =>
+      (context.dependOnInheritedWidgetOfExactType<_GlassSettings>()?.active ??
+          false) &&
+      !MediaQuery.highContrastOf(context) &&
+      TickerMode.valuesOf(context).enabled;
+
   @override
   State<GlassScope> createState() => _GlassScopeState();
 }
@@ -89,7 +95,7 @@ class _GlassScopeState extends State<GlassScope> {
     floatingNavBar: _floatingNavBar,
     active: _active,
     onSlowFrames: _fallback,
-    child: widget.child,
+    child: _GlassComponentTheme(child: widget.child),
   );
 }
 
@@ -108,6 +114,106 @@ class _GlassSettings extends InheritedWidget {
   @override
   bool updateShouldNotify(_GlassSettings oldWidget) =>
       floatingNavBar != oldWidget.floatingNavBar || active != oldWidget.active;
+}
+
+/// Dense controls share a tinted surface treatment rather than opening a
+/// separate backdrop pass for every item in a list.
+class _GlassComponentTheme extends StatelessWidget {
+  const _GlassComponentTheme({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!GlassScope.activeOf(context)) return child;
+
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final rim = BorderSide(color: colors.outlineVariant.withValues(alpha: .64));
+    final panel = colors.surfaceContainerHigh.withValues(alpha: .96);
+    final control = colors.surfaceContainerHighest.withValues(alpha: .82);
+
+    RoundedRectangleBorder shape(double radius) => RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
+      side: rim,
+    );
+
+    ButtonStyle button(ButtonStyle? base) =>
+        (base ?? const ButtonStyle()).copyWith(
+          side: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.disabled) ? BorderSide.none : rim,
+          ),
+        );
+
+    return Theme(
+      data: theme.copyWith(
+        cardTheme: theme.cardTheme.copyWith(
+          color: panel,
+          surfaceTintColor: Colors.transparent,
+          shape: shape(16),
+        ),
+        dialogTheme: theme.dialogTheme.copyWith(
+          backgroundColor: panel,
+          surfaceTintColor: Colors.transparent,
+          shape: shape(24),
+        ),
+        bottomSheetTheme: theme.bottomSheetTheme.copyWith(
+          backgroundColor: panel,
+          modalBackgroundColor: panel,
+          surfaceTintColor: Colors.transparent,
+        ),
+        popupMenuTheme: theme.popupMenuTheme.copyWith(
+          color: panel,
+          surfaceTintColor: Colors.transparent,
+          shape: shape(14),
+        ),
+        menuTheme: MenuThemeData(
+          style: (theme.menuTheme.style ?? const MenuStyle()).copyWith(
+            backgroundColor: WidgetStatePropertyAll(panel),
+            surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+            shape: WidgetStatePropertyAll(shape(14)),
+          ),
+        ),
+        inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+          filled: true,
+          fillColor: control,
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: button(theme.filledButtonTheme.style),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: button(theme.elevatedButtonTheme.style),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: button(theme.outlinedButtonTheme.style),
+        ),
+        segmentedButtonTheme: SegmentedButtonThemeData(
+          style: button(theme.segmentedButtonTheme.style),
+        ),
+        floatingActionButtonTheme: theme.floatingActionButtonTheme.copyWith(
+          shape: shape(18),
+        ),
+        chipTheme: theme.chipTheme.copyWith(
+          backgroundColor: control,
+          side: rim,
+        ),
+        listTileTheme: theme.listTileTheme.copyWith(
+          selectedTileColor: colors.secondaryContainer.withValues(alpha: .72),
+        ),
+        sliderTheme: theme.sliderTheme.copyWith(
+          inactiveTrackColor: colors.outlineVariant.withValues(alpha: .72),
+        ),
+        switchTheme: theme.switchTheme.copyWith(
+          trackOutlineColor: WidgetStateProperty.resolveWith(
+            (states) =>
+                states.contains(WidgetState.disabled) ? null : rim.color,
+          ),
+        ),
+      ),
+      child: child,
+    );
+  }
 }
 
 /// 只替换组件边界内的背景，保留前景控件的焦点和原有手势。
@@ -139,11 +245,7 @@ class GlassSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<_GlassSettings>();
-    final active =
-        scope != null &&
-        scope.active &&
-        !MediaQuery.highContrastOf(context) &&
-        TickerMode.valuesOf(context).enabled;
+    final active = scope != null && GlassScope.activeOf(context);
     Widget content = child;
     if (color != null) {
       content = Material(

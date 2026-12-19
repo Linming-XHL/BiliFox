@@ -4,6 +4,7 @@
 
 import 'package:bilifox/common/widgets/glass_surface.dart';
 import 'package:bilifox/utils/extension/theme_ext.dart';
+import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double _kMaxLabelTextScaleFactor = 1.3;
@@ -74,6 +75,84 @@ class FloatingNavigationBar extends StatelessWidget {
         defaults.labelBehavior!;
 
     final padding = MediaQuery.viewPaddingOf(context);
+    if (GlassScope.activeOf(context) &&
+        !MediaQuery.accessibleNavigationOf(context) &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        onDestinationSelected != null &&
+        destinations.every((item) => item is FloatingNavigationDestination)) {
+      final colors = ColorScheme.of(context);
+      final style = colors.isDark
+          ? LiquidGlassTabBar.defaultDarkStyle
+          : LiquidGlassTabBar.defaultStyle;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          padding.left,
+          0,
+          padding.right,
+          bottomPadding + padding.bottom,
+        ),
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final preferredWidth = destinations.length * _kIndicatorWidth;
+            final width = bounds.constrainWidth(preferredWidth);
+            return SizedBox(
+              width: width,
+              height: _kNavigationHeight,
+              child: MediaQuery.removePadding(
+                context: context,
+                removeBottom: true,
+                child: LiquidGlassTabBar(
+                  width: width,
+                  height: _kNavigationHeight,
+                  margin: EdgeInsets.zero,
+                  selectedIndex: selectedIndex,
+                  onChanged: onDestinationSelected!,
+                  onReselected: onDestinationSelected,
+                  style: style.copyWith(
+                    color: colors.surfaceContainer.withValues(alpha: .57),
+                  ),
+                  pillStyle: const LiquidGlassTabPillStyle(
+                    mode: LiquidGlassPillMode.impellerOnly,
+                    confineToBar: true,
+                    growWidth: 10,
+                    growHeight: 4,
+                  ),
+                  itemStyle: LiquidGlassTabItemStyle(
+                    iconSize: 22,
+                    underGlassIconSize: 23,
+                    labelFontSize: 11,
+                    underGlassLabelFontSize: 11,
+                    selectedColor: colors.primary,
+                    unselectedColor: colors.onSurfaceVariant,
+                  ),
+                  items: [
+                    for (final item
+                        in destinations.cast<FloatingNavigationDestination>())
+                      LiquidGlassTabBarItem(
+                        label:
+                            effectiveLabelBehavior ==
+                                NavigationDestinationLabelBehavior.alwaysHide
+                            ? null
+                            : item.label,
+                        enabled: item.enabled,
+                        iconBuilder: (context, glyph) => IconTheme.merge(
+                          data: IconThemeData(
+                            color: glyph.color,
+                            size: glyph.size,
+                          ),
+                          child: glyph.selected
+                              ? (item.selectedIcon ?? item.icon)
+                              : item.icon,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    }
 
     return Padding(
       padding: .fromLTRB(
@@ -540,10 +619,7 @@ class _NavigationDestinationLayoutDelegate extends MultiChildLayoutDelegate {
 
     positionChild(
       iconId,
-      Offset(
-        halfWidth(size) - halfWidth(iconSize),
-        iconYPosition,
-      ),
+      Offset(halfWidth(size) - halfWidth(iconSize), iconYPosition),
     );
 
     positionChild(
