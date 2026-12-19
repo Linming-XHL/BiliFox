@@ -241,7 +241,19 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.byType(GlassSurface), findsNWidgets(3));
+        final supportsGlass = ui.ImageFilter.isShaderFilterSupported;
+        expect(find.byType(GlassSurface), findsNWidgets(supportsGlass ? 2 : 3));
+        expect(
+          find.byType(LiquidGlassTabBar),
+          supportsGlass ? findsOneWidget : findsNothing,
+        );
+        final effectiveTheme = Theme.of(tester.element(find.text('search')));
+        expect(
+          effectiveTheme.cardTheme.color,
+          supportsGlass
+              ? theme.colorScheme.surfaceContainerHigh.withValues(alpha: .96)
+              : theme.cardTheme.color,
+        );
         expect(
           find.descendant(
             of: find.byType(ListView),
@@ -251,9 +263,7 @@ void main() {
         );
         expect(
           find.byType(LiquidGlassLens),
-          ui.ImageFilter.isShaderFilterSupported
-              ? findsNWidgets(3)
-              : findsNothing,
+          supportsGlass ? findsWidgets : findsNothing,
         );
         final overlay = tester
             .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
@@ -273,7 +283,10 @@ void main() {
         await tester.drag(find.byType(ListView), const Offset(0, -400));
         await tester.pumpAndSettle();
         for (final lens in tester.widgetList<LiquidGlassLens>(
-          find.byType(LiquidGlassLens),
+          find.descendant(
+            of: find.byType(GlassSurface),
+            matching: find.byType(LiquidGlassLens),
+          ),
         )) {
           expect(lens.style.refractionIndex, greaterThan(1));
           expect(lens.style.liteGlass, isFalse);
@@ -282,7 +295,11 @@ void main() {
             theme.colorScheme.surfaceContainer.withValues(alpha: .76),
           );
         }
-        await tester.tap(find.text('mine'));
+        final bar = find.byType(FloatingNavigationBar);
+        final bounds = tester.getRect(bar);
+        await tester.tapAt(
+          Offset(bounds.left + bounds.width * .75, bounds.top + 32),
+        );
         expect(selected, 1);
         expect(find.text('header'), findsOneWidget);
         expect(find.text('search'), findsOneWidget);
@@ -290,6 +307,11 @@ void main() {
       await tester.runAsync(() => GStorage.setting.put(_floating, false));
       await tester.pumpAndSettle();
       expect(find.byType(LiquidGlassLens), findsNothing);
+      expect(find.byType(LiquidGlassTabBar), findsNothing);
+      expect(
+        Theme.of(tester.element(find.text('search'))).cardTheme.color,
+        ThemeData.dark().cardTheme.color,
+      );
     },
   );
 
