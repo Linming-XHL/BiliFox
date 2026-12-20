@@ -253,8 +253,13 @@ class NvaConnection {
           case NvaFrameType.reply:
             final ack = _waiting.remove(frame.id);
             if (ack != null) {
-              final code = frame.data?['code'];
-              if (code is num && code != 0 && code != 200) {
+              final rawCode = frame.data?['code'];
+              final code = switch (rawCode) {
+                num value => value,
+                String value => num.tryParse(value.trim()),
+                _ => null,
+              };
+              if (code != null && code != 0 && code != 200) {
                 ack.completeError(StateError('NVA receiver rejected command'));
               } else {
                 ack.complete();
@@ -268,6 +273,18 @@ class NvaConnection {
         }
       }
     } catch (_) {
+      close();
+    }
+  }
+
+  /// Release a session without stopping playback when another connection
+  /// controls the same receiver.
+  Future<void> retire({required bool stopPlayback}) async {
+    try {
+      if (stopPlayback) await command('Stop');
+    } catch (_) {
+      // The receiver may already be disconnected.
+    } finally {
       close();
     }
   }
