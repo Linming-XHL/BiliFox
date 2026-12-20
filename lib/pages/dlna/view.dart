@@ -146,6 +146,7 @@ class _DLNAPageState extends State<DLNAPage> {
     var failureMessage = '无法与哔哩必连接收端建立连接';
     var receiverEnded = false;
     var sharesDlnaReceiver = false;
+    var sharesNvaReceiver = false;
     try {
       final key = Accounts.video.accessKey;
       // LAN discovery is not authentication. Never send the account token
@@ -184,6 +185,7 @@ class _DLNAPageState extends State<DLNAPage> {
       final oldNva = _nva;
       final oldDlna = _lastDevice;
       sharesDlnaReceiver = _sameReceiver(oldDlna, device);
+      sharesNvaReceiver = oldNva != null && _nvaKey == device.key;
       final position = await _readPosition(oldDlna);
       if (!mounted) return;
       final paused = _hasReceiver && !_playing;
@@ -273,14 +275,15 @@ class _DLNAPageState extends State<DLNAPage> {
       for (final frame in pendingEvents) {
         if (identical(_nva, conn)) _handleNvaEvent(frame);
       }
-      await _stopNva(oldNva);
+      // A Stop from the old session can stop the new video on the same TV.
+      await oldNva?.retire(stopPlayback: !sharesNvaReceiver);
       if (!_sameReceiver(oldDlna, device)) await _stopDevice(oldDlna);
       if (oldNva == null && oldDlna == null) await _pauseLocal();
     } catch (_) {
       if (mounted) SmartDialog.showToast(failureMessage);
     } finally {
       _pendingNva = null;
-      if (receiverEnded || sharesDlnaReceiver) {
+      if (receiverEnded || sharesDlnaReceiver || sharesNvaReceiver) {
         pending?.close();
       } else {
         await _stopNva(pending);
@@ -392,14 +395,7 @@ class _DLNAPageState extends State<DLNAPage> {
   }
 
   Future<void> _stopNva(NvaConnection? conn) async {
-    if (conn == null) return;
-    try {
-      await conn.command('Stop');
-    } catch (_) {
-      // The receiver may already have disconnected.
-    } finally {
-      conn.close();
-    }
+    await conn?.retire(stopPlayback: true);
   }
 
   bool _sameReceiver(DLNADevice? dlna, NvaDevice? nva) {

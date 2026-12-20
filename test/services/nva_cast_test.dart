@@ -23,6 +23,11 @@ Map<String, Object> play({int episodeId = 0, String? authorizedAccessKey}) =>
     );
 
 void main() {
+  test(
+    'shared receiver handoff leaves playback alone and parses string ACKs',
+    verifySessionRetirementAndReplies,
+  );
+
   test('NVA guest Play supplies both layouts without credentials', () {
     final params = play();
     expect(params['aid'], '123');
@@ -234,4 +239,72 @@ void main() {
       expect(frames[2].data?['open'], isFalse);
     },
   );
+}
+
+Future<void> verifySessionRetirementAndReplies() async {
+  final address = InternetAddress.loopbackIPv4;
+  final server = await ServerSocket.bind(address, 0);
+  final commands = <(int, String?)>[];
+  final peers = <Socket>[];
+  final disconnected = [Completer<void>(), Completer<void>()];
+  final connections = <NvaConnection>[];
+  server.listen((peer) {
+    final index = peers.length;
+    peers.add(peer);
+    final reader = NvaFrameReader();
+    var header = '';
+    var connected = false;
+    peer.listen((bytes) {
+      if (!connected) {
+        header += ascii.decode(bytes);
+        if (!header.contains('\r\n\r\n')) return;
+        connected = true;
+        peer.add(ascii.encode('NVA/1.0 200 OK\r\n\r\n'));
+        return;
+      }
+      for (final frame in reader.add(bytes)) {
+        if (frame.type != NvaFrameType.command) continue;
+        commands.add((index, frame.method));
+        final data = switch (frame.method) {
+          'Play' => {'code': '200'},
+          'Seek' => {'code': '400'},
+          'Pause' => {'code': 0},
+          _ => null,
+        };
+        peer.add(NvaFrame(NvaFrameType.reply, frame.id, data: data).encode());
+      }
+    }, onDone: () => disconnected[index].complete());
+  });
+  try {
+    final first = await NvaConnection.connect(address, server.port);
+    connections.add(first);
+    final second = await NvaConnection.connect(address, server.port);
+    connections.add(second);
+    await second.command('Play');
+    await first.retire(stopPlayback: false);
+    await disconnected[0].future.timeout(const Duration(seconds: 2));
+    if (commands.any((item) => item.$1 == 0)) {
+      throw StateError('Retiring the old connection sent a remote command');
+    }
+    var rejected = false;
+    try {
+      await second.command('Seek');
+    } on StateError {
+      rejected = true;
+    }
+    if (!rejected) throw StateError('String-valued rejection was accepted');
+    await second.command('Pause');
+    await second.retire(stopPlayback: true);
+    if (commands.where((item) => item.$2 == 'Stop').single != (1, 'Stop')) {
+      throw StateError('The active session did not send Stop');
+    }
+  } finally {
+    for (final connection in connections) {
+      connection.close();
+    }
+    for (final peer in peers) {
+      peer.destroy();
+    }
+    await server.close();
+  }
 }
