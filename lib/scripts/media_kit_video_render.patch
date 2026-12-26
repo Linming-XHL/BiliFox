@@ -1,0 +1,941 @@
+diff --git a/media_kit_video/android/src/main/java/com/alexmercerind/media_kit_video/VideoOutput.java b/media_kit_video/android/src/main/java/com/alexmercerind/media_kit_video/VideoOutput.java
+index c5e28b3..b96134a 100644
+--- a/media_kit_video/android/src/main/java/com/alexmercerind/media_kit_video/VideoOutput.java
++++ b/media_kit_video/android/src/main/java/com/alexmercerind/media_kit_video/VideoOutput.java
+@@ -10,24 +10,16 @@ package com.alexmercerind.media_kit_video;
+ import android.graphics.Canvas;
+ import android.graphics.Color;
+ import android.graphics.PorterDuff;
+-import android.os.Build;
+ import android.os.Handler;
+ import android.os.Looper;
+ import android.util.Log;
+ import android.view.Surface;
+-import android.view.View;
+-import android.widget.FrameLayout;
+ 
+-import java.lang.reflect.Field;
+ import java.lang.reflect.Method;
+ import java.util.HashMap;
+ import java.util.Locale;
++import java.util.concurrent.atomic.AtomicBoolean;
+ 
+-import io.flutter.embedding.android.FlutterActivity;
+-import io.flutter.embedding.android.FlutterFragmentActivity;
+-import io.flutter.embedding.android.FlutterView;
+-import io.flutter.embedding.engine.FlutterEngine;
+-import io.flutter.embedding.engine.FlutterJNI;
+ import io.flutter.plugin.common.MethodChannel;
+ import io.flutter.view.TextureRegistry;
+ 
+@@ -39,24 +31,15 @@ public class VideoOutput {
+     private Surface surface;
+     private final TextureRegistry.SurfaceTextureEntry surfaceTextureEntry;
+ 
+-    private boolean flutterJNIAPIAvailable;
+     private final Method newGlobalObjectRef;
+     private final Method deleteGlobalObjectRef;
+-    private boolean waitUntilFirstFrameRenderedNotify;
+-
+-    private long handle;
+-    private MethodChannel channelReference;
+-    private TextureRegistry textureRegistryReference;
++    private final AtomicBoolean firstFrameConsumed = new AtomicBoolean();
++    private volatile boolean disposed = false;
+ 
+     private final Object lock = new Object();
+ 
+     VideoOutput(long handle, MethodChannel channelReference, TextureRegistry textureRegistryReference) {
+-        this.handle = handle;
+-        this.channelReference = channelReference;
+-        this.textureRegistryReference = textureRegistryReference;
+         try {
+-            flutterJNIAPIAvailable = false;
+-            waitUntilFirstFrameRenderedNotify = false;
+             // com.alexmercerind.mediakitandroidhelper.MediaKitAndroidHelper is part of package:media_kit_libs_android_video & package:media_kit_libs_android_audio packages.
+             // Use reflection to invoke methods of com.alexmercerind.mediakitandroidhelper.MediaKitAndroidHelper.
+             Class<?> mediaKitAndroidHelperClass = Class.forName("com.alexmercerind.mediakitandroidhelper.MediaKitAndroidHelper");
+@@ -71,82 +54,28 @@ public class VideoOutput {
+ 
+         surfaceTextureEntry = textureRegistryReference.createSurfaceTexture();
+ 
+-        // If we call setOnFrameAvailableListener after creating SurfaceTextureEntry, the texture won't be displayed inside Flutter UI, because callback set by us will override the Flutter engine's own registered callback:
+-        // https://github.com/flutter/engine/blob/f47e864f2dcb9c299a3a3ed22300a1dcacbdf1fe/shell/platform/android/io/flutter/view/FlutterView.java#L942-L958
+-        try {
+-            if (!flutterJNIAPIAvailable) {
+-                flutterJNIAPIAvailable = getFlutterJNIReference() != null;
+-            }
+-        } catch (Throwable e) {
+-            e.printStackTrace();
+-        }
+-        Log.i("media_kit", String.format(Locale.ENGLISH, "flutterJNIAPIAvailable = %b", flutterJNIAPIAvailable));
+-        if (flutterJNIAPIAvailable) {
+-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+-                surfaceTextureEntry.surfaceTexture().setOnFrameAvailableListener((texture) -> {
+-                    synchronized (lock) {
+-                        try {
+-                            if (!waitUntilFirstFrameRenderedNotify) {
+-                                waitUntilFirstFrameRenderedNotify = true;
+-                                final HashMap<String, Object> data = new HashMap<>();
+-                                data.put("handle", handle);
+-                                channelReference.invokeMethod("VideoOutput.WaitUntilFirstFrameRenderedNotify", data);
+-                                Log.i("media_kit", String.format(Locale.ENGLISH, "VideoOutput.WaitUntilFirstFrameRenderedNotify = %d", handle));
+-                            }
+-
+-                            FlutterJNI flutterJNI = null;
+-                            while (flutterJNI == null) {
+-                                flutterJNI = getFlutterJNIReference();
+-                                flutterJNI.markTextureFrameAvailable(id);
+-                            }
+-                        } catch (Throwable e) {
+-                            e.printStackTrace();
+-                        }
+-                    }
+-                }, new Handler());
+-            } else {
+-                surfaceTextureEntry.surfaceTexture().setOnFrameAvailableListener((texture) -> {
+-                    synchronized (lock) {
+-                        try {
+-                            if (!waitUntilFirstFrameRenderedNotify) {
+-                                waitUntilFirstFrameRenderedNotify = true;
+-                                final HashMap<String, Object> data = new HashMap<>();
+-                                data.put("handle", handle);
+-                                channelReference.invokeMethod("VideoOutput.WaitUntilFirstFrameRenderedNotify", data);
+-                                Log.i("media_kit", String.format(Locale.ENGLISH, "VideoOutput.WaitUntilFirstFrameRenderedNotify = %d", handle));
+-                            }
+-
+-                            FlutterJNI flutterJNI = null;
+-                            while (flutterJNI == null) {
+-                                flutterJNI = getFlutterJNIReference();
+-                                flutterJNI.markTextureFrameAvailable(id);
+-                            }
+-                        } catch (Throwable e) {
+-                            e.printStackTrace();
+-                        }
+-                    }
++        id = surfaceTextureEntry.id();
++        // Keep Flutter's own SurfaceTexture frame-available listener. Its public
++        // consumed callback avoids reflective JNI lookups and scheduling work on
++        // every decoded frame; we only need one first-frame notification.
++        final Handler handler = new Handler(Looper.getMainLooper());
++        surfaceTextureEntry.setOnFrameConsumedListener(() -> {
++            if (!disposed && !firstFrameConsumed.get() &&
++                    firstFrameConsumed.compareAndSet(false, true)) {
++                handler.post(() -> {
++                    if (disposed) return;
++                    final HashMap<String, Object> data = new HashMap<>();
++                    data.put("handle", handle);
++                    channelReference.invokeMethod("VideoOutput.WaitUntilFirstFrameRenderedNotify", data);
++                    Log.i("media_kit", String.format(Locale.ENGLISH, "VideoOutput.WaitUntilFirstFrameRenderedNotify = %d", handle));
+                 });
+             }
+-        } else {
+-            if (!waitUntilFirstFrameRenderedNotify) {
+-                waitUntilFirstFrameRenderedNotify = true;
+-                final HashMap<String, Object> data = new HashMap<>();
+-                data.put("id", id);
+-                data.put("wid", wid);
+-                data.put("handle", handle);
+-                channelReference.invokeMethod("VideoOutput.WaitUntilFirstFrameRenderedNotify", data);
+-            }
+-        }
+-
+-        try {
+-            id = surfaceTextureEntry.id();
+-            Log.i("media_kit", String.format(Locale.ENGLISH, "com.alexmercerind.media_kit_video.VideoOutput: id = %d", id));
+-        } catch (Throwable e) {
+-            e.printStackTrace();
+-        }
++        });
++        Log.i("media_kit", String.format(Locale.ENGLISH, "com.alexmercerind.media_kit_video.VideoOutput: id = %d", id));
+     }
+ 
+     public void dispose() {
++        disposed = true;
+         try {
+             surfaceTextureEntry.release();
+         } catch (Throwable e) {
+@@ -218,31 +147,4 @@ public class VideoOutput {
+         }
+     }
+ 
+-    private FlutterJNI getFlutterJNIReference() {
+-        try {
+-            FlutterView view = null;
+-            // io.flutter.embedding.android.FlutterActivity
+-            if (view == null) {
+-                view = MediaKitVideoPlugin.activity.findViewById(FlutterActivity.FLUTTER_VIEW_ID);
+-            }
+-            // io.flutter.embedding.android.FlutterFragmentActivity
+-            if (view == null) {
+-                final FrameLayout layout = (FrameLayout) MediaKitVideoPlugin.activity.findViewById(FlutterFragmentActivity.FRAGMENT_CONTAINER_ID);
+-                for (int i = 0; i < layout.getChildCount(); i++) {
+-                    final View child = layout.getChildAt(i);
+-                    if (child instanceof FlutterView) {
+-                        view = (FlutterView) child;
+-                        break;
+-                    }
+-                }
+-            }
+-            final FlutterEngine engine = view.getAttachedFlutterEngine();
+-            final Field field = engine.getClass().getDeclaredField("flutterJNI");
+-            field.setAccessible(true);
+-            return (FlutterJNI) field.get(engine);
+-        } catch (Throwable e) {
+-            e.printStackTrace();
+-            return null;
+-        }
+-    }
+ }
+diff --git a/media_kit_video/linux/include/media_kit_video/video_output.h b/media_kit_video/linux/include/media_kit_video/video_output.h
+index 2c7a930..743d733 100644
+--- a/media_kit_video/linux/include/media_kit_video/video_output.h
++++ b/media_kit_video/linux/include/media_kit_video/video_output.h
+@@ -100,12 +100,10 @@ EGLSurface video_output_get_egl_surface(VideoOutput* self);
+ 
+ guint8* video_output_get_pixel_buffer(VideoOutput* self);
+ 
+-gint64 video_output_get_width(VideoOutput* self);
+-
+-gint64 video_output_get_height(VideoOutput* self);
++void video_output_get_size(VideoOutput* self, gint64* width, gint64* height);
+ 
+ gint64 video_output_get_texture_id(VideoOutput* self);
+ 
+-void video_output_notify_texture_update(VideoOutput* self);
++void video_output_notify_texture_update(VideoOutput* self, gint64 width, gint64 height);
+ 
+ #endif  // VIDEO_OUTPUT_H_
+\ No newline at end of file
+diff --git a/media_kit_video/linux/texture_gl.cc b/media_kit_video/linux/texture_gl.cc
+index a9ae043..69bcbe3 100644
+--- a/media_kit_video/linux/texture_gl.cc
++++ b/media_kit_video/linux/texture_gl.cc
+@@ -138,8 +138,10 @@ gboolean texture_gl_populate_texture(FlTextureGL* texture,
+   TextureGL* self = TEXTURE_GL(texture);
+   VideoOutput* video_output = self->video_output;
+   
+-  gint32 required_width = (guint32)video_output_get_width(video_output);
+-  gint32 required_height = (guint32)video_output_get_height(video_output);
++  gint64 natural_width, natural_height;
++  video_output_get_size(video_output, &natural_width, &natural_height);
++  const gint32 required_width = static_cast<gint32>(natural_width);
++  const gint32 required_height = static_cast<gint32>(natural_height);
+   
+   if (required_width > 0 && required_height > 0) {
+     gboolean first_frame = self->name == 0 || self->fbo == 0 || self->mpv_texture == 0;
+@@ -243,7 +245,7 @@ gboolean texture_gl_populate_texture(FlTextureGL* texture,
+       self->current_height = required_height;
+       
+       // Notify Flutter about dimension change
+-      video_output_notify_texture_update(video_output);
++      video_output_notify_texture_update(video_output, required_width, required_height);
+       
+       // Flutter's context is already current, so we're ready to render
+     }
+@@ -261,34 +263,42 @@ gboolean texture_gl_populate_texture(FlTextureGL* texture,
+     // Switch to mpv's isolated context for rendering
+     eglMakeCurrent(egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE, egl_context);
+     
+-    // Bind mpv's FBO
+-    glBindFramebuffer(GL_FRAMEBUFFER, self->fbo);
+-    
+-    // Render mpv frame to mpv's texture
+-    mpv_opengl_fbo fbo{(gint32)self->fbo, required_width, required_height, 0};
+-    int flip_y = 0;
+-    int block_for_target_time = 0;
+-    mpv_render_param params[] = {
+-        {MPV_RENDER_PARAM_OPENGL_FBO, &fbo},
+-        {MPV_RENDER_PARAM_FLIP_Y, &flip_y},
+-        {MPV_RENDER_PARAM_BLOCK_FOR_TARGET_TIME, &block_for_target_time},
+-        {MPV_RENDER_PARAM_INVALID, NULL},
+-    };
+-    mpv_render_context_render(render_context, params);
+-    
+-    // Copy the rendered frame into the texture the EGLImage refers to.
+-    glBindFramebuffer(GL_READ_FRAMEBUFFER, self->fbo);
+-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, self->export_fbo);
+-    glBlitFramebuffer(0, 0, required_width, required_height,
+-                      0, 0, required_width, required_height,
+-                      GL_COLOR_BUFFER_BIT, GL_NEAREST);
+-    
+-    // Unbind FBO
+-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+-    
+-    // Flush to ensure rendering is complete
+-    glFinish();
+-    
++    // libmpv can request redraws as well as new frames. If Flutter simply
++    // repaints its scene while no video update is pending, reuse the exported
++    // image. Always render once after a texture creation or resize.
++    const bool frame_pending =
++        (mpv_render_context_update(render_context) & MPV_RENDER_UPDATE_FRAME) != 0;
++    if (first_frame || resize || frame_pending) {
++      // Bind mpv's FBO
++      glBindFramebuffer(GL_FRAMEBUFFER, self->fbo);
++
++      // Render mpv frame to mpv's texture
++      mpv_opengl_fbo fbo{(gint32)self->fbo, required_width, required_height, 0};
++      int flip_y = 0;
++      int block_for_target_time = 0;
++      mpv_render_param params[] = {
++          {MPV_RENDER_PARAM_OPENGL_FBO, &fbo},
++          {MPV_RENDER_PARAM_FLIP_Y, &flip_y},
++          {MPV_RENDER_PARAM_BLOCK_FOR_TARGET_TIME, &block_for_target_time},
++          {MPV_RENDER_PARAM_INVALID, NULL},
++      };
++      mpv_render_context_render(render_context, params);
++
++      // Copy the rendered frame into the texture the EGLImage refers to.
++      glBindFramebuffer(GL_READ_FRAMEBUFFER, self->fbo);
++      glBindFramebuffer(GL_DRAW_FRAMEBUFFER, self->export_fbo);
++      glBlitFramebuffer(0, 0, required_width, required_height,
++                        0, 0, required_width, required_height,
++                        GL_COLOR_BUFFER_BIT, GL_NEAREST);
++
++      // Unbind FBO
++      glBindFramebuffer(GL_FRAMEBUFFER, 0);
++
++      // Flush to ensure rendering is complete
++      glFinish();
++
++    }
++
+     // Restore Flutter's context
+     eglMakeCurrent(flutter_display, flutter_draw, flutter_read, flutter_context);
+   }
+diff --git a/media_kit_video/linux/texture_sw.cc b/media_kit_video/linux/texture_sw.cc
+index 3e46739..4b5e4b8 100644
+--- a/media_kit_video/linux/texture_sw.cc
++++ b/media_kit_video/linux/texture_sw.cc
+@@ -45,8 +45,10 @@ gboolean texture_sw_copy_pixels(FlPixelBufferTexture* texture,
+                                 GError** error) {
+   TextureSW* self = TEXTURE_SW(texture);
+   VideoOutput* video_output = self->video_output;
+-  gint32 required_width = (guint32)video_output_get_width(video_output);
+-  gint32 required_height = (guint32)video_output_get_height(video_output);
++  gint64 natural_width, natural_height;
++  video_output_get_size(video_output, &natural_width, &natural_height);
++  const gint32 required_width = static_cast<gint32>(natural_width);
++  const gint32 required_height = static_cast<gint32>(natural_height);
+   if (required_width > 0 && required_height > 0) {
+     guint8* pixel_buffer = video_output_get_pixel_buffer(video_output);
+     if (self->current_width != required_width ||
+@@ -54,7 +56,7 @@ gboolean texture_sw_copy_pixels(FlPixelBufferTexture* texture,
+       self->current_width = required_width;
+       self->current_height = required_height;
+       // Notify Flutter about the change in texture's dimensions.
+-      video_output_notify_texture_update(video_output);
++      video_output_notify_texture_update(video_output, required_width, required_height);
+     }
+     *buffer = pixel_buffer;
+     *width = required_width;
+diff --git a/media_kit_video/linux/video_output.cc b/media_kit_video/linux/video_output.cc
+index 2d907e4..56cb937 100644
+--- a/media_kit_video/linux/video_output.cc
++++ b/media_kit_video/linux/video_output.cc
+@@ -10,6 +10,7 @@
+ #include "include/media_kit_video/texture_gl.h"
+ #include "include/media_kit_video/texture_sw.h"
+ 
++#include <algorithm>
+ #include <epoxy/egl.h>
+ #include <epoxy/glx.h>
+ #include <gdk/gdkwayland.h>
+@@ -24,6 +25,7 @@ struct _VideoOutput {
+   guint8* pixel_buffer;
+   TextureSW* texture_sw;
+   GMutex mutex; /* Only used in S/W rendering. */
++  GMutex size_mutex; /* Protects the fixed natural-size snapshot. */
+   mpv_handle* handle;
+   mpv_render_context* render_context;
+   gint64 width;
+@@ -92,6 +94,7 @@ static void video_output_dispose(GObject* object) {
+   }
+   
+   g_mutex_clear(&self->mutex);
++  g_mutex_clear(&self->size_mutex);
+   G_OBJECT_CLASS(video_output_parent_class)->dispose(object);
+ }
+ 
+@@ -116,6 +119,7 @@ static void video_output_init(VideoOutput* self) {
+   self->texture_registrar = NULL;
+   self->destroyed = FALSE;
+   g_mutex_init(&self->mutex);
++  g_mutex_init(&self->size_mutex);
+ }
+ 
+ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
+@@ -278,8 +282,8 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
+                       return FALSE;
+                     }
+                     g_mutex_lock(&self->mutex);
+-                    gint64 width = video_output_get_width(self);
+-                    gint64 height = video_output_get_height(self);
++                    gint64 width, height;
++                    video_output_get_size(self, &width, &height);
+                     if (width > 0 && height > 0) {
+                       gint32 size[]{(gint32)width, (gint32)height};
+                       gint32 pitch = 4 * (gint32)width;
+@@ -331,20 +335,17 @@ void video_output_set_texture_update_callback(
+ }
+ 
+ void video_output_set_size(VideoOutput* self, gint64 width, gint64 height) {
+-  // Ideally, a mutex should be used here & |video_output_get_width| +
+-  // |video_output_get_height|. However, that is throwing everything into a
+-  // deadlock. Flutter itself seems to have some synchronization mechanism in
+-  // rendering & platform channels AFAIK.
+-
+-  // H/W
+-  if (self->texture_gl) {
+-    self->width = width;
+-    self->height = height;
+-  }
+-  // S/W
+-  if (self->texture_sw) {
+-    self->width = CLAMP(width, 0, SW_RENDERING_MAX_WIDTH);
+-    self->height = CLAMP(height, 0, SW_RENDERING_MAX_HEIGHT);
++  // Take an atomic snapshot of both dimensions while keeping this lock away
++  // from mpv calls and the separate software-renderer pixel buffer mutex.
++  g_mutex_lock(&self->size_mutex);
++  self->width = width;
++  self->height = height;
++  g_mutex_unlock(&self->size_mutex);
++  // Metadata may arrive after a paused frame or a rotation was rendered.
++  // Request one draw for the new size, but do not present stale S/W pixels.
++  if (width > 0 && height > 0 && self->texture_gl != nullptr) {
++    fl_texture_registrar_mark_texture_frame_available(
++        self->texture_registrar, FL_TEXTURE(self->texture_gl));
+   }
+ }
+ 
+@@ -368,104 +369,49 @@ guint8* video_output_get_pixel_buffer(VideoOutput* self) {
+   return self->pixel_buffer;
+ }
+ 
+-gint64 video_output_get_width(VideoOutput* self) {
+-  // Fixed width.
+-  if (self->width) {
+-    return self->width;
+-  }
+-
+-  // Video resolution dependent width.
+-  gint64 width = 0;
+-  gint64 height = 0;
+-
+-  mpv_node params;
+-  mpv_get_property(self->handle, "video-out-params", MPV_FORMAT_NODE, &params);
+-
+-  int64_t dw = 0, dh = 0, rotate = 0;
+-  if (params.format == MPV_FORMAT_NODE_MAP) {
+-    for (int32_t i = 0; i < params.u.list->num; i++) {
+-      char* key = params.u.list->keys[i];
+-      auto value = params.u.list->values[i];
+-      if (value.format == MPV_FORMAT_INT64) {
+-        if (strcmp(key, "dw") == 0) {
+-          dw = value.u.int64;
+-        }
+-        if (strcmp(key, "dh") == 0) {
+-          dh = value.u.int64;
+-        }
+-        if (strcmp(key, "rotate") == 0) {
+-          rotate = value.u.int64;
+-        }
+-      }
+-    }
+-    mpv_free_node_contents(&params);
+-  }
+-
+-  width = rotate == 0 || rotate == 180 ? dw : dh;
+-  height = rotate == 0 || rotate == 180 ? dh : dw;
+-
+-  if (self->texture_sw != NULL) {
+-    // Make sure |width| & |height| fit between |SW_RENDERING_MAX_WIDTH| &
+-    // |SW_RENDERING_MAX_HEIGHT| while maintaining aspect ratio.
+-    if (width >= SW_RENDERING_MAX_WIDTH) {
+-      return SW_RENDERING_MAX_WIDTH;
+-    }
+-    if (height >= SW_RENDERING_MAX_HEIGHT) {
+-      return width / height * SW_RENDERING_MAX_HEIGHT;
+-    }
+-  }
+-
+-  return width;
+-}
+-
+-gint64 video_output_get_height(VideoOutput* self) {
+-  // Fixed height.
+-  if (self->width) {
+-    return self->height;
+-  }
+-
+-  // Video resolution dependent height.
+-  gint64 width = 0;
+-  gint64 height = 0;
+-
+-  mpv_node params;
+-  mpv_get_property(self->handle, "video-out-params", MPV_FORMAT_NODE, &params);
+-
+-  int64_t dw = 0, dh = 0, rotate = 0;
+-  if (params.format == MPV_FORMAT_NODE_MAP) {
+-    for (int32_t i = 0; i < params.u.list->num; i++) {
+-      char* key = params.u.list->keys[i];
+-      auto value = params.u.list->values[i];
+-      if (value.format == MPV_FORMAT_INT64) {
+-        if (strcmp(key, "dw") == 0) {
+-          dw = value.u.int64;
+-        }
+-        if (strcmp(key, "dh") == 0) {
+-          dh = value.u.int64;
+-        }
+-        if (strcmp(key, "rotate") == 0) {
+-          rotate = value.u.int64;
++void video_output_get_size(VideoOutput* self, gint64* width, gint64* height) {
++  g_mutex_lock(&self->size_mutex);
++  const gint64 fixed_width = self->width;
++  const gint64 fixed_height = self->height;
++  g_mutex_unlock(&self->size_mutex);
++
++  // BiliFox supplies the full media dimensions via its existing videoParams
++  // stream. Avoid crossing into the mpv core from the render thread on every
++  // frame. Before metadata arrives, query both dimensions in one call.
++  gint64 video_width = 0, video_height = 0;
++  if (fixed_width <= 0 || fixed_height <= 0) {
++    mpv_node params{};
++    if (mpv_get_property(self->handle, "video-out-params", MPV_FORMAT_NODE,
++                         &params) >= 0) {
++      int64_t dw = 0, dh = 0, rotate = 0;
++      if (params.format == MPV_FORMAT_NODE_MAP) {
++        for (int32_t i = 0; i < params.u.list->num; i++) {
++          const char* key = params.u.list->keys[i];
++          const auto value = params.u.list->values[i];
++          if (value.format == MPV_FORMAT_INT64) {
++            if (strcmp(key, "dw") == 0) dw = value.u.int64;
++            if (strcmp(key, "dh") == 0) dh = value.u.int64;
++            if (strcmp(key, "rotate") == 0) rotate = value.u.int64;
++          }
+         }
+       }
++      mpv_free_node_contents(&params);
++      video_width = rotate == 0 || rotate == 180 ? dw : dh;
++      video_height = rotate == 0 || rotate == 180 ? dh : dw;
+     }
+-    mpv_free_node_contents(&params);
+   }
+-
+-  width = rotate == 0 || rotate == 180 ? dw : dh;
+-  height = rotate == 0 || rotate == 180 ? dh : dw;
+-
+-  if (self->texture_sw != NULL) {
+-    // Make sure |width| & |height| fit between |SW_RENDERING_MAX_WIDTH| &
+-    // |SW_RENDERING_MAX_HEIGHT| while maintaining aspect ratio.
+-    if (height >= SW_RENDERING_MAX_HEIGHT) {
+-      return SW_RENDERING_MAX_HEIGHT;
+-    }
+-    if (width >= SW_RENDERING_MAX_WIDTH) {
+-      return height / width * SW_RENDERING_MAX_WIDTH;
+-    }
++  *width = fixed_width > 0 ? fixed_width : video_width;
++  *height = fixed_height > 0 ? fixed_height : video_height;
++
++  if (self->texture_sw != NULL && *width > 0 && *height > 0) {
++    // Keep the existing S/W buffer bound without independently clamping
++    // the axes (which distorted portrait and other non-16:9 videos).
++    const double scale = std::min(
++        1.0, std::min(static_cast<double>(SW_RENDERING_MAX_WIDTH) / *width,
++                      static_cast<double>(SW_RENDERING_MAX_HEIGHT) / *height));
++    *width = std::max<gint64>(1, static_cast<gint64>(*width * scale));
++    *height = std::max<gint64>(1, static_cast<gint64>(*height * scale));
+   }
+-
+-  return height;
+ }
+ 
+ gint64 video_output_get_texture_id(VideoOutput* self) {
+@@ -481,10 +427,8 @@ gint64 video_output_get_texture_id(VideoOutput* self) {
+   return -1;
+ }
+ 
+-void video_output_notify_texture_update(VideoOutput* self) {
++void video_output_notify_texture_update(VideoOutput* self, gint64 width, gint64 height) {
+   gint64 id = video_output_get_texture_id(self);
+-  gint64 width = video_output_get_width(self);
+-  gint64 height = video_output_get_height(self);
+   gpointer context = self->texture_update_callback_context;
+   if (self->texture_update_callback != NULL) {
+     self->texture_update_callback(id, width, height, context);
+diff --git a/media_kit_video/windows/angle_surface_manager.cc b/media_kit_video/windows/angle_surface_manager.cc
+index e13e503..dd893d8 100644
+--- a/media_kit_video/windows/angle_surface_manager.cc
++++ b/media_kit_video/windows/angle_surface_manager.cc
+@@ -42,9 +42,18 @@ void ANGLESurfaceManager::SetSize(int32_t width, int32_t height) {
+   if (width == width_ && height == height_) {
+     return;
+   }
+-  width_ = width;
+-  height_ = height;
+-  Create();
++  // Serialize recreation with texture reads on Flutter's raster thread.
++  ::WaitForSingleObject(mutex_, INFINITE);
++  try {
++    width_ = width;
++    height_ = height;
++    Create();
++    needs_copy_ = true;
++  } catch (...) {
++    ::ReleaseMutex(mutex_);
++    throw;
++  }
++  ::ReleaseMutex(mutex_);
+ }
+ 
+ void ANGLESurfaceManager::Draw(std::function<void()> callback) {
+@@ -52,16 +61,18 @@ void ANGLESurfaceManager::Draw(std::function<void()> callback) {
+   MakeCurrent(true);
+   callback();
+   SwapBuffers();
++  needs_copy_ = true;
+   MakeCurrent(false);
+   ::ReleaseMutex(mutex_);
+ }
+ 
+ void ANGLESurfaceManager::Read() {
+   ::WaitForSingleObject(mutex_, INFINITE);
+-  if (d3d_11_device_context_ != nullptr) {
++  if (needs_copy_ && d3d_11_device_context_ != nullptr) {
+     d3d_11_device_context_->CopyResource(d3d_11_texture_2D_.Get(),
+                                          internal_d3d_11_texture_2D_.Get());
+     d3d_11_device_context_->Flush();
++    needs_copy_ = false;
+   }
+   ::ReleaseMutex(mutex_);
+ }
+diff --git a/media_kit_video/windows/angle_surface_manager.h b/media_kit_video/windows/angle_surface_manager.h
+index f903635..c9d0553 100644
+--- a/media_kit_video/windows/angle_surface_manager.h
++++ b/media_kit_video/windows/angle_surface_manager.h
+@@ -73,6 +73,9 @@ class ANGLESurfaceManager {
+ 
+   // Sync |Draw| & |Read| calls.
+   HANDLE mutex_ = nullptr;
++  // The shared texture already contains the latest completed render until
++  // a new Draw or size change. Protected by mutex_.
++  bool needs_copy_ = true;
+   // D3D 11
+   ID3D11Device* d3d_11_device_ = nullptr;
+   ID3D11DeviceContext* d3d_11_device_context_ = nullptr;
+diff --git a/media_kit_video/windows/video_output.cc b/media_kit_video/windows/video_output.cc
+index 1153ce0..8c3458c 100644
+--- a/media_kit_video/windows/video_output.cc
++++ b/media_kit_video/windows/video_output.cc
+@@ -109,6 +109,11 @@ VideoOutput::VideoOutput(int64_t handle,
+ 
+ VideoOutput::~VideoOutput() {
+   destroyed_ = true;
++  // Wait for outstanding mpv notification calls to finish before retiring the
++  // worker queue; a callback must not post another operation during teardown.
++  if (render_context_) {
++    mpv_render_context_set_update_callback(render_context_, nullptr, nullptr);
++  }
+   auto promise = std::promise<void>();
+   if (texture_id_) {
+     registrar_->texture_registrar()->UnregisterTexture(
+@@ -148,11 +153,17 @@ VideoOutput::~VideoOutput() {
+ }
+ 
+ void VideoOutput::NotifyRender() {
+-  if (destroyed_) {
++  if (destroyed_ || render_pending_.exchange(true)) {
+     return;
+   }
+-  thread_pool_ref_->Post(std::bind(&VideoOutput::CheckAndResize, this));
+-  thread_pool_ref_->Post(std::bind(&VideoOutput::Render, this));
++  // Coalesce duplicate notifications, but allow the next notification while
++  // a render is running. Keep resize and render on the same worker job.
++  thread_pool_ref_->Post([this]() {
++    render_pending_ = false;
++    if (destroyed_) return;
++    CheckAndResize();
++    Render();
++  });
+ }
+ 
+ void VideoOutput::Render() {
+@@ -201,46 +212,32 @@ void VideoOutput::Render() {
+ void VideoOutput::SetTextureUpdateCallback(
+     std::function<void(int64_t, int64_t, int64_t)> callback) {
+   texture_update_callback_ = callback;
+-  texture_update_callback_(texture_id_, GetVideoWidth(), GetVideoHeight());
++  const auto [width, height] = GetVideoSize();
++  texture_update_callback_(texture_id_, width, height);
+ }
+ 
+ void VideoOutput::SetSize(std::optional<int64_t> width,
+-                          std::optional<int64_t> height) {
+-  thread_pool_ref_->Post([&, width, height]() {
+-    if (width.has_value()) {
+-      // H/W
+-      if (surface_manager_ != nullptr) {
+-        width_ = width.value();
+-      }
+-      // S/W
+-      if (pixel_buffer_ != nullptr) {
+-        // Limit width if software rendering is being used.
+-        width_ = std::clamp(width.value(), static_cast<int64_t>(0),
+-                            static_cast<int64_t>(SW_RENDERING_MAX_WIDTH));
+-      }
+-    } else {
+-      width_ = std::nullopt;
+-    }
+-    if (height.has_value()) {
+-      // H/W
+-      if (surface_manager_ != nullptr) {
+-        height_ = height.value();
+-      }
+-      // S/W
+-      if (pixel_buffer_ != nullptr) {
+-        // Limit width if software rendering is being used.
+-        height_ = std::clamp(height.value(), static_cast<int64_t>(0),
+-                             static_cast<int64_t>(SW_RENDERING_MAX_HEIGHT));
+-      }
+-    } else {
+-      height_ = std::nullopt;
++                          std::optional<int64_t> height, uint64_t generation) {
++  thread_pool_ref_->Post([this, width, height, generation]() {
++    if (destroyed_ || size_generation_ >= generation) return;
++    size_generation_ = generation;
++    // Keep the requested natural dimensions; GetVideoSize scales both axes
++    // together only for the existing software-buffer fallback.
++    const bool changed = width_ != width || height_ != height;
++    width_ = width;
++    height_ = height;
++    // Repaint the paused frame when valid new metadata arrives. Null sizes
++    // restore automatic sizing for the next media without producing a frame.
++    if (changed && width_ && height_) {
++      CheckAndResize();
++      Render();
+     }
+   });
+ }
+ 
+ void VideoOutput::CheckAndResize() {
+   // Check if a new texture with different dimensions is needed.
+-  auto required_width = GetVideoWidth(), required_height = GetVideoHeight();
++  const auto [required_width, required_height] = GetVideoSize();
+   if (required_width < 1 || required_height < 1) {
+     // Invalid.
+     return;
+@@ -363,100 +360,39 @@ void VideoOutput::Resize(int64_t required_width, int64_t required_height) {
+   }
+ }
+ 
+-int64_t VideoOutput::GetVideoWidth() {
+-  // Fixed width.
+-  if (width_) {
+-    return width_.value();
+-  }
+-  // Video resolution dependent width.
+-  int64_t width = 0;
+-  int64_t height = 0;
+-
+-  mpv_node params;
+-  mpv_get_property(handle_, "video-out-params", MPV_FORMAT_NODE, &params);
+-
+-  int64_t dw = 0, dh = 0, rotate = 0;
+-  if (params.format == MPV_FORMAT_NODE_MAP) {
+-    for (int32_t i = 0; i < params.u.list->num; i++) {
+-      char* key = params.u.list->keys[i];
+-      auto value = params.u.list->values[i];
+-      if (value.format == MPV_FORMAT_INT64) {
+-        if (strcmp(key, "dw") == 0) {
+-          dw = value.u.int64;
+-        }
+-        if (strcmp(key, "dh") == 0) {
+-          dh = value.u.int64;
+-        }
+-        if (strcmp(key, "rotate") == 0) {
+-          rotate = value.u.int64;
+-        }
+-      }
+-    }
+-    mpv_free_node_contents(&params);
+-  }
+-
+-  width = rotate == 0 || rotate == 180 ? dw : dh;
+-  height = rotate == 0 || rotate == 180 ? dh : dw;
+-
+-  if (pixel_buffer_ != nullptr) {
+-    // Make sure |width| & |height| fit between |SW_RENDERING_MAX_WIDTH| &
+-    // |SW_RENDERING_MAX_HEIGHT| while maintaining aspect-ratio.
+-    if (width >= SW_RENDERING_MAX_WIDTH) {
+-      return SW_RENDERING_MAX_WIDTH;
+-    }
+-    if (height >= SW_RENDERING_MAX_HEIGHT) {
+-      return width / height * SW_RENDERING_MAX_HEIGHT;
+-    }
+-  }
+-
+-  return width;
+-}
+-
+-int64_t VideoOutput::GetVideoHeight() {
+-  // Fixed height.
+-  if (height_) {
+-    return height_.value();
+-  }
+-  // Video resolution dependent height.
+-  int64_t width = 0;
+-  int64_t height = 0;
+-
+-  mpv_node params;
+-  mpv_get_property(handle_, "video-out-params", MPV_FORMAT_NODE, &params);
+-
+-  int64_t dw = 0, dh = 0, rotate = 0;
+-  if (params.format == MPV_FORMAT_NODE_MAP) {
+-    for (int32_t i = 0; i < params.u.list->num; i++) {
+-      char* key = params.u.list->keys[i];
+-      auto value = params.u.list->values[i];
+-      if (value.format == MPV_FORMAT_INT64) {
+-        if (strcmp(key, "dw") == 0) {
+-          dw = value.u.int64;
+-        }
+-        if (strcmp(key, "dh") == 0) {
+-          dh = value.u.int64;
+-        }
+-        if (strcmp(key, "rotate") == 0) {
+-          rotate = value.u.int64;
++std::pair<int64_t, int64_t> VideoOutput::GetVideoSize() {
++  int64_t video_width = 0, video_height = 0;
++  // The app observes mpv video-out-params asynchronously and sets the full
++  // media size. Only query libmpv synchronously before metadata is available.
++  if (!width_ || !height_) {
++    mpv_node params{};
++    if (mpv_get_property(handle_, "video-out-params", MPV_FORMAT_NODE,
++                         &params) >= 0) {
++      int64_t dw = 0, dh = 0, rotate = 0;
++      if (params.format == MPV_FORMAT_NODE_MAP) {
++        for (int32_t i = 0; i < params.u.list->num; i++) {
++          const char* key = params.u.list->keys[i];
++          const auto value = params.u.list->values[i];
++          if (value.format == MPV_FORMAT_INT64) {
++            if (strcmp(key, "dw") == 0) dw = value.u.int64;
++            if (strcmp(key, "dh") == 0) dh = value.u.int64;
++            if (strcmp(key, "rotate") == 0) rotate = value.u.int64;
++          }
+         }
+       }
++      mpv_free_node_contents(&params);
++      video_width = rotate == 0 || rotate == 180 ? dw : dh;
++      video_height = rotate == 0 || rotate == 180 ? dh : dw;
+     }
+-    mpv_free_node_contents(&params);
+   }
+-
+-  width = rotate == 0 || rotate == 180 ? dw : dh;
+-  height = rotate == 0 || rotate == 180 ? dh : dw;
+-
+-  if (pixel_buffer_ != NULL) {
+-    // Make sure |width| & |height| fit between |SW_RENDERING_MAX_WIDTH| &
+-    // |SW_RENDERING_MAX_HEIGHT| while maintaining aspect-ratio.
+-    if (height >= SW_RENDERING_MAX_HEIGHT) {
+-      return SW_RENDERING_MAX_HEIGHT;
+-    }
+-    if (width >= SW_RENDERING_MAX_WIDTH) {
+-      return height / width * SW_RENDERING_MAX_WIDTH;
+-    }
++  int64_t width = width_.value_or(video_width);
++  int64_t height = height_.value_or(video_height);
++  if (pixel_buffer_ != nullptr && width > 0 && height > 0) {
++    const double scale = (std::min)(
++        1.0, (std::min)(static_cast<double>(SW_RENDERING_MAX_WIDTH) / width,
++                      static_cast<double>(SW_RENDERING_MAX_HEIGHT) / height));
++    width = std::max<int64_t>(1, static_cast<int64_t>(width * scale));
++    height = std::max<int64_t>(1, static_cast<int64_t>(height * scale));
+   }
+-
+-  return height;
++  return {width, height};
+ }
+diff --git a/media_kit_video/windows/video_output.h b/media_kit_video/windows/video_output.h
+index eebf30d..93c6a2c 100644
+--- a/media_kit_video/windows/video_output.h
++++ b/media_kit_video/windows/video_output.h
+@@ -9,7 +9,9 @@
+ #ifndef VIDEO_OUTPUT_H_
+ #define VIDEO_OUTPUT_H_
+ 
++#include <atomic>
+ #include <optional>
++#include <utility>
+ 
+ #include <client.h>
+ #include <render.h>
+@@ -74,7 +76,8 @@ class VideoOutput {
+   void SetTextureUpdateCallback(
+       std::function<void(int64_t, int64_t, int64_t)> callback);
+ 
+-  void SetSize(std::optional<int64_t> width, std::optional<int64_t> height);
++  void SetSize(std::optional<int64_t> width, std::optional<int64_t> height,
++               uint64_t generation);
+ 
+  private:
+   void NotifyRender();
+@@ -85,9 +88,7 @@ class VideoOutput {
+ 
+   void Resize(int64_t required_width, int64_t required_height);
+ 
+-  int64_t GetVideoWidth();
+-
+-  int64_t GetVideoHeight();
++  std::pair<int64_t, int64_t> GetVideoSize();
+ 
+   std::optional<int64_t> height_ = std::nullopt;
+   std::optional<int64_t> width_ = std::nullopt;
+@@ -101,7 +102,9 @@ class VideoOutput {
+   // For preventing any asynchronous operations (primarily texture objects
+   // deletion after unregister in |Resize|) access this object after
+   // destruction.
+-  bool destroyed_ = false;
++  std::atomic<bool> destroyed_{false};
++  std::atomic<bool> render_pending_{false};
++  uint64_t size_generation_ = 0;  // worker thread only
+ 
+   std::mutex textures_mutex_ = std::mutex();
+ 
+diff --git a/media_kit_video/windows/video_output_manager.cc b/media_kit_video/windows/video_output_manager.cc
+index 8ee7ff3..da35b97 100644
+--- a/media_kit_video/windows/video_output_manager.cc
++++ b/media_kit_video/windows/video_output_manager.cc
+@@ -30,10 +30,11 @@ void VideoOutputManager::Create(
+ void VideoOutputManager::SetSize(int64_t handle,
+                                  std::optional<int64_t> width,
+                                  std::optional<int64_t> height) {
++  const auto generation = ++size_generation_;
+   std::thread([=]() {
+     std::lock_guard<std::mutex> lock(mutex_);
+     if (video_outputs_.find(handle) != video_outputs_.end()) {
+-      video_outputs_[handle]->SetSize(width, height);
++      video_outputs_[handle]->SetSize(width, height, generation);
+     }
+   }).detach();
+ }
+diff --git a/media_kit_video/windows/video_output_manager.h b/media_kit_video/windows/video_output_manager.h
+index 0e9c22d..ede57b3 100644
+--- a/media_kit_video/windows/video_output_manager.h
++++ b/media_kit_video/windows/video_output_manager.h
+@@ -11,6 +11,7 @@
+ 
+ #include <flutter/plugin_registrar_windows.h>
+ 
++#include <atomic>
+ #include <unordered_map>
+ 
+ #include "thread_pool.h"
+@@ -46,6 +47,7 @@ class VideoOutputManager {
+   ~VideoOutputManager();
+ 
+  private:
++  std::atomic<uint64_t> size_generation_{0};
+   std::mutex mutex_ = std::mutex();
+   // All the operations involving ANGLE or EGL or libmpv must be performed on
+   // same single thread to prevent any race conditions or invalid ANGLE usage.

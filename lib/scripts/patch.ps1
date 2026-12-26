@@ -258,6 +258,42 @@ try {
 }
 
 flutter pub get
+if ($LASTEXITCODE -ne 0) {
+    throw "flutter pub get failed ($LASTEXITCODE)"
+}
+
+# Patch the exact media_kit_video Git checkout used by this Flutter project,
+# rather than guessing a location in the platform-specific pub cache.
+$PackageConfigPath = Join-Path $env:GITHUB_WORKSPACE ".dart_tool/package_config.json"
+$PackageConfig = Get-Content $PackageConfigPath -Raw | ConvertFrom-Json
+$MediaKitVideo = $PackageConfig.packages | Where-Object { $_.name -eq "media_kit_video" } | Select-Object -First 1
+if (-not $MediaKitVideo) {
+    throw "media_kit_video is missing from package_config.json"
+}
+$ConfigUri = [System.Uri]::new((Resolve-Path $PackageConfigPath).Path)
+$MediaKitVideoDir = [System.Uri]::new($ConfigUri, [string]$MediaKitVideo.rootUri).LocalPath
+$MediaKitRepo = git -C $MediaKitVideoDir rev-parse --show-toplevel
+if ($LASTEXITCODE -ne 0) {
+    throw "Cannot identify media_kit_video Git checkout"
+}
+$MediaKitRevision = git -C $MediaKitRepo rev-parse HEAD
+if ($LASTEXITCODE -ne 0 -or $MediaKitRevision -ne "42ad16c34cd16ddc65f99cf2135aa6b5698dfb20") {
+    throw "Unexpected media_kit_video revision: $MediaKitRevision"
+}
+$MediaKitRenderPatch = Join-Path $env:GITHUB_WORKSPACE "lib/scripts/media_kit_video_render.patch"
+(Get-Content $MediaKitRenderPatch -Raw) -replace "`r`n", "`n" |
+    Set-Content -NoNewline $MediaKitRenderPatch
+# The Git checkout may already be patched in a reused pub cache.
+git -C $MediaKitRepo apply --reverse --check $MediaKitRenderPatch 2>$null
+if ($LASTEXITCODE -eq 0) {
+    Write-Host "media_kit_video render patch already applied"
+} else {
+    git -C $MediaKitRepo apply --check $MediaKitRenderPatch
+    if ($LASTEXITCODE -ne 0) { throw "media_kit_video render patch does not match" }
+    git -C $MediaKitRepo apply $MediaKitRenderPatch
+    if ($LASTEXITCODE -ne 0) { throw "media_kit_video render patch failed" }
+    Write-Host "media_kit_video render patch applied"
+}
 
 $MaterialUiDir = Get-ChildItem "$PubCacheDir/hosted/pub.dev" -Directory |
     Where-Object { $_.Name -like "material_ui-*" } |
