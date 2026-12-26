@@ -2,12 +2,16 @@ import 'package:bilifox/models/video/play/url.dart';
 import 'package:dlna_dart/dlna.dart';
 import 'package:dlna_dart/xmlParser.dart';
 
-/// Treat legacy Lebo control URLs as relative paths, not URI schemes.
+/// Treat legacy Lebo control URLs as receiver-rooted paths, not URI schemes.
 void normalizeLegacyDlnaControlUrls(DLNADevice device) {
   for (final service in device.info.serviceList) {
     final path = service['controlURL'];
-    if (path is String && path.startsWith('_urn:schemas-upnp-org:service:')) {
-      service['controlURL'] = './$path';
+    if (path is! String) continue;
+    const prefix = '_urn:schemas-upnp-org:service:';
+    if (path.startsWith(prefix)) {
+      service['controlURL'] = '/$path';
+    } else if (path.startsWith('./$prefix')) {
+      service['controlURL'] = '/${path.substring(2)}';
     }
   }
 }

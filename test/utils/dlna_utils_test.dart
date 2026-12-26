@@ -24,8 +24,6 @@ void main() {
     final device = deviceWithControlUrl(
       '_urn:schemas-upnp-org:service:AVTransport_control',
     );
-    expect(() => device.controlURL('AVTransport'), throwsFormatException);
-
     normalizeLegacyDlnaControlUrls(device);
 
     expect(
@@ -35,13 +33,31 @@ void main() {
     normalizeLegacyDlnaControlUrls(device);
     expect(
       device.info.serviceList.single['controlURL'],
+      '/_urn:schemas-upnp-org:service:AVTransport_control',
+    );
+  });
+
+  test('old dot-prefixed Lebo paths normalize once without a dot segment', () {
+    final device = deviceWithControlUrl(
       './_urn:schemas-upnp-org:service:AVTransport_control',
+    );
+    normalizeLegacyDlnaControlUrls(device);
+    normalizeLegacyDlnaControlUrls(device);
+    expect(
+      device.info.serviceList.single['controlURL'],
+      '/_urn:schemas-upnp-org:service:AVTransport_control',
+    );
+    expect(
+      device.controlURL('AVTransport'),
+      'http://192.0.2.1:49152/_urn:schemas-upnp-org:service:AVTransport_control',
     );
   });
 
   test('standard control URLs retain their original resolution', () {
     for (final path in [
+      '/_urn:schemas-upnp-org:service:AVTransport_control',
       '/upnp/control/AVTransport',
+      './upnp/control/AVTransport',
       'upnp/control/AVTransport',
       'http://192.0.2.2:1234/control',
       'https://example.com/control',
