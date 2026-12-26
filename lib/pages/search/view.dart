@@ -6,6 +6,8 @@ import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:bilifox/common/widgets/sliver_wrap.dart';
 import 'package:bilifox/common/widgets/view_insets_safe_area.dart';
+import 'package:bilifox/common/widgets/view_safe_area.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models_new/search/search_rcmd/data.dart';
 import 'package:bilifox/pages/search/controller.dart';
@@ -30,7 +32,6 @@ class _SearchPageState extends State<SearchPage> {
   late final SSearchController _searchController;
   late ThemeData theme;
   late bool isPortrait;
-  late EdgeInsets padding;
 
   @override
   void initState() {
@@ -42,7 +43,6 @@ class _SearchPageState extends State<SearchPage> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     theme = Theme.of(context);
-    padding = MediaQuery.viewPaddingOf(context);
     isPortrait = MediaQuery.isPortraitOf(context);
   }
 
@@ -57,8 +57,7 @@ class _SearchPageState extends State<SearchPage> {
 
     return SimpleScaffold(
       appBar: _buildAppBar,
-      body: Padding(
-        padding: .only(left: padding.left, right: padding.right),
+      body: ViewSafeArea.horizontal(
         child: ViewInsetsSafeArea(
           child: CustomScrollView(
             slivers: [
@@ -76,7 +75,7 @@ class _SearchPageState extends State<SearchPage> {
                 )
               else
                 _buildHistory,
-              SliverPadding(padding: .only(bottom: padding.bottom)),
+              const ViewSliverSafeArea.bottom(),
             ],
           ),
         ),

@@ -1,9 +1,10 @@
 import 'package:bilifox/common/widgets/button/icon_button.dart';
-import 'package:bilifox/common/widgets/emote_tooltip.dart';
+import 'package:bilifox/common/widgets/emote_tooltip_builder.dart';
 import 'package:bilifox/common/widgets/image/network_img_layer.dart';
 import 'package:bilifox/common/widgets/loading_widget/loading_widget.dart';
 import 'package:bilifox/common/widgets/scroll_physics.dart'
     show tabBarView, platformClampingPhysics;
+import 'package:bilifox/common/widgets/view_safe_area.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models/common/image_type.dart';
 import 'package:bilifox/models_new/emote/emote.dart';
@@ -179,7 +180,7 @@ class _EmotePanelState extends State<EmotePanel>
                       ),
                     ],
                   ),
-                  SizedBox(height: MediaQuery.viewPaddingOf(context).bottom),
+                  const ViewSafeArea.bottom(),
                 ],
               )
             : _errorWidget(),

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:bilifox/http/api.dart';
 import 'package:bilifox/http/constants.dart';
+import 'package:bilifox/http/request_options.dart';
 import 'package:bilifox/models/common/account_type.dart';
 import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/accounts/account.dart';
@@ -10,7 +11,6 @@ import 'package:bilifox/utils/accounts/api_type.dart';
 import 'package:bilifox/utils/app_sign.dart';
 import 'package:bilifox/utils/extension/string_ext.dart';
 import 'package:bilifox/utils/platform_utils.dart';
-import 'package:bilifox/utils/storage_pref.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -21,8 +21,6 @@ final _setCookieReg = RegExp('(?<=)(,)(?=[^;]+?=)');
 
 class AccountManager extends Interceptor {
   AccountManager();
-
-  static String blockServer = Pref.blockServer;
 
   static String getCookies(List<Cookie> cookies) {
     // Sort cookies by path (longer path first).
@@ -117,15 +115,13 @@ class AccountManager extends Interceptor {
         response,
       ).whenComplete(() => handler.next(response));
       assert(() {
-        future.catchError(
-          (Object e, StackTrace s) {
-            throw DioException(
-              requestOptions: response.requestOptions,
-              error: e,
-              stackTrace: s,
-            );
-          },
-        );
+        future.catchError((Object e, StackTrace s) {
+          throw DioException(
+            requestOptions: response.requestOptions,
+            error: e,
+            stackTrace: s,
+          );
+        });
         return true;
       }());
     } else {
@@ -136,7 +132,8 @@ class AccountManager extends Interceptor {
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
     final options = err.requestOptions;
-    if (options.responseType == ResponseType.stream) {
+    if (options.extra[sensitiveRequestExtraKey] == true ||
+        options.responseType == ResponseType.stream) {
       return handler.next(err);
     }
 
@@ -147,11 +144,7 @@ class AccountManager extends Interceptor {
         _saveCookies(account, res).then(
           (_) => handler.next(err),
           onError: (Object e, StackTrace s) => handler.next(
-            DioException(
-              requestOptions: options,
-              error: e,
-              stackTrace: s,
-            ),
+            DioException(requestOptions: options, error: e, stackTrace: s),
           ),
         );
         return;
@@ -215,9 +208,7 @@ class AccountManager extends Interceptor {
   }
 
   static bool _skipCookie(String path) {
-    return path.startsWith(blockServer) ||
-        path.contains('hdslb.com') ||
-        path.contains('biliimg.com');
+    return path.contains('hdslb.com') || path.contains('biliimg.com');
   }
 
   static Account _findAccount(String path) => ApiType.loginApi.contains(path)
@@ -237,7 +228,8 @@ class AccountManager extends Interceptor {
   static Account? _boundRequestAccount(RequestOptions options) {
     final path = options.path;
     final account = options.extra['account'] as Account;
-    if (account is NoAccount ||
+    if (options.extra[sensitiveRequestExtraKey] == true ||
+        account is NoAccount ||
         path.startsWith(HttpString.appBaseUrl) ||
         _skipCookie(path)) {
       return null;

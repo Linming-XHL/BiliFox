@@ -4,6 +4,7 @@ import 'package:bilifox/common/sliver_single_child_delegate.dart';
 import 'package:bilifox/common/style.dart';
 import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
 import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models/common/live/live_search_type.dart';
 import 'package:bilifox/pages/live_search/child/controller.dart';
@@ -42,13 +43,10 @@ class _LiveSearchChildPageState extends State<LiveSearchChildPage>
         controller: _controller.scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          SliverPadding(
-            padding: EdgeInsets.only(
-              top: padding,
-              left: padding,
-              right: padding,
-              bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
-            ),
+          ViewSliverSafeArea.bottom(
+            minTop: padding,
+            minLeft: padding,
+            minRight: padding,
             sliver: Obx(() => _buildBody(_controller.loadingState.value)),
           ),
         ],

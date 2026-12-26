@@ -1,5 +1,5 @@
 // 内容
-import 'package:bilifox/common/widgets/custom_icon.dart';
+import 'package:bilifox/common/widgets/icon/custom_icons.dart';
 import 'package:bilifox/common/widgets/image/network_img_layer.dart';
 import 'package:bilifox/common/widgets/image_grid/image_grid_view.dart';
 import 'package:bilifox/common/widgets/selection_text.dart';

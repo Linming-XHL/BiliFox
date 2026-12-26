@@ -10,7 +10,6 @@ import 'package:bilifox/pages/dynamics/widgets/live_panel.dart';
 import 'package:bilifox/pages/dynamics/widgets/live_panel_sub.dart';
 import 'package:bilifox/pages/dynamics/widgets/live_rcmd_panel.dart';
 import 'package:bilifox/pages/dynamics/widgets/video_panel.dart';
-import 'package:bilifox/utils/extension/num_ext.dart';
 import 'package:bilifox/utils/image_utils.dart';
 import 'package:bilifox/utils/page_utils.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
@@ -144,7 +143,6 @@ Widget module(
                       width: 45,
                       height: 45,
                       fit: BoxFit.cover,
-                      memCacheWidth: 45.cacheSize(context),
                       imageUrl: ImageUtils.safeThumbnailUrl(common.cover),
                     ),
                   ),

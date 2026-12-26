@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import 'package:bilifox/common/widgets/glass_surface.dart';
+import 'package:bilifox/common/widgets/view_safe_area.dart';
 import 'package:bilifox/utils/extension/theme_ext.dart';
 import 'package:liquid_glass_easy/liquid_glass_easy.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,7 +75,6 @@ class FloatingNavigationBar extends StatelessWidget {
         navigationBarTheme.labelBehavior ??
         defaults.labelBehavior!;
 
-    final padding = MediaQuery.viewPaddingOf(context);
     if (GlassScope.activeOf(context) &&
         !MediaQuery.accessibleNavigationOf(context) &&
         !MediaQuery.disableAnimationsOf(context) &&
@@ -84,13 +84,9 @@ class FloatingNavigationBar extends StatelessWidget {
       final style = colors.isDark
           ? LiquidGlassTabBar.defaultDarkStyle
           : LiquidGlassTabBar.defaultStyle;
-      return Padding(
-        padding: EdgeInsets.fromLTRB(
-          padding.left,
-          0,
-          padding.right,
-          bottomPadding + padding.bottom,
-        ),
+      return ViewSafeArea.horizontal(
+        bottom: true,
+        minBottom: bottomPadding,
         child: LayoutBuilder(
           builder: (context, bounds) {
             final preferredWidth = destinations.length * _kIndicatorWidth;
@@ -154,13 +150,9 @@ class FloatingNavigationBar extends StatelessWidget {
       );
     }
 
-    return Padding(
-      padding: .fromLTRB(
-        padding.left,
-        0,
-        padding.right,
-        bottomPadding + padding.bottom,
-      ),
+    return ViewSafeArea.horizontal(
+      bottom: true,
+      minBottom: bottomPadding,
       child: SizedBox(
         height: _kNavigationHeight,
         width: destinations.length * _kIndicatorWidth,

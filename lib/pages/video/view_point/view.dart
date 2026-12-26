@@ -5,6 +5,7 @@ import 'package:bilifox/common/widgets/button/icon_button.dart';
 import 'package:bilifox/common/widgets/image/network_img_layer.dart';
 import 'package:bilifox/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/pages/common/slide/common_slide_page.dart';
 import 'package:bilifox/pages/video/controller.dart';
 import 'package:bilifox/plugin/pl_player/controller.dart';
@@ -117,11 +118,8 @@ class _ViewPointsPageState extends State<ViewPointsPage>
       controller: scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
-        SliverPadding(
-          padding: EdgeInsets.only(
-            top: 7,
-            bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
-          ),
+        ViewSliverSafeArea.bottom(
+          minTop: 7,
           sliver: SliverFixedExtentList.builder(
             itemExtent: 112,
             itemCount: videoDetailController.viewPointList.length,

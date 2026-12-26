@@ -6,6 +6,7 @@ import 'package:bilifox/http/api.dart';
 import 'package:bilifox/http/constants.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/http/retry_interceptor.dart';
+import 'package:bilifox/http/request_options.dart';
 import 'package:bilifox/http/user.dart';
 import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/accounts/account.dart';
@@ -40,6 +41,10 @@ class Request {
     dio.interceptors.add(accountManager);
     Accounts.refresh();
     LoginUtils.setWebCookie();
+    // Start only after storage, HTTP interceptors and WebView are initialized.
+    for (final account in Accounts.account.values.toList()) {
+      unawaited(account.refreshTokenIfNeeded());
+    }
 
     if (Accounts.main.isLogin) {
       final coin = Pref.userInfoCache?.money;
@@ -159,6 +164,10 @@ class Request {
     final connectionManager = _enableHttp2
         ? ConnectionManager(
             idleTimeout: const Duration(seconds: 15),
+            // 同时声明 http/1.1：只提供 http/1.1 的服务端（RFC 7301 严格实现）
+            // 会抛 DioH2NotSupportedException 并落到 fallbackAdapter，
+            // 否则 TLS 握手阶段就被 no_application_protocol 拒绝。
+            supportedProtocols: const ['h2', 'http/1.1'],
             onClientCreate: enableSystemProxy
                 ? (_, config) => config
                     ..proxy = Uri(
@@ -233,7 +242,7 @@ class Request {
     // 日志拦截器 输出请求、响应内容
     if (kDebugMode) {
       dio.interceptors.add(
-        LogInterceptor(
+        _SafeLogInterceptor(
           request: false,
           requestHeader: false,
           responseHeader: false,
@@ -356,9 +365,7 @@ class Request {
     } on DioException catch (e) {
       // if (kDebugMode) debugPrint('downloadFile error: $e');
       return Response(
-        data: {
-          'message': await AccountManager.dioError(e),
-        },
+        data: {'message': await AccountManager.dioError(e)},
         statusCode: e.response?.statusCode ?? -1,
         requestOptions: e.requestOptions,
       );
@@ -382,4 +389,41 @@ class Request {
     responseBytesDecoder(responseBytes, responseBody.headers),
     allowMalformed: true,
   );
+}
+
+/// Even in debug builds, token endpoints can never emit raw request/response
+/// data through Dio's logger.
+class _SafeLogInterceptor extends LogInterceptor {
+  _SafeLogInterceptor({
+    super.request,
+    super.requestHeader,
+    super.responseHeader,
+  });
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    if (options.extra[sensitiveRequestExtraKey] == true) {
+      handler.next(options);
+    } else {
+      super.onRequest(options, handler);
+    }
+  }
+
+  @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    if (response.requestOptions.extra[sensitiveRequestExtraKey] == true) {
+      handler.next(response);
+    } else {
+      super.onResponse(response, handler);
+    }
+  }
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    if (err.requestOptions.extra[sensitiveRequestExtraKey] == true) {
+      handler.next(err);
+    } else {
+      super.onError(err, handler);
+    }
+  }
 }

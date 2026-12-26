@@ -1,4 +1,4 @@
-import 'package:bilifox/common/widgets/custom_icon.dart';
+import 'package:bilifox/common/widgets/icon/custom_icons.dart';
 import 'package:bilifox/models/common/dynamic/dynamics_type.dart';
 import 'package:bilifox/models/dynamics/result.dart'
     show DynamicsDataModel, ItemModulesModel;

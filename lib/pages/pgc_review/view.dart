@@ -1,5 +1,6 @@
 import 'package:bilifox/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/view_safe_area.dart';
 import 'package:bilifox/models/common/pgc_review_type.dart';
 import 'package:bilifox/pages/pgc_review/child/controller.dart';
 import 'package:bilifox/pages/pgc_review/child/view.dart';
@@ -105,13 +106,9 @@ class _PgcReviewPageState extends State<PgcReviewPage>
           ),
         ],
       ),
-      fab: Padding(
-        padding: .only(
-          right: kFloatingActionButtonMargin,
-          bottom:
-              MediaQuery.viewPaddingOf(context).bottom +
-              kFloatingActionButtonMargin,
-        ),
+      fab: ViewSafeArea.bottom(
+        minRight: kFloatingActionButtonMargin,
+        minBottom: kFloatingActionButtonMargin,
         child: FloatingActionButton(
           onPressed: () => showDialog(
             context: context,

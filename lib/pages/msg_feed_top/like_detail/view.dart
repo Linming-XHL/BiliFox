@@ -4,6 +4,7 @@ import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
 import 'package:bilifox/common/widgets/image/network_img_layer.dart';
 import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models/common/image_type.dart';
 import 'package:bilifox/models_new/msg/msg_like_detail/card.dart';
@@ -38,10 +39,7 @@ class _LikeDetailPageState extends State<LikeDetailPage> {
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            SliverPadding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
-              ),
+            ViewSliverSafeArea.bottom(
               sliver: Obx(
                 () => _buildBody(theme, _controller.loadingState.value),
               ),

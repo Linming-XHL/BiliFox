@@ -6,6 +6,7 @@ import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
 import 'package:bilifox/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models_new/msg/msg_sys/data.dart';
 import 'package:bilifox/pages/msg_feed_top/sys_msg/controller.dart';
@@ -41,10 +42,7 @@ class _SysMsgPageState extends State<SysMsgPage> {
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            SliverPadding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
-              ),
+            ViewSliverSafeArea.bottom(
               sliver: Obx(
                 () => _buildBody(theme, _sysMsgController.loadingState.value),
               ),

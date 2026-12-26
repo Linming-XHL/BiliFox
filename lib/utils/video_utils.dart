@@ -1,3 +1,6 @@
+import 'package:bilifox/common/constants.dart';
+import 'package:bilifox/http/browser_ua.dart';
+import 'package:bilifox/http/constants.dart';
 import 'package:bilifox/models/common/video/base_quality.dart';
 import 'package:bilifox/models/common/video/cdn_type.dart';
 import 'package:bilifox/models/common/video/video_decode_type.dart';
@@ -7,6 +10,11 @@ import 'package:bilifox/models_new/live/live_room_play_info/codec.dart';
 import 'package:bilifox/utils/extension/iterable_ext.dart';
 import 'package:bilifox/utils/storage_pref.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
+
+(String userAgent, String? referer) playerHeaders(bool grpc) {
+  if (grpc) return const (Constants.userAgentApp, null);
+  return const (BrowserUa.pc, HttpString.baseUrl);
+}
 
 abstract final class VideoUtils {
   static CDNService cdnService = Pref.defaultCDNService;

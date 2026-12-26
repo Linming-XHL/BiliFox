@@ -3,6 +3,7 @@ import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
 import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
 import 'package:bilifox/common/widgets/loading_widget/loading_widget.dart';
 import 'package:bilifox/common/widgets/sliver/sliver_floating_header.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models_new/space/space_audio/item.dart';
 import 'package:bilifox/pages/member_audio/controller.dart';
@@ -48,10 +49,7 @@ class _MemberAudioState extends State<MemberAudio>
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          SliverPadding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
-            ),
+          ViewSliverSafeArea.bottom(
             sliver: Obx(
               () => _buildBody(colorScheme, _controller.loadingState.value),
             ),

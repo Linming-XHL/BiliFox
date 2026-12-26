@@ -4,6 +4,7 @@ import 'package:bilifox/common/style.dart';
 import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
 import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
 import 'package:bilifox/common/widgets/sliver/sliver_pinned_header.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models_new/live/live_feed_index/card_data_list_item.dart';
 import 'package:bilifox/pages/live/widgets/live_item_app.dart';
@@ -59,12 +60,9 @@ class _LiveAreaChildPageState extends State<LiveAreaChildPage>
         controller: _controller.scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          SliverPadding(
-            padding: EdgeInsets.only(
-              left: Style.safeSpace,
-              right: Style.safeSpace,
-              bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
-            ),
+          ViewSliverSafeArea.bottom(
+            minLeft: Style.safeSpace,
+            minRight: Style.safeSpace,
             sliver: Obx(() => _buildBody(_controller.loadingState.value)),
           ),
         ],

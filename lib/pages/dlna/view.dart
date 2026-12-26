@@ -847,7 +847,7 @@ class _DLNAPageState extends State<DLNAPage> {
             ),
           ),
           if (_hasReceiver) SliverToBoxAdapter(child: _controls()),
-          ViewSliverSafeArea(sliver: _buildBody(colorScheme)),
+          ViewSliverSafeArea.all(sliver: _buildBody(colorScheme)),
         ],
       ),
     );

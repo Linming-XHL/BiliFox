@@ -72,11 +72,7 @@ class _MainReplyPageState extends State<MainReplyPage>
       body: fabAnimWrapper(
         child: refreshIndicator(
           onRefresh: controller.onRefresh,
-          child: Padding(
-            padding: EdgeInsets.only(
-              left: padding.left,
-              right: padding.right,
-            ),
+          child: ViewSafeArea.horizontal(
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
               slivers: [
@@ -103,11 +99,9 @@ class _MainReplyPageState extends State<MainReplyPage>
       ),
       fab: SlideTransition(
         position: fabAnimation,
-        child: Padding(
-          padding: .only(
-            right: kFloatingActionButtonMargin + padding.right,
-            bottom: kFloatingActionButtonMargin + padding.bottom,
-          ),
+        child: ViewSafeArea.fab(
+          minRight: kFloatingActionButtonMargin,
+          minBottom: kFloatingActionButtonMargin,
           child: FloatingActionButton(
             heroTag: null,
             onPressed: () {
@@ -225,7 +219,7 @@ class _MainReplyPageState extends State<MainReplyPage>
             ),
           ),
         ),
-        body: ViewSafeArea(
+        body: ViewSafeArea.horizontal(
           child: VideoReplyReplyPanel(
             enableSlide: false,
             id: id,

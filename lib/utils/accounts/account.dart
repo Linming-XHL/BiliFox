@@ -1,9 +1,12 @@
 import 'package:bilifox/common/constants.dart';
 import 'package:bilifox/http/init.dart';
+import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/http/refresh.dart';
 import 'package:bilifox/models/common/account_type.dart';
 import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/accounts/grpc_headers.dart';
 import 'package:bilifox/utils/id_utils.dart';
+import 'package:bilifox/utils/login_utils.dart';
 import 'package:bilifox/utils/storage.dart';
 import 'package:bilifox/utils/storage_key.dart';
 import 'package:bilifox/utils/storage_pref.dart';
@@ -43,6 +46,8 @@ sealed class Account {
   set buvid(String value) => throw UnimplementedError();
   String get buvid => throw UnimplementedError();
 
+  int? get expiresIn => null;
+
   const Account();
 }
 
@@ -53,12 +58,14 @@ class LoginAccount extends Account {
   @override
   @HiveField(0)
   final DefaultCookieJar cookieJar;
+  String? _accessKey;
   @override
   @HiveField(1)
-  final String? accessKey;
+  String? get accessKey => _accessKey;
+  String? _refresh;
   @override
   @HiveField(2)
-  final String? refresh;
+  String? get refresh => _refresh;
   @override
   @HiveField(3)
   final Set<AccountType> type;
@@ -74,6 +81,12 @@ class LoginAccount extends Account {
     grpcHeaders.addAll(GrpcHeaders.newHeaders(this));
     onChange();
   }
+
+  int? _expiresIn;
+
+  @override
+  @HiveField(5)
+  int? get expiresIn => _expiresIn;
 
   @override
   bool activated = false;
@@ -92,7 +105,7 @@ class LoginAccount extends Account {
   late final Map<String, String> grpcHeaders = GrpcHeaders.newHeaders(this);
 
   @override
-  late final String csrf =
+  String get csrf =>
       cookieJar.domainCookies['bilibili.com']!['/']!['bili_jct']!.cookie.value;
 
   bool _hasDelete = false;
@@ -110,12 +123,13 @@ class LoginAccount extends Account {
   }
 
   @override
-  Map<String, dynamic>? toJson() => {
+  Map<String, dynamic> toJson() => {
     'cookies': cookieJar.toJson(),
     'accessKey': accessKey,
     'refresh': refresh,
     'buvid': buvid,
     'type': type.map((i) => i.index).toList(),
+    'expires_in': ?expiresIn,
   };
 
   late final String _midStr = cookieJar
@@ -125,24 +139,145 @@ class LoginAccount extends Account {
 
   late final Box<LoginAccount> _box = Accounts.account;
 
-  LoginAccount(
-    this.cookieJar,
-    this.accessKey,
-    this.refresh, [
+  LoginAccount({
+    required this.cookieJar,
+    this._accessKey,
+    this._refresh,
     Set<AccountType>? type,
     String? buvid,
-  ]) : type = type ?? {} {
+    this._expiresIn,
+  }) : type = type ?? {} {
     if (buvid != null) _buvid = buvid;
     cookieJar.setBuvid3();
   }
 
   factory LoginAccount.fromJson(Map json) => LoginAccount(
-    BiliCookieJar.fromJson(json['cookies']),
-    json['accessKey'],
-    json['refresh'],
-    (json['type'] as Iterable?)?.map((i) => AccountType.values[i]).toSet(),
-    json['buvid'],
+    cookieJar: BiliCookieJar.fromJson(json['cookies']),
+    accessKey: json['accessKey'],
+    refresh: json['refresh'],
+    type: (json['type'] as Iterable?)
+        ?.map((i) => AccountType.values[i])
+        .toSet(),
+    buvid: json['buvid'],
+    expiresIn: json['expires_in'],
   );
+
+  static int get _nowInSeconds => DateTime.now().millisecondsSinceEpoch ~/ 1000;
+
+  bool _refreshing = false;
+
+  // An old in-flight refresh must not overwrite a replacement login or restore
+  // an account removed while a request was pending.
+  bool get _isCurrent => !_hasDelete && identical(_box.get(_midStr), this);
+
+  static const _refreshThreshold = Duration(days: 5);
+
+  Future<void> refreshTokenIfNeeded({
+    AccountRefreshClient client = const RefreshHttp(),
+  }) async {
+    if (_refreshing ||
+        _accessKey?.isNotEmpty != true ||
+        _refresh?.isNotEmpty != true ||
+        !_isCurrent) {
+      return;
+    }
+    _refreshing = true;
+    try {
+      var expiresIn = _expiresIn;
+      if (expiresIn == null) {
+        final info = await client.oauthInfo(this);
+        if (!_isCurrent) return;
+        if (info case Success(:final response)) {
+          final lifetime = response['expires_in'];
+          if (lifetime is int && lifetime > 0) {
+            _expiresIn = expiresIn = _nowInSeconds + lifetime;
+            await onChange();
+          }
+        }
+      }
+      if (expiresIn == null ||
+          expiresIn - _nowInSeconds >= _refreshThreshold.inSeconds ||
+          !_isCurrent) {
+        return;
+      }
+
+      final refreshed = await client.refreshToken(this);
+      if (!_isCurrent) return;
+      if (refreshed case Success(:final response)) {
+        if (response['status'] != 0) return;
+        if (response['token_info']
+            case {
+              'access_token': final String newAccessKey,
+              'refresh_token': final String newRefreshToken,
+              'expires_in': final int lifetime,
+            }
+            when newAccessKey.isNotEmpty &&
+                newRefreshToken.isNotEmpty &&
+                lifetime > 0) {
+          if (response['cookie_info'] case {'cookies': final List cookies}) {
+            final newCookies = <String, String>{};
+            const allowedCookies = {
+              'SESSDATA',
+              'bili_jct',
+              'DedeUserID',
+              'DedeUserID__ckMd5',
+              'sid',
+            };
+            for (final item in cookies) {
+              if (item
+                  case {'name': final String name, 'value': final String value}
+                  when allowedCookies.contains(name)) {
+                newCookies[name] = value;
+              }
+            }
+            final session = newCookies['SESSDATA'];
+            if (session == null ||
+                session.isEmpty ||
+                newCookies['bili_jct']?.isNotEmpty != true ||
+                newCookies['DedeUserID'] != _midStr) {
+              return;
+            }
+
+            // Validate the complete response before confirming/inactivating the
+            // old credentials, then switch the in-memory account atomically.
+            final confirmed = await client.confirmRefresh(
+              this,
+              session: session,
+            );
+            if (!confirmed.isSuccess || !_isCurrent) return;
+            final now = _nowInSeconds;
+            _accessKey = newAccessKey;
+            _refresh = newRefreshToken;
+            _expiresIn = now + lifetime;
+            newCookies['b_nut'] = now.toString();
+            final domainCookies = (cookieJar.domainCookies['bilibili.com'] ??= {
+              '/': {},
+            })['/']!;
+            for (final entry in newCookies.entries) {
+              domainCookies[entry.key] = SerializableCookie(
+                Cookie(entry.key, entry.value)..setBiliDomain(),
+              );
+            }
+            // Both the CSRF accessor and cached gRPC metadata must use the
+            // newly installed credentials.
+            grpcHeaders.addAll(GrpcHeaders.newHeaders(this));
+            await onChange();
+
+            if (_isCurrent &&
+                type.contains(AccountType.main) &&
+                identical(Accounts.main, this)) {
+              await LoginUtils.setWebCookie(this);
+            }
+          }
+        }
+      }
+    } catch (_) {
+      // Refresh is best-effort. Keep the existing login on unsupported or
+      // failed requests; never print or copy raw token responses.
+    } finally {
+      _refreshing = false;
+    }
+  }
 
   @override
   int get hashCode => mid.hashCode;
@@ -211,9 +346,7 @@ class AnonymousAccount extends Account {
         final String b3 = data['b_3'];
         final String b4 = data['b_4'];
         final bnut = (DateTime.now().millisecondsSinceEpoch ~/ 1000).toString();
-        (cookieJar.domainCookies['bilibili.com'] ??= {
-            '/': {},
-          })['/']!
+        (cookieJar.domainCookies['bilibili.com'] ??= {'/': {}})['/']!
           ..['buvid3'] = SerializableCookie(
             Cookie('buvid3', b3)..setBiliDomain(),
           )

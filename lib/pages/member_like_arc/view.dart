@@ -4,6 +4,7 @@ import 'package:bilifox/common/style.dart';
 import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
 import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models_new/member/coin_like_arc/item.dart';
 import 'package:bilifox/pages/member_coin_arc/widgets/item.dart';
@@ -43,7 +44,6 @@ class _MemberLikeArcPageState extends State<MemberLikeArcPage> {
 
   @override
   Widget build(BuildContext context) {
-    final padding = MediaQuery.viewPaddingOf(context);
     return SimpleScaffold(
       appBar: AppBar(
         title: Text(
@@ -55,13 +55,10 @@ class _MemberLikeArcPageState extends State<MemberLikeArcPage> {
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            SliverPadding(
-              padding: EdgeInsets.only(
-                top: 7,
-                left: Style.safeSpace + padding.left,
-                right: Style.safeSpace + padding.right,
-                bottom: padding.bottom + 100,
-              ),
+            ViewSliverSafeArea.all(
+              minTop: 7,
+              minLeft: Style.safeSpace,
+              minRight: Style.safeSpace,
               sliver: Obx(() => _buildBody(_ctr.loadingState.value)),
             ),
           ],
