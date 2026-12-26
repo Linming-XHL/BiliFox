@@ -27,6 +27,7 @@ import 'package:bilifox/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:bilifox/plugin/pl_player/models/play_repeat.dart';
 import 'package:bilifox/plugin/pl_player/models/play_status.dart';
 import 'package:bilifox/plugin/pl_player/models/video_fit_type.dart';
+import 'package:bilifox/plugin/pl_player/models/video_output_size.dart';
 import 'package:bilifox/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:bilifox/plugin/pl_player/utils/fullscreen.dart';
 import 'package:bilifox/plugin/pl_player/widgets/screenshot_layout.dart';
@@ -1062,11 +1063,40 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
   }
 
+  /// Supplies the observed video-out-params to the desktop texture backend.
+  /// The native render thread can then avoid synchronous calls into libmpv to
+  /// find the same width/height on every frame. Empty params reset automatic
+  /// sizing during unload; each new track/resolution/rotation supplies its own
+  /// full-size texture dimensions (not a viewport or quality cap).
+  Future<void> _updateDesktopVideoOutputSize(
+    VideoController controller,
+    VideoParams params,
+  ) async {
+    if (!identical(_videoController, controller) || _subscriptions == null) {
+      return;
+    }
+    final size = naturalVideoOutputSize(
+      displayWidth: params.dw,
+      displayHeight: params.dh,
+      rotation: params.rotate,
+    );
+    try {
+      await controller.setSize(width: size?.width, height: size?.height);
+    } catch (error) {
+      if (kDebugMode) debugPrint('Video output size update failed: $error');
+    }
+  }
+
   /// 播放事件监听
   void _startListeners(NativePlayer player) {
     assert(_subscriptions == null);
     final stream = player.stream;
+    final controller = _videoController!;
     _subscriptions = [
+      if (Platform.isLinux || Platform.isWindows)
+        stream.videoParams.listen(
+          (params) => _updateDesktopVideoOutputSize(controller, params),
+        ),
       if (Platform.isAndroid)
         stream.videoParams.listen((_) => _updateAndroidRefreshRate(player)),
 
