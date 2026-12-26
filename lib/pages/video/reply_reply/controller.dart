@@ -295,15 +295,19 @@ class VideoReplyReplyController extends ReplyController
 
   @override
   void queryBySort() {
-    if (replyTree.rawValue != null) return;
+    if (showReplyTree) return;
     super.queryBySort();
   }
 
   @override
   Future<void> onRefresh() async {
-    if (replyTree.rawValue != null) return Future.syncValue(null);
+    if (showReplyTree) return Future.syncValue(null);
+    _cancelReplyTimer();
     if (_inflightReply != null) await _inflightReply;
     _cancelReplyTimer();
+    // Refreshing the normal list invalidates the old cached reply tree.
+    showReplyTree = false;
+    replyTree.value = null;
     return super.onRefresh();
   }
 

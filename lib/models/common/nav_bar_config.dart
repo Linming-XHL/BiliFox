@@ -1,4 +1,4 @@
-import 'package:bilifox/common/widgets/custom_icon.dart';
+import 'package:bilifox/common/widgets/icon/custom_icons.dart';
 import 'package:bilifox/models/common/enum_with_label.dart';
 import 'package:bilifox/pages/dynamics/view.dart';
 import 'package:bilifox/pages/home/view.dart';

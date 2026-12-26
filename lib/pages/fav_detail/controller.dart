@@ -12,13 +12,11 @@ import 'package:bilifox/pages/common/common_list_controller.dart';
 import 'package:bilifox/pages/common/multi_select/base.dart';
 import 'package:bilifox/pages/common/multi_select/multi_select_controller.dart';
 import 'package:bilifox/pages/common/page_order/page_order_mixin.dart';
+import 'package:bilifox/pages/common/play_all_btn_mixin.dart';
 import 'package:bilifox/pages/fav_sort/view.dart';
 import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/extension/scroll_controller_ext.dart';
 import 'package:bilifox/utils/page_utils.dart';
-import 'package:bilifox/utils/storage.dart';
-import 'package:bilifox/utils/storage_key.dart';
-import 'package:bilifox/utils/storage_pref.dart';
 import 'package:flutter/widgets.dart' show Text, ValueChanged;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -78,7 +76,7 @@ mixin BaseFavController
 
 class FavDetailController
     extends MultiSelectController<FavDetailData, FavDetailItemModel>
-    with BaseFavController, PageOrderMixin {
+    with BaseFavController, PlayAllBtnMixin, PageOrderMixin {
   @override
   late int mediaId;
   late String heroTag;
@@ -90,15 +88,6 @@ class FavDetailController
   bool get isOwner => _isOwner.value;
 
   late final account = Accounts.main;
-
-  late double dx = 0;
-  late final RxBool isPlayAll = Pref.enablePlayAll.obs;
-
-  void setIsPlayAll(bool isPlayAll) {
-    if (this.isPlayAll.value == isPlayAll) return;
-    this.isPlayAll.value = isPlayAll;
-    GStorage.setting.put(SettingBoxKey.enablePlayAll, isPlayAll);
-  }
 
   @override
   int get count => folderInfo.value.mediaCount;

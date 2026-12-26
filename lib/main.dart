@@ -25,6 +25,7 @@ import 'package:bilifox/utils/device_utils.dart';
 import 'package:bilifox/utils/extension/core_palettes_ext.dart';
 import 'package:bilifox/utils/extension/theme_ext.dart';
 import 'package:bilifox/utils/font_utils.dart';
+import 'package:bilifox/utils/global_data.dart';
 import 'package:bilifox/utils/ios/pip_helper.dart';
 import 'package:bilifox/utils/json_file_handler.dart';
 import 'package:bilifox/utils/max_screen_size.dart';
@@ -129,7 +130,7 @@ void main() async {
   if (PlatformUtils.isMobile) {
     if (Platform.isAndroid) MaxScreenSize.init();
     await Future.wait([
-      if (Pref.horizontalScreen) ?fullMode() else ?portraitUpMode(),
+      if (GlobalData().horizontalScreen) ?fullMode() else ?portraitUpMode(),
       setupServiceLocator(),
       if (Platform.isIOS) IOSPipHelper.init(),
     ]);
@@ -232,8 +233,8 @@ void _showDesktopWindow() {
     if (useContentUnderTitleBar) window.setContentUnderTitleBar(true);
     if (Pref.isWindowMaximized) window.maximize();
     void show([_]) => window
-      ..focus()
-      ..show();
+      ..show()
+      ..focus();
     switch (WidgetsBinding.instance.schedulerPhase) {
       case .idle || .postFrameCallbacks:
         WidgetsBinding.instance.scheduleFrameCallback(show);
@@ -368,11 +369,12 @@ class MyApp extends StatelessWidget {
     }
     child = GlassScope(child: child);
     if (PlatformUtils.isDesktop) {
-      return BackDetector(
+      child = BackDetector(
         onBack: _onBack,
         child: child,
       );
     }
+    tmpPadding = null;
     return child;
   }
 

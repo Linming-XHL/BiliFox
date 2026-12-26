@@ -1,6 +1,7 @@
 import 'package:bilifox/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:bilifox/common/widgets/loading_widget/loading_widget.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/grpc/bilibili/app/im/v1.pb.dart'
     show IMSettingType, Setting;
 import 'package:bilifox/http/loading_state.dart';
@@ -164,21 +165,25 @@ class _WhisperSettingsPageState extends State<WhisperSettingsPage> {
         return Builder(
           builder: (context) {
             final keys = response.keys.toList()..sort();
-            return ListView.separated(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
-              ),
-              itemCount: keys.length,
-              itemBuilder: (context, index) {
-                final key = keys[index];
-                final item = response[key]!;
-                return ImSettingsItem(
-                  item: item,
-                  onSet: () => onSet(key, response, item),
-                  onRedirect: () => onRedirect(theme, key, response, item),
-                );
-              },
-              separatorBuilder: (context, index) => divider,
+            return CustomScrollView(
+              slivers: [
+                ViewSliverSafeArea.bottom(
+                  sliver: SliverList.separated(
+                    itemCount: keys.length,
+                    itemBuilder: (context, index) {
+                      final key = keys[index];
+                      final item = response[key]!;
+                      return ImSettingsItem(
+                        item: item,
+                        onSet: () => onSet(key, response, item),
+                        onRedirect: () =>
+                            onRedirect(theme, key, response, item),
+                      );
+                    },
+                    separatorBuilder: (context, index) => divider,
+                  ),
+                ),
+              ],
             );
           },
         );

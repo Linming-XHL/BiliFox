@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:bilifox/http/request_options.dart';
+
 import 'package:dio/dio.dart';
 import 'package:http2/http2.dart';
 
@@ -12,7 +14,8 @@ class RetryInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    if (err.requestOptions.responseType == ResponseType.stream) {
+    if (err.requestOptions.extra[sensitiveRequestExtraKey] == true ||
+        err.requestOptions.responseType == ResponseType.stream) {
       return handler.next(err);
     }
     if (err.response != null) {

@@ -1,5 +1,6 @@
 import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
 import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models_new/fav/fav_folder/list.dart';
 import 'package:bilifox/pages/fav/video/controller.dart';
@@ -32,11 +33,8 @@ class _FavVideoPageState extends State<FavVideoPage>
         controller: _favController.scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          SliverPadding(
-            padding: EdgeInsets.only(
-              top: 7,
-              bottom: 100 + MediaQuery.viewPaddingOf(context).bottom,
-            ),
+          ViewSliverSafeArea.bottom(
+            minTop: 7,
             sliver: Obx(
               () => _buildBody(_favController.loadingState.value),
             ),

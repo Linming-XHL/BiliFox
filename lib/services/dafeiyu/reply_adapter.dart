@@ -5,7 +5,7 @@
 ///
 /// 字段对应上游 dafeiyu-cleaner（MIT，提交 3286603…）在
 /// `src/main-world.js` 里从评论组件读取的字段：
-/// - `mid` / `uname` / `level` / `verify` / `vip` / `avatar` ← `member`
+/// - `mid` / `uname` / `level` / `verify` / `vip` / `avatar` ← `memberV2`（旧接口回退到 `member`）
 /// - `text` ← `content.message`
 /// - `ats` ← `content.atNameToMid`
 /// - `rpid` / `root` / `parent` ← `ReplyInfo` 自身
@@ -30,23 +30,39 @@ int fishVipValue(int vipType, int vipStatus) => vipStatus > 0 ? vipType : 0;
 /// 单条评论转换。
 ///
 /// [rootId] 为空表示顶层评论；楼中楼回复需要传入所属根评论 id。
-FishReply? fishReplyFromGrpc(
-  ReplyInfo item, {
-  String? rootId,
-}) {
+FishReply? fishReplyFromGrpc(ReplyInfo item, {String? rootId}) {
   final id = item.id.toString();
   final mid = item.mid.toString();
   if (id.isEmpty || id == '0' || mid.isEmpty || mid == '0') return null;
 
   final member = item.member;
-  final name = member.name.isEmpty ? mid : member.name;
+  final v2 = item.memberV2;
+  final basic = v2.basic;
+  final vip = v2.vip;
+  final official = v2.official;
+  final name = basic.name.isNotEmpty
+      ? basic.name
+      : member.name.isNotEmpty
+      ? member.name
+      : mid;
+  final avatar = basic.face.isNotEmpty ? basic.face : member.face;
   final account = FishAccount(
     id: mid,
     name: name,
-    level: member.level.toInt(),
-    official: member.officialVerifyType.toInt(),
-    vip: fishVipValue(member.vipType.toInt(), member.vipStatus.toInt()),
-    avatar: member.face.isEmpty ? null : member.face,
+    level: basic.hasLevel()
+        ? basic.level.toInt()
+        : member.hasLevel()
+        ? member.level.toInt()
+        : null,
+    official: official.hasVerifyType()
+        ? official.verifyType.toInt()
+        : member.hasOfficialVerifyType()
+        ? member.officialVerifyType.toInt()
+        : null,
+    vip: v2.hasVip()
+        ? fishVipValue(vip.type.toInt(), vip.status.toInt())
+        : fishVipValue(member.vipType.toInt(), member.vipStatus.toInt()),
+    avatar: avatar.isEmpty ? null : avatar,
   );
 
   final text = item.content.message;

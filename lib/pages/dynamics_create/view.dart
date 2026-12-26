@@ -3,10 +3,10 @@ import 'dart:math' show max;
 import 'package:bilifox/common/style.dart';
 import 'package:bilifox/common/widgets/button/icon_button.dart';
 import 'package:bilifox/common/widgets/button/toolbar_icon_button.dart';
-import 'package:bilifox/common/widgets/custom_icon.dart';
 import 'package:bilifox/common/widgets/draggable_sheet/dyn.dart';
 import 'package:bilifox/common/widgets/flutter/text_field/controller.dart';
 import 'package:bilifox/common/widgets/flutter/text_field/text_field.dart';
+import 'package:bilifox/common/widgets/icon/custom_icons.dart';
 import 'package:bilifox/common/widgets/pair.dart';
 import 'package:bilifox/common/widgets/scroll_physics.dart'
     show platformClampingPhysics;

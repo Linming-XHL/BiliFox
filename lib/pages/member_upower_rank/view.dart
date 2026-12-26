@@ -6,6 +6,8 @@ import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
 import 'package:bilifox/common/widgets/loading_widget/loading_widget.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:bilifox/common/widgets/scroll_physics.dart' show tabBarView;
+import 'package:bilifox/common/widgets/view_safe_area.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models/common/image_type.dart';
 import 'package:bilifox/models_new/upower_rank/rank_info.dart';
@@ -70,15 +72,13 @@ class _UpowerRankPageState extends State<UpowerRankPage>
   Widget build(BuildContext context) {
     super.build(context);
     final theme = Theme.of(context);
-    final padding = MediaQuery.viewPaddingOf(context);
     final child = refreshIndicator(
       onRefresh: _controller.onRefresh,
       child: CustomScrollView(
         controller: _controller.scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          SliverPadding(
-            padding: EdgeInsets.only(bottom: padding.bottom + 100),
+          ViewSliverSafeArea.bottom(
             sliver: Obx(
               () => _buildBody(theme, _controller.loadingState.value),
             ),
@@ -105,8 +105,7 @@ class _UpowerRankPageState extends State<UpowerRankPage>
             const SizedBox(width: 12),
           ],
         ),
-        body: Padding(
-          padding: EdgeInsets.only(left: padding.left, right: padding.right),
+        body: ViewSafeArea.horizontal(
           child: Obx(
             () {
               final tabs = _controller.tabs.value;

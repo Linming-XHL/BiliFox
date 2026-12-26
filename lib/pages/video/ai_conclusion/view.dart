@@ -1,4 +1,5 @@
 import 'package:bilifox/common/widgets/gesture/tap_gesture_recognizer.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/models_new/video/video_ai_conclusion/model_result.dart';
 import 'package:bilifox/pages/common/slide/common_slide_page.dart';
 import 'package:bilifox/pages/video/controller.dart';
@@ -52,14 +53,11 @@ class AiConclusionPanel extends CommonSlidePage {
               ),
           ],
           if (hasOutline)
-            SliverPadding(
-              padding: EdgeInsets.only(
-                left: 14,
-                right: 14,
-                bottom: !tap
-                    ? 0
-                    : MediaQuery.viewPaddingOf(context).bottom + 100,
-              ),
+            ViewSliverSafeArea.only(
+              minLeft: 14,
+              minRight: 14,
+              bottom: tap,
+              minBottom: tap ? 100 : 0,
               sliver: SliverList.builder(
                 itemCount: outline.length,
                 itemBuilder: (context, index) {

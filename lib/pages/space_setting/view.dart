@@ -1,7 +1,6 @@
-import 'dart:math';
-
 import 'package:bilifox/common/widgets/loading_widget/loading_widget.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models_new/space_setting/privacy.dart';
 import 'package:bilifox/pages/space_setting/controller.dart';
@@ -41,10 +40,8 @@ class _SpaceSettingPageState extends State<SpaceSettingPage> {
             ? scrollErrorWidget(onReload: _controller.onReload)
             : Builder(
                 builder: (context) {
-                  final padding = MediaQuery.viewPaddingOf(context);
                   final divider = Divider(
                     height: 1,
-                    indent: max(16, padding.left),
                     color: theme.colorScheme.outline.withValues(alpha: 0.1),
                   );
                   final dividerL = SliverToBoxAdapter(
@@ -81,9 +78,7 @@ class _SpaceSettingPageState extends State<SpaceSettingPage> {
                         separatorBuilder: (context, index) => divider,
                       ),
                       dividerL,
-                      SliverToBoxAdapter(
-                        child: SizedBox(height: padding.bottom + 100),
-                      ),
+                      const ViewSliverSafeArea.bottom(),
                     ],
                   );
                 },

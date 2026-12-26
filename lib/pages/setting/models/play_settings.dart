@@ -1,6 +1,6 @@
 import 'dart:io' show Platform;
 
-import 'package:bilifox/common/widgets/custom_icon.dart';
+import 'package:bilifox/common/widgets/icon/custom_icons.dart';
 import 'package:bilifox/common/widgets/image_grid/image_grid_view.dart';
 import 'package:bilifox/models/common/audio_normalization.dart';
 import 'package:bilifox/models/common/super_chat_type.dart';
@@ -17,6 +17,7 @@ import 'package:bilifox/services/service_locator.dart';
 import 'package:bilifox/utils/android/android_helper.dart';
 import 'package:bilifox/utils/desktop/window_controller.dart';
 import 'package:bilifox/utils/extension/num_ext.dart';
+import 'package:bilifox/utils/global_data.dart';
 import 'package:bilifox/utils/ios/pip_helper.dart';
 import 'package:bilifox/utils/platform_utils.dart';
 import 'package:bilifox/utils/storage.dart';
@@ -179,13 +180,13 @@ List<SettingsModel> get playSettings => [
     title: '横屏分P/合集列表显示在Tab栏',
     leading: const Icon(Icons.format_list_numbered_rtl_sharp),
     setKey: SettingBoxKey.horizontalSeasonPanel,
-    defaultVal: Pref.horizontalScreen,
+    defaultVal: GlobalData().horizontalScreen,
   ),
   SwitchModel(
     title: '横屏播放页在侧栏打开UP主页',
     leading: const Icon(Icons.account_circle_outlined),
     setKey: SettingBoxKey.horizontalMemberPage,
-    defaultVal: Pref.horizontalScreen,
+    defaultVal: GlobalData().horizontalScreen,
   ),
   SwitchModel(
     title: '横屏在侧栏打开图片预览',

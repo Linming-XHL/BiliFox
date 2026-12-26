@@ -9,6 +9,8 @@ import 'package:bilifox/models/dynamics/result.dart';
 import 'package:bilifox/models/dynamics/vote_model.dart';
 import 'package:bilifox/utils/color_utils.dart';
 import 'package:bilifox/utils/parse_int.dart';
+import 'package:bilifox/utils/parse_string.dart';
+import 'package:flutter/foundation.dart' show Brightness;
 
 class ArticleContentModel {
   int? align;
@@ -61,25 +63,27 @@ class Pic {
   num? size;
   String? liveUrl;
   bool? isLongPic;
+  String? comment;
 
   Pic.fromJson(Map<String, dynamic> json) {
     url = json['url'];
     width = parseDimension(json['width']);
     height = parseDimension(json['height']);
-    size = parseDimension(json['size']);
+    if (json['size'] case num size) {
+      this.size = size * 1024;
+    }
     pics = (json['pics'] as List?)?.map((item) => Pic.fromJson(item)).toList();
     style = json['style'];
     liveUrl = json['live_url'];
     if (width != null && height != null) {
       isLongPic = (height! / width!) > common_style.Style.imgMaxRatio;
     }
+    comment = nonNullOrEmptyString(json['comment']);
   }
 }
 
 class Line {
-  Line({
-    this.pic,
-  });
+  Line({this.pic});
   Pic? pic;
 
   Line.fromJson(Map<String, dynamic> json) {
@@ -88,9 +92,7 @@ class Line {
 }
 
 class Format {
-  Format({
-    this.align,
-  });
+  Format({this.align});
   int? align;
 
   Format.fromJson(Map<String, dynamic> json) {
@@ -99,9 +101,7 @@ class Format {
 }
 
 class Text {
-  Text({
-    this.nodes,
-  });
+  Text({this.nodes});
   List<Node>? nodes;
 
   Text.fromJson(Map<String, dynamic> json) {
@@ -114,6 +114,7 @@ class Text {
 class Node {
   int? nodeType;
   Word? word;
+  Link? link;
   Rich? rich;
   Formula? formula;
   String? type;
@@ -121,6 +122,9 @@ class Node {
   Node.fromJson(Map<String, dynamic> json) {
     nodeType = json['node_type'];
     word = json['word'] == null ? null : Word.fromJson(json['word']);
+    link = json['link'] is Map<String, dynamic>
+        ? Link.fromJson(json['link'])
+        : null;
     rich = json['rich'] == null ? null : Rich.fromJson(json['rich']);
     formula = json['formula'] == null
         ? null
@@ -137,11 +141,41 @@ class Formula {
   }
 }
 
+class Link {
+  String? showText;
+  String? link;
+  Style? style;
+
+  Link.fromJson(Map<String, dynamic> json) {
+    showText = json['show_text'] is String ? json['show_text'] : null;
+    link = json['link'] is String ? json['link'] : null;
+    style = json['style'] == null ? null : Style.fromJson(json['style']);
+  }
+
+  double get effectiveFontSize => _fontLevel2Size(style?.fontLevel);
+}
+
+final _hexColor = RegExp(r'^#[0-9a-fA-F]{6}$');
+final _cssVarColor = RegExp(r'^var\([^,]+,\s*(#[0-9a-fA-F]{6})\s*\)$');
+
+int? _parseColor(dynamic rawColor) {
+  if (rawColor is! String) return null;
+  final value = rawColor.trim();
+  final hex = _hexColor.hasMatch(value)
+      ? value
+      : _cssVarColor.firstMatch(value)?.group(1);
+  // Unsupported or malformed API color values should use the theme default.
+  return hex == null ? null : ColourUtils.parse2Int(hex);
+}
+
 class Word {
   String? words;
   double? fontSize;
   Style? style;
   int? color;
+  int? darkColor;
+  int? adaptiveColor(Brightness brightness) =>
+      brightness == .dark ? darkColor ?? color : color;
   String? fontLevel;
 
   Word.fromJson(Map<String, dynamic> json) {
@@ -150,10 +184,8 @@ class Word {
       fontSize = rawSize.toDouble();
     }
     style = json['style'] == null ? null : Style.fromJson(json['style']);
-    if (json['color'] case final String rawColor
-        when rawColor.startsWith('#')) {
-      color = ColourUtils.parse2Int(rawColor);
-    }
+    color = _parseColor(json['color']);
+    darkColor = _parseColor(json['dark_color']);
     fontLevel = json['font_level'];
   }
 
@@ -161,7 +193,8 @@ class Word {
   //   "small"   → 13px
   //   "regular" → 16px（与旧版 HTML 专栏基准一致）
   //   其余/null → 同 regular
-  double get effectiveFontSize => fontSize ?? _fontLevel2Size(fontLevel);
+  double get effectiveFontSize =>
+      fontSize ?? _fontLevel2Size(style?.fontLevel ?? fontLevel);
 }
 
 double _fontLevel2Size(String? fontLevel) => switch (fontLevel) {
@@ -171,11 +204,7 @@ double _fontLevel2Size(String? fontLevel) => switch (fontLevel) {
 };
 
 class Style {
-  Style({
-    this.bold,
-    this.italic,
-    this.strikethrough,
-  });
+  Style({this.bold, this.italic, this.strikethrough});
   bool? bold;
   bool? italic;
   bool? strikethrough;
@@ -421,10 +450,7 @@ class Common {
 }
 
 class ItemNull {
-  ItemNull({
-    this.icon,
-    this.text,
-  });
+  ItemNull({this.icon, this.text});
   String? icon;
   String? text;
 
@@ -435,9 +461,7 @@ class ItemNull {
 }
 
 class LinkCard {
-  LinkCard({
-    this.card,
-  });
+  LinkCard({this.card});
   Card? card;
 
   LinkCard.fromJson(Map<String, dynamic> json) {

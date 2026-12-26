@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:bilifox/common/constants.dart';
 import 'package:bilifox/common/style.dart';
 import 'package:bilifox/common/widgets/badge.dart';
-import 'package:bilifox/common/widgets/emote_tooltip.dart';
+import 'package:bilifox/common/widgets/emote_tooltip_builder.dart';
 import 'package:bilifox/common/widgets/gesture/tap_gesture_recognizer.dart';
 import 'package:bilifox/common/widgets/image/network_img_layer.dart';
 import 'package:bilifox/common/widgets/image_viewer/hero.dart';
@@ -18,7 +18,6 @@ import 'package:bilifox/pages/article/view.dart';
 import 'package:bilifox/utils/app_scheme.dart';
 import 'package:bilifox/utils/date_utils.dart';
 import 'package:bilifox/utils/duration_utils.dart';
-import 'package:bilifox/utils/extension/num_ext.dart';
 import 'package:bilifox/utils/id_utils.dart';
 import 'package:bilifox/utils/image_utils.dart';
 import 'package:bilifox/utils/page_utils.dart';
@@ -212,11 +211,7 @@ class ChatItem extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            NetworkImgLayer(
-              width: 220,
-              height: 123.75,
-              src: content['cover'],
-            ),
+            NetworkImgLayer(width: 220, height: 123.75, src: content['cover']),
             const SizedBox(height: 6),
             Text(
               content['title'] ?? "",
@@ -248,10 +243,8 @@ class ChatItem extends StatelessWidget {
   Widget msgTypeArticleCard_12(dynamic content, Color textColor) {
     return GestureDetector(
       behavior: .opaque,
-      onTap: () => ArticlePage.toArticlePage(
-        id: content['rid'].toString(),
-        type: .read,
-      ),
+      onTap: () =>
+          ArticlePage.toArticlePage(id: content['rid'].toString(), type: .read),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -260,11 +253,7 @@ class ChatItem extends StatelessWidget {
             Row(
               children: [
                 for (final url in urls)
-                  NetworkImgLayer(
-                    width: 130,
-                    height: 73.125,
-                    src: url,
-                  ),
+                  NetworkImgLayer(width: 130, height: 73.125, src: url),
               ],
             ),
             const SizedBox(height: 6),
@@ -418,86 +407,80 @@ class ChatItem extends StatelessWidget {
           borderRadius: Style.mdRadius,
           color: theme.colorScheme.onInverseSurface,
         ),
-        child: LayoutBuilder(
-          builder: (_, constrains) {
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () async {
-                try {
-                  SmartDialog.showLoading();
-                  final bvid = content["bvid"];
-                  final res = await SearchHttp.ab2cWithDimension(bvid: bvid);
-                  final cid = res?.cid;
-                  SmartDialog.dismiss();
-                  if (cid != null) {
-                    PageUtils.toVideoPage(
-                      bvid: bvid,
-                      cid: cid,
-                      cover: content['cover'],
-                      dimension: res!.dimension,
-                      // title: res.title,
-                    );
-                  }
-                } catch (err) {
-                  SmartDialog.dismiss();
-                  SmartDialog.showToast(err.toString());
-                }
-              },
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: GestureDetector(
+          behavior: .opaque,
+          onTap: () async {
+            try {
+              SmartDialog.showLoading();
+              final bvid = content["bvid"];
+              final res = await SearchHttp.ab2cWithDimension(bvid: bvid);
+              final cid = res?.cid;
+              SmartDialog.dismiss();
+              if (cid != null) {
+                PageUtils.toVideoPage(
+                  bvid: bvid,
+                  cid: cid,
+                  cover: content['cover'],
+                  dimension: res!.dimension,
+                  // title: res.title,
+                );
+              }
+            } catch (err) {
+              SmartDialog.dismiss();
+              SmartDialog.showToast(err.toString());
+            }
+          },
+          child: Column(
+            crossAxisAlignment: .stretch,
+            children: [
+              Stack(
+                clipBehavior: .none,
                 children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      NetworkImgLayer(
-                        width: constrains.maxWidth,
-                        height: constrains.maxWidth / Style.aspectRatio16x9,
-                        src: content['cover'],
-                        borderRadius: const .vertical(top: Style.imgRadius),
-                      ),
-                      PBadge(
-                        left: 6,
-                        bottom: 6,
-                        type: .gray,
-                        text: content['times'] == 0
-                            ? '--:--'
-                            : DurationUtils.formatDuration(content['times']),
-                      ),
-                    ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    child: Text(
-                      content['times'] == 0 ? '内容已失效' : content['title'],
-                      style: TextStyle(
-                        letterSpacing: 0.6,
-                        height: 1.5,
-                        color: textColor,
-                        fontWeight: FontWeight.bold,
-                      ),
+                  AspectRatio(
+                    aspectRatio: Style.aspectRatio16x9,
+                    child: NetworkImgLayer.adaptive(
+                      src: content['cover'],
+                      borderRadius: const .vertical(top: Style.imgRadius),
                     ),
                   ),
-                  if (attachMsg?.isNotEmpty ?? false)
-                    Container(
-                      margin: const .fromLTRB(12, 0, 12, 8),
-                      padding: const .symmetric(horizontal: 11, vertical: 3.5),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surface,
-                        borderRadius: const .all(.circular(6)),
-                      ),
-                      child: msgTypeText_1(
-                        theme,
-                        content: content['attach_msg'],
-                        textColor: textColor,
-                      ),
-                    ),
+                  PBadge(
+                    left: 6,
+                    bottom: 6,
+                    type: .gray,
+                    text: content['times'] == 0
+                        ? '--:--'
+                        : DurationUtils.formatDuration(content['times']),
+                  ),
                 ],
               ),
-            );
-          },
+              Padding(
+                padding: const .symmetric(horizontal: 12, vertical: 8),
+                child: Text(
+                  content['times'] == 0 ? '内容已失效' : content['title'],
+                  style: TextStyle(
+                    letterSpacing: 0.6,
+                    height: 1.5,
+                    color: textColor,
+                    fontWeight: .bold,
+                  ),
+                ),
+              ),
+              if (attachMsg?.isNotEmpty ?? false)
+                Container(
+                  margin: const .fromLTRB(12, 0, 12, 8),
+                  padding: const .symmetric(horizontal: 11, vertical: 3.5),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface,
+                    borderRadius: const .all(.circular(6)),
+                  ),
+                  child: msgTypeText_1(
+                    theme,
+                    content: content['attach_msg'],
+                    textColor: textColor,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -527,9 +510,7 @@ class ChatItem extends StatelessWidget {
           }
           bvid ??= IdUtils.av2bv(aid);
           SmartDialog.showLoading();
-          final res = await SearchHttp.ab2cWithDimension(
-            bvid: bvid,
-          );
+          final res = await SearchHttp.ab2cWithDimension(bvid: bvid);
           final cid = res?.cid;
           SmartDialog.dismiss();
           if (cid != null) {
@@ -576,11 +557,7 @@ class ChatItem extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          NetworkImgLayer(
-            width: 220,
-            height: 123.75,
-            src: content['thumb'],
-          ),
+          NetworkImgLayer(width: 220, height: 123.75, src: content['thumb']),
           const SizedBox(height: 6),
           Text(
             content['title'] ?? "",
@@ -633,10 +610,7 @@ class ChatItem extends StatelessWidget {
       src: url,
     );
     if (ratio <= Style.imgMaxRatio) {
-      child = fromHero(
-        tag: url,
-        child: child,
-      );
+      child = fromHero(tag: url, child: child);
     }
     return GestureDetector(
       onTap: () => PageUtils.imageView(imgList: [SourceModel(url: url)]),
@@ -738,9 +712,7 @@ class ChatItem extends StatelessWidget {
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => BiliFoxScheme.routePushFromUrl(uri),
-            child: Text(
-              text != null && text.isNotEmpty ? text : '查看详情',
-            ),
+            child: Text(text != null && text.isNotEmpty ? text : '查看详情'),
           ),
         ];
       }
@@ -797,34 +769,20 @@ class ChatItem extends StatelessWidget {
 
   Widget msgTypePictureCard_13(dynamic content) {
     final String? url = content['jump_url'];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final maxWidth = math.max(400.0, constraints.maxWidth);
-        Widget child = ClipRRect(
-          borderRadius: Style.mdRadius,
-          child: CachedNetworkImage(
-            width: maxWidth,
-            gaplessPlayback: true,
-            memCacheWidth: maxWidth.cacheSize(context),
-            imageUrl: ImageUtils.thumbnailUrl(content['pic_url']),
-            placeholder: (_, _) => const SizedBox.shrink(),
-          ),
-        );
-        if (url != null && url.isNotEmpty) {
-          child = GestureDetector(
-            onTap: () => BiliFoxScheme.routePushFromUrl(url),
-            child: child,
-          );
-        }
-        return Align(
-          alignment: Alignment.topCenter,
-          child: SizedBox(
-            width: maxWidth,
-            child: child,
-          ),
-        );
-      },
+    Widget child = ClipRRect(
+      borderRadius: Style.mdRadius,
+      child: CachedNetworkImage(
+        gaplessPlayback: true,
+        imageUrl: ImageUtils.thumbnailUrl(content['pic_url']),
+      ),
     );
+    if (url != null && url.isNotEmpty) {
+      child = GestureDetector(
+        onTap: () => BiliFoxScheme.routePushFromUrl(url),
+        child: child,
+      );
+    }
+    return SizedBox(width: 400.0, child: child);
   }
 
   Widget def(Color textColor, {err}) {

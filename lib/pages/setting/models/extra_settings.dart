@@ -1,11 +1,11 @@
 import 'dart:io' show Platform, Directory;
 
-import 'package:bilifox/common/widgets/custom_icon.dart';
 import 'package:bilifox/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart'
     show RefreshIndicator, displacement, refreshDragExtent;
 import 'package:bilifox/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart'
     show deviceTouchSlop, touchSlopH;
+import 'package:bilifox/common/widgets/icon/custom_icons.dart';
 import 'package:bilifox/common/widgets/image_grid/image_grid_view.dart'
     show ImageGridView, ImageModel;
 import 'package:bilifox/http/fav.dart';
@@ -303,12 +303,14 @@ void _showDownPathDialog(BuildContext context, VoidCallback setState) {
         DialogOption(
           onPressed: () async {
             Get.back();
-            final path = await FilePicker.getDirectoryPath(
+            final uri = await FilePicker.pickDirectory(
               initialDirectory: Directory(downloadPath).existsSync()
                   ? downloadPath
                   : null,
             );
-            if (path == null || path == downloadPath) return;
+            if (uri == null) return;
+            final path = uri.toFilePath();
+            if (path == downloadPath) return;
             downloadPath = path;
             setState();
             Get.find<DownloadService>().initDownloadList();

@@ -5,6 +5,8 @@ import 'package:bilifox/common/sliver_single_child_delegate.dart';
 import 'package:bilifox/common/widgets/button/more_btn.dart';
 import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
 import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/common/widgets/view_safe_area.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models_new/follow/list.dart';
 import 'package:bilifox/pages/follow/child/child_controller.dart';
@@ -76,9 +78,7 @@ class _FollowChildPageState extends State<FollowChildPage>
   Widget build(BuildContext context) {
     super.build(context);
     final colorScheme = ColorScheme.of(context);
-    final padding = MediaQuery.viewPaddingOf(context);
-    return Padding(
-      padding: EdgeInsets.only(left: padding.left, right: padding.right),
+    return ViewSafeArea.horizontal(
       child: refreshIndicator(
         onRefresh: _followController.onRefresh,
         child: CustomScrollView(
@@ -92,8 +92,7 @@ class _FollowChildPageState extends State<FollowChildPage>
                   _followController.sameState.value,
                 ),
               ),
-            SliverPadding(
-              padding: EdgeInsets.only(bottom: padding.bottom + 100),
+            ViewSliverSafeArea.bottom(
               sliver: Obx(
                 () => _buildBody(_followController.loadingState.value),
               ),

@@ -3,6 +3,7 @@ import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
 import 'package:bilifox/common/widgets/loading_widget/loading_widget.dart';
 import 'package:bilifox/common/widgets/scroll_physics.dart'
     show platformAlwaysClampingPhysics;
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/grpc/bilibili/app/dynamic/v2.pb.dart' show DynamicItem;
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/pages/common/dyn/common_dyn_page.dart';
@@ -58,10 +59,7 @@ class DynRepostPage extends StatelessWidget {
           ? platformAlwaysClampingPhysics
           : const AlwaysScrollableScrollPhysics(),
       slivers: [
-        SliverPadding(
-          padding: .only(
-            bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
-          ),
+        ViewSliverSafeArea.bottom(
           sliver: Obx(() => buildBody(controller.loadingState.value)),
         ),
       ],

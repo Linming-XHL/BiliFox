@@ -66,7 +66,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
 
   final fromViewAid = Get.parameters['from_view_aid'];
 
-  final scrollKey = GlobalKey<ExtendedNestedScrollViewState>();
+  final nestedKey = GlobalKey<ExtendedNestedScrollViewState>();
 
   /// 大肥鱼空间鉴定结果。插件开启时自动做离线鉴定，供昵称旁药丸展示。
   /// null 表示未开启、鉴定中或资料卡不可用。
@@ -328,7 +328,7 @@ class MemberController extends CommonDataController<SpaceData, SpaceData?>
 
   void onTapTab(int value) {
     if (tabController?.indexIsChanging == false) {
-      scrollKey.currentState?.animToTop();
+      nestedKey.currentState?.animToTop();
     }
   }
 

@@ -5,6 +5,7 @@ import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
 import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:bilifox/common/widgets/sliver/sliver_floating_header.dart';
+import 'package:bilifox/common/widgets/view_safe_area.dart';
 import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo, MainListReply;
 import 'package:bilifox/http/loading_state.dart';
@@ -135,11 +136,9 @@ class _VideoReplyPanelState extends State<VideoReplyPanel>
           ),
           fab: SlideTransition(
             position: fabAnimation,
-            child: Padding(
-              padding: .only(
-                right: kFloatingActionButtonMargin,
-                bottom: kFloatingActionButtonMargin + padding.bottom,
-              ),
+            child: ViewSafeArea.bottom(
+              minRight: kFloatingActionButtonMargin,
+              minBottom: kFloatingActionButtonMargin,
               child: FloatingActionButton(
                 heroTag: null,
                 onPressed: () {

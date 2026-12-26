@@ -1,5 +1,6 @@
 import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
 import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/common/widgets/view_sliver_safe_area.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models_new/space/space_archive/item.dart';
 import 'package:bilifox/pages/member_comic/controller.dart';
@@ -44,10 +45,7 @@ class _MemberComicState extends State<MemberComic>
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
-          SliverPadding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.viewPaddingOf(context).bottom + 100,
-            ),
+          ViewSliverSafeArea.bottom(
             sliver: Obx(() => _buildBody(_controller.loadingState.value)),
           ),
         ],

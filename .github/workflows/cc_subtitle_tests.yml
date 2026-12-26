@@ -11,6 +11,16 @@ on:
       - "lib/scripts/**"
       - "test/pages/video/cc_subtitles_test.dart"
       - "test/plugin/pl_player/dual_cc_subtitle_view_test.dart"
+      - "lib/common/widgets/gesture/**"
+      - "lib/common/widgets/glass_surface.dart"
+      - "lib/common/widgets/floating_navigation_bar.dart"
+      - "lib/http/refresh.dart"
+      - "lib/utils/accounts/**"
+      - "lib/services/audio_handler.dart"
+      - "lib/services/download/**"
+      - "lib/pages/audio/**"
+      - "lib/pages/video/download_panel/**"
+      - "test/**"
       - "pubspec.*"
   workflow_dispatch:
 
@@ -45,8 +55,5 @@ jobs:
             lib/pages/video/widgets/header_control.dart \
             lib/plugin/pl_player/view/view.dart \
             lib/plugin/pl_player/widgets/dual_cc_subtitle_view.dart
-      - name: Test subtitle selection, timing, and layout
-        run: |
-          flutter test --no-pub \
-            test/pages/video/cc_subtitles_test.dart \
-            test/plugin/pl_player/dual_cc_subtitle_view_test.dart
+      - name: Test BiliFox regressions, including dual CC subtitles
+        run: flutter test --no-pub

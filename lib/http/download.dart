@@ -16,6 +16,50 @@ abstract final class DownloadHttp {
   static const String referer = "https://www.bilibili.com/";
   static const String userAgent = "Bilibili Freedoooooom/MarkII";
 
+  /// Audio-only cache uses the primary media slot (video.m4s) so the
+  /// existing cache reader/downloader can handle one DASH stream. It does not
+  /// depend on an available video quality or video CDN.
+  static Type2 buildAudioOnlyMediaInfo({
+    required BiliDownloadEntryInfo entry,
+    required Dash? dash,
+    required int defaultAudioQuality,
+    required String Function(Iterable<String>) resolveAudioUrl,
+  }) {
+    final audios = dash?.audio;
+    if (audios == null || audios.isEmpty) {
+      throw DownloadStatus.noAudioFile;
+    }
+    final audio = VideoUtils.findTargetAudio(
+      audios,
+      entry.preferedAudioQuality ?? defaultAudioQuality,
+    );
+    final audioUrl = resolveAudioUrl(audio.playUrls);
+    entry
+      ..mediaType = 2
+      ..hasDashAudio = false
+      ..typeTag ??= entry.preferedVideoQuality.toString()
+      ..preferedAudioQuality = audio.id
+      ..audioQuality = audio.id
+      ..audioQualityPithyDescription = audio.quality;
+
+    return Type2(
+      duration: dash?.duration ?? (entry.totalTimeMilli ~/ 1000),
+      video: [
+        Type2File(
+          id: audio.id,
+          baseUrl: audioUrl,
+          bandwidth: audio.bandWidth ?? 0,
+          codecid: audio.codecid ?? 0,
+          size: 0,
+          md5: '',
+          noRexcode: false,
+        ),
+      ],
+      referer: referer,
+      userAgent: userAgent,
+    );
+  }
+
   static Future<BiliDownloadMediaInfo> getVideoUrl({
     required BiliDownloadEntryInfo entry,
     SourceInfo? source,
@@ -42,11 +86,23 @@ abstract final class DownloadHttp {
       final dash = response.dash;
 
       // segments
-      entry
-        ..segments = response.clipInfoList
-        ..volume = response.volume;
+      if (ep != null) entry.segments = response.clipInfoList;
+      // volume
+      entry.volume = response.volume;
+
+      if (entry.audioOnly) {
+        return buildAudioOnlyMediaInfo(
+          entry: entry,
+          dash: dash,
+          defaultAudioQuality: Pref.defaultAudioQa,
+          resolveAudioUrl: (urls) => VideoUtils.getCdnUrl(urls, isAudio: true),
+        );
+      }
 
       if (dash != null) {
+        entry
+          ..mediaType = 2
+          ..hasDashAudio = false;
         final (
           int targetQuality,
           FormatItem targetFormat,
@@ -69,7 +125,42 @@ abstract final class DownloadHttp {
               targetFormat.displayDesc ??
               VideoQuality.fromCode(targetQuality).shortDesc;
 
-        final Type2File videoFile = Type2File(
+        Type2File? audioFile;
+        final List<AudioItem>? audioList = dash.audio;
+        if (audioList != null && audioList.isNotEmpty) {
+          final preferAudioQa =
+              entry.preferedAudioQuality ?? Pref.defaultAudioQa;
+          final audioDash = VideoUtils.findTargetAudio(
+            audioList,
+            preferAudioQa,
+          );
+
+          entry
+            ..preferedAudioQuality = audioDash.id
+            ..audioQuality = audioDash.id
+            ..audioQualityPithyDescription = audioDash.quality;
+
+          final audioUrl = VideoUtils.getCdnUrl(
+            audioDash.playUrls,
+            isAudio: true,
+          );
+          audioFile = Type2File(
+            id: audioDash.id,
+            baseUrl: audioUrl,
+            bandwidth: audioDash.bandWidth ?? 0,
+            codecid: audioDash.codecid ?? 0,
+            size: 0,
+            md5: '',
+            noRexcode: false,
+            frameRate: audioDash.frameRate ?? '',
+            width: audioDash.width ?? 1,
+            height: audioDash.height ?? 1,
+            dashDrmType: 0,
+          );
+          entry.hasDashAudio = true;
+        }
+
+        final videoFile = Type2File(
           id: videoDash.id,
           baseUrl: videoUrl,
           bandwidth: videoDash.bandWidth ?? 0,
@@ -82,40 +173,11 @@ abstract final class DownloadHttp {
           height: videoDash.height ?? 1,
           dashDrmType: 0,
         );
-        List<Type2File>? audioFileList;
-        final List<AudioItem>? audioList = dash.audio;
-        if (audioList != null && audioList.isNotEmpty) {
-          final preferAudioQa =
-              entry.preferedAudioQuality ?? Pref.defaultAudioQa;
-          final audioDash = VideoUtils.findTargetAudio(
-            audioList,
-            preferAudioQa,
-          );
-          final audioUrl = VideoUtils.getCdnUrl(
-            audioDash.playUrls,
-            isAudio: true,
-          );
-          audioFileList = [
-            Type2File(
-              id: audioDash.id,
-              baseUrl: audioUrl,
-              bandwidth: audioDash.bandWidth ?? 0,
-              codecid: audioDash.codecid ?? 0,
-              size: 0,
-              md5: '',
-              noRexcode: false,
-              frameRate: audioDash.frameRate ?? '',
-              width: audioDash.width ?? 1,
-              height: audioDash.height ?? 1,
-              dashDrmType: 0,
-            ),
-          ];
-          entry.hasDashAudio = true;
-        }
+
         return Type2(
           duration: dash.duration!,
           video: [videoFile],
-          audio: audioFileList,
+          audio: audioFile != null ? [audioFile] : null,
           referer: referer,
           userAgent: userAgent,
         );
@@ -141,16 +203,14 @@ abstract final class DownloadHttp {
 
         entry
           ..mediaType = 1
+          ..hasDashAudio = false
           ..typeTag = targetVideoQa.toString()
           ..videoQuality = targetVideoQa
           ..preferedVideoQuality = targetVideoQa
           ..qualityPithyDescription = description;
 
         final List<Type1PlayerCodecConfig> playerCodecConfigList = [
-          Type1PlayerCodecConfig(
-            player: "IJK_PLAYER",
-            useIjkMediaCodec: false,
-          ),
+          Type1PlayerCodecConfig(player: "IJK_PLAYER", useIjkMediaCodec: false),
           Type1PlayerCodecConfig(
             player: "ANDROID_PLAYER",
             useIjkMediaCodec: false,

@@ -1,0 +1,100 @@
+import 'package:bilifox/models/common/audio_normalization.dart';
+
+import 'package:bilifox/models_new/download/bili_download_entry_info.dart'
+    show BiliDownloadEntryInfo;
+import 'package:bilifox/pages/audio/base_controller.dart';
+import 'package:bilifox/pages/download/download/controller.dart';
+import 'package:bilifox/pages/sponsor_block/block_mixin.dart';
+import 'package:bilifox/plugin/pl_player/models/data_source.dart';
+import 'package:bilifox/services/service_locator.dart';
+import 'package:get/get.dart';
+
+class OfflineAudioController extends GetxController
+    with
+        GetSingleTickerProviderStateMixin,
+        BlockConfigMixin,
+        BlockMixin,
+        AudioNormalizationMixin,
+        BaseAudioController<BiliDownloadEntryInfo> {
+  @override
+  bool get isUgc => true;
+
+  @override
+  bool get isFileSource => true;
+
+  @override
+  void onInit() {
+    super.onInit();
+    final args = Get.arguments;
+    playlist = args['playlist'] ?? Get.find<DownloadController>().episodes;
+    if (playlist!.isEmpty) return;
+    final int index;
+    if (args['index'] case final int i) {
+      index = i;
+    } else {
+      final cid = args['cid'] as int;
+      index = playlist!.indexWhere((e) => e.cid == cid);
+    }
+    playIndex(index);
+  }
+
+  @override
+  void updateCurrItem(BiliDownloadEntryInfo item) {
+    super.updateCurrItem(item);
+    videoPlayerServiceHandler?.onVideoDetailChange(
+      item,
+      item.cid,
+      hashCode.toString(),
+    );
+  }
+
+  @override
+  bool playNext() {
+    if (index != null && playlist != null && player != null) {
+      final next = index! + 1;
+      if (next < playlist!.length) {
+        playIndex(next);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @override
+  bool playPrev() {
+    if (index != null && playlist != null && player != null) {
+      final prev = index! - 1;
+      if (prev >= 0) {
+        playIndex(prev);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @override
+  void playIndex(int index) {
+    if (index == this.index || index < 0 || index >= playlist!.length) return;
+    this.index = index;
+    final entry = playlist![index];
+    final fileSource = FileSource.fromEntry(entry);
+    updateCurrItem(entry);
+    onOpenMedia(
+      fileSource.audioSource ?? fileSource.videoSource,
+      volume: entry.volume,
+    ).whenComplete(() {
+      if (!isClosed && audioItem.rawValue == entry) {
+        _initLocalSkipIfNeeded(entry);
+      }
+    });
+  }
+
+  void _initLocalSkipIfNeeded(BiliDownloadEntryInfo entry) {
+    if (enableBlock) {
+      resetBlock();
+      if (entry.segments case final list? when list.isNotEmpty) {
+        handleSBData(list);
+      }
+    }
+  }
+}

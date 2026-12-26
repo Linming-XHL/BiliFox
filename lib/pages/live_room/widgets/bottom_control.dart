@@ -1,4 +1,4 @@
-import 'package:bilifox/common/widgets/custom_icon.dart';
+import 'package:bilifox/common/widgets/icon/custom_icons.dart';
 import 'package:bilifox/models/common/video/base_quality.dart';
 import 'package:bilifox/pages/live_room/controller.dart';
 import 'package:bilifox/pages/video/widgets/header_mixin.dart';

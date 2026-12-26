@@ -1,4 +1,4 @@
-import 'package:bilifox/common/widgets/custom_icon.dart';
+import 'package:bilifox/common/widgets/icon/custom_icons.dart';
 import 'package:bilifox/common/widgets/view_insets_safe_area.dart';
 import 'package:bilifox/http/pgc.dart';
 import 'package:bilifox/utils/accounts.dart';

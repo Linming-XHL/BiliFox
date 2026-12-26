@@ -93,9 +93,18 @@ abstract final class GStorage {
   static Future<List<void>> importAllJsonSettings(
     Map<String, dynamic> map,
   ) {
+    final settingData = map[setting.name];
+    final videoData = map[video.name];
+    // Validate and snapshot both maps before either box is cleared. Legacy
+    // JSON/WebDAV import paths may not have gone through archive validation.
+    if (settingData is! Map || videoData is! Map) {
+      throw ArgumentError('设置数据格式不正确');
+    }
+    final settingJson = Map<dynamic, dynamic>.of(settingData);
+    final videoJson = Map<dynamic, dynamic>.of(videoData);
     return Future.wait([
-      setting.clear().then((_) => setting.putAll(map[setting.name])),
-      video.clear().then((_) => video.putAll(map[video.name])),
+      setting.clear().then((_) => setting.putAll(settingJson)),
+      video.clear().then((_) => video.putAll(videoJson)),
     ]);
   }
 
