@@ -69,6 +69,49 @@ void main() {
     );
   });
 
+  test('rewritten PCDN URL uses HTTPS port 443 and preserves query', () {
+    const pcdn =
+        'https://upos-sz-mirrorcosov.bilivideo.com:4483/upgcxcode/01/video.m4s'
+        '?os=cosovbv&upsig=cosov-signature&x=one%2btwo';
+    final url = VideoUtils.getCdnUrl(
+      [pcdn],
+      defaultCDNService: CDNService.ali,
+    );
+    final uri = Uri.parse(url);
+    expect(uri.host, CDNService.ali.host);
+    expect(uri.port, 443);
+    expect(uri.path, Uri.parse(pcdn).path);
+    expect(uri.query, Uri.parse(pcdn).query);
+    expect(
+      VideoUtils.getCdnUrl([pcdn], defaultCDNService: CDNService.baseUrl),
+      pcdn,
+    );
+  });
+
+  test('mcdn upgcxcode fallback removes explicit nonstandard port', () {
+    const pcdn =
+        'https://upos-sz-mirrorcoso1.bilivideo.com:4483/upgcxcode/01/audio.m4s'
+        '?os=mcdn&upsig=audio-signature';
+    final uri = Uri.parse(
+      VideoUtils.getCdnUrl(
+        [pcdn],
+        defaultCDNService: CDNService.ali,
+        isAudio: true,
+      ),
+    );
+    expect(uri.host, CDNService.ali.host);
+    expect(uri.port, 443);
+    expect(uri.query, Uri.parse(pcdn).query);
+  });
+
+  test('relay resource still passes its original URL to proxy', () {
+    final uri = Uri.parse(
+      VideoUtils.getCdnUrl([mcdn], defaultCDNService: CDNService.ali),
+    );
+    expect(uri.host, 'proxy-tf-all-ws.bilivideo.com');
+    expect(uri.queryParameters['url'], mcdn);
+  });
+
   test('Akamai hostname must match exactly', () {
     const lookalike =
         'https://upos-hz-mirrorakam.akamaized.net.example.com/video.m4s';
