@@ -13,15 +13,22 @@ import 'package:bilifox/common/widgets/view_safe_area.dart';
 import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
 import 'package:bilifox/http/loading_state.dart';
+import 'package:bilifox/http/msg.dart';
+import 'package:bilifox/http/user.dart';
 import 'package:bilifox/http/video.dart';
+import 'package:bilifox/models/common/reply/comment_image_watermark.dart';
 import 'package:bilifox/models/dynamics/result.dart' show FilePicModel;
 import 'package:bilifox/models_new/dynamic/dyn_mention/item.dart';
+import 'package:bilifox/models_new/upload_bfs/data.dart';
 import 'package:bilifox/pages/common/publish/common_rich_text_pub_page.dart';
 import 'package:bilifox/pages/dynamics_mention/controller.dart';
 import 'package:bilifox/pages/emote/controller.dart';
 import 'package:bilifox/pages/emote/view.dart';
 import 'package:bilifox/pages/video/controller.dart';
 import 'package:bilifox/pages/video/reply_search_item/view.dart';
+import 'package:bilifox/services/comment_watermark/image_watermark.dart';
+import 'package:bilifox/utils/accounts.dart';
+import 'package:bilifox/utils/accounts/account.dart';
 import 'package:bilifox/utils/duration_utils.dart';
 import 'package:bilifox/utils/grid.dart';
 import 'package:bilifox/utils/latex_to_unicode.dart';
@@ -29,6 +36,7 @@ import 'package:bilifox/utils/path_utils.dart';
 import 'package:bilifox/utils/storage_pref.dart';
 import 'package:bilifox/utils/theme_utils.dart';
 import 'package:bilifox/utils/utils.dart';
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide TextField;
@@ -370,8 +378,113 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
     );
   }
 
+  Account? _commentAccount;
+  CommentImageWatermark _sendWatermark = CommentImageWatermark.off;
+  String? _watermarkUsername;
+
+  @override
+  Future<void> onPublish() async {
+    if (_commentAccount != null) return;
+    final account = Accounts.main;
+    final watermark = Pref.commentImageWatermark;
+    _commentAccount = account;
+    _sendWatermark = watermark;
+    try {
+      if (watermark != CommentImageWatermark.off &&
+          imageList.any((image) => image is FilePicModel)) {
+        SmartDialog.showLoading(msg: '正在获取发图账号...');
+        try {
+          if (!account.isLogin) throw const FormatException();
+          final response = (await UserHttp.userInfo(account: account))
+              .dataOrNull;
+          final username = response?.uname;
+          if (response?.isLogin != true ||
+              response?.mid != account.mid ||
+              username == null ||
+              username.trim().isEmpty) {
+            throw const FormatException();
+          }
+          _watermarkUsername = username;
+        } catch (_) {
+          _watermarkUsername = null;
+        } finally {
+          await SmartDialog.dismiss();
+        }
+        if (_watermarkUsername == null) {
+          SmartDialog.showToast('无法获取发图账号用户名，未发送图片');
+          return;
+        }
+      }
+      if (!mounted) return;
+      if (!identical(Accounts.main, account)) {
+        SmartDialog.showToast('发图账号已切换，请重新发送');
+        return;
+      }
+      await super.onPublish();
+    } finally {
+      _commentAccount = null;
+      _sendWatermark = CommentImageWatermark.off;
+      _watermarkUsername = null;
+    }
+  }
+
+  @override
+  bool get sequentialImageUploads =>
+      _sendWatermark != CommentImageWatermark.off;
+
+  @override
+  Future<LoadingState<UploadBfsResData>> uploadFilePicture(
+    FilePicModel image,
+    CancelToken cancelToken,
+  ) async {
+    final account = _commentAccount ?? Accounts.main;
+    if (!identical(Accounts.main, account)) {
+      throw const HttpException('发图账号已切换，请重新发送');
+    }
+    if (_sendWatermark == CommentImageWatermark.off) {
+      return MsgHttp.uploadBfs(
+        path: image.path,
+        category: 'daily',
+        biz: 'new_dyn',
+        cancelToken: cancelToken,
+        account: account,
+      );
+    }
+    try {
+      final username = _watermarkUsername;
+      if (username == null) throw const FormatException('无法获取发图账号用户名');
+      final prepared = await CommentWatermarkProcessor.prepare(
+        await File(image.path).readAsBytes(),
+        mode: _sendWatermark,
+        username: username,
+        originalExtension: '',
+      );
+      if (!mounted || !identical(Accounts.main, account)) {
+        throw const FormatException('发图账号已切换或编辑页已关闭，请重新发送');
+      }
+      return MsgHttp.uploadBfs(
+        path: image.path,
+        category: 'daily',
+        biz: 'new_dyn',
+        cancelToken: cancelToken,
+        account: account,
+        bytes: prepared.bytes,
+        fileName: 'comment-image.${prepared.extension}',
+      );
+    } on FormatException catch (e) {
+      throw HttpException(e.message);
+    } catch (_) {
+      throw const HttpException('图片水印处理失败，未发送图片');
+    }
+  }
+
   @override
   Future<void> onCustomPublish({List? pictures}) async {
+    final account = _commentAccount ?? Accounts.main;
+    if (!identical(Accounts.main, account)) {
+      SmartDialog.showToast('发图账号已切换，请重新发送');
+      return;
+    }
     Map<String, int> atNameToMid = {};
     for (final e in editController.items) {
       if (e.type == RichTextType.at) {
@@ -390,6 +503,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
       atNameToMid: atNameToMid,
       pictures: pictures,
       syncToDynamic: _syncToDynamic.value,
+      account: account,
     );
     if (res case Success(:final response)) {
       hasPub = true;

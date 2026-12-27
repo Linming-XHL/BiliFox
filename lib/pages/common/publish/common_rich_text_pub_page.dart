@@ -5,6 +5,7 @@ import 'package:bilifox/common/widgets/button/icon_button.dart';
 import 'package:bilifox/common/widgets/button/toolbar_icon_button.dart';
 import 'package:bilifox/common/widgets/flutter/text_field/controller.dart';
 import 'package:bilifox/common/widgets/flutter/text_field/text_field.dart';
+import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/http/msg.dart';
 import 'package:bilifox/models/common/image_preview_type.dart';
 import 'package:bilifox/models/common/publish_panel_type.dart';
@@ -13,6 +14,7 @@ import 'package:bilifox/models/dynamics/result.dart'
 import 'package:bilifox/models_new/dynamic/dyn_mention/item.dart';
 import 'package:bilifox/models_new/emote/emote.dart' as e;
 import 'package:bilifox/models_new/live/live_emote/emoticon.dart';
+import 'package:bilifox/models_new/upload_bfs/data.dart';
 import 'package:bilifox/pages/common/publish/common_publish_page.dart';
 import 'package:bilifox/pages/dynamics_mention/view.dart';
 import 'package:bilifox/utils/cache_manager.dart';
@@ -486,19 +488,31 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     selected: false,
   );
 
-  Widget get moreBtn => Obx(
-    () {
-      final isMore = panelType.value == PanelType.more;
-      return ToolbarIconButton(
-        tooltip: isMore ? '输入' : '更多',
-        onPressed: () => updatePanelType(isMore ? .keyboard : .more),
-        icon: isMore
-            ? const Icon(Icons.keyboard, size: 22)
-            : const Icon(Icons.add_circle_outline, size: 22),
-        selected: isMore,
-      );
-    },
+  Widget get moreBtn => Obx(() {
+    final isMore = panelType.value == PanelType.more;
+    return ToolbarIconButton(
+      tooltip: isMore ? '输入' : '更多',
+      onPressed: () => updatePanelType(isMore ? .keyboard : .more),
+      icon: isMore
+          ? const Icon(Icons.keyboard, size: 22)
+          : const Icon(Icons.add_circle_outline, size: 22),
+      selected: isMore,
+    );
+  });
+
+  /// The default upload remains unchanged for dynamics, messages and other
+  /// rich-text composers. ReplyPage can prepare the actual attachment bytes.
+  Future<LoadingState<UploadBfsResData>> uploadFilePicture(
+    FilePicModel image,
+    CancelToken cancelToken,
+  ) => MsgHttp.uploadBfs(
+    path: image.path,
+    category: 'daily',
+    biz: 'new_dyn',
+    cancelToken: cancelToken,
   );
+
+  bool get sequentialImageUploads => false;
 
   @override
   Future<void> onPublish() async {
@@ -507,38 +521,50 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
     if (imageList.isNotEmpty) {
       SmartDialog.showLoading(msg: '正在上传图片...');
       final cancelToken = CancelToken();
+      Future<Map<String, dynamic>> upload(PicModel img) async {
+        switch (img) {
+          case FilePicModel e:
+            final result = await uploadFilePicture(e, cancelToken);
+            final data = result.dataOrNull;
+            if (data == null) throw HttpException(result.toString());
+            return {
+              'img_width': data.imageWidth,
+              'img_height': data.imageHeight,
+              'img_size': data.imgSize,
+              'img_src': data.imageUrl,
+            };
+          case OpusPicModel e:
+            return e.toJson();
+        }
+      }
+
+      String? uploadError;
       try {
-        pictures = await Future.wait<Map<String, dynamic>>(
-          imageList.map((img) async {
-            switch (img) {
-              case FilePicModel e:
-                final result = await MsgHttp.uploadBfs(
-                  path: e.path,
-                  category: 'daily',
-                  biz: 'new_dyn',
-                  cancelToken: cancelToken,
-                );
-                final data = result.data;
-                return {
-                  'img_width': data.imageWidth,
-                  'img_height': data.imageHeight,
-                  'img_size': data.imgSize,
-                  'img_src': data.imageUrl,
-                };
-              case OpusPicModel e:
-                return e.toJson();
-            }
-          }),
-          eagerError: true,
-        );
-        SmartDialog.dismiss();
+        final images = imageList.toList(growable: false);
+        if (sequentialImageUploads) {
+          // Full-resolution watermark buffers are processed one at a time.
+          pictures = [for (final image in images) await upload(image)];
+        } else {
+          pictures = await Future.wait<Map<String, dynamic>>(
+            images.map(upload),
+            eagerError: true,
+          );
+        }
       } on HttpException catch (e) {
         cancelToken.cancel();
-        SmartDialog.dismiss();
-        SmartDialog.showToast(e.message);
+        uploadError = e.message;
+      } catch (_) {
+        cancelToken.cancel();
+        uploadError = '上传图片失败，请重试';
+      } finally {
+        await SmartDialog.dismiss();
+      }
+      if (uploadError != null) {
+        SmartDialog.showToast(uploadError);
         return;
       }
     }
+    if (!mounted) return;
     return onCustomPublish(pictures: pictures);
   }
 }

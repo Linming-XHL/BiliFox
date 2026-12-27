@@ -1,5 +1,6 @@
 import 'package:bilifox/common/widgets/icon/custom_icons.dart';
 import 'package:bilifox/grpc/reply.dart';
+import 'package:bilifox/models/common/reply/comment_image_watermark.dart';
 import 'package:bilifox/models/common/reply/reply_sort_type.dart';
 import 'package:bilifox/pages/setting/models/model.dart';
 import 'package:bilifox/pages/setting/widgets/slider_dialog.dart';
@@ -49,6 +50,15 @@ List<SettingsModel> get replySettings => [
     leading: Icon(CustomIcons.shield_reply),
     setKey: SettingBoxKey.enableCommAntifraud,
     defaultVal: false,
+  ),
+  PopupModel(
+    title: '发图水印',
+    leading: const Icon(Icons.branding_watermark_outlined),
+    value: () => Pref.commentImageWatermark,
+    items: CommentImageWatermark.values,
+    onSelected: (value, setState) => GStorage.setting
+        .put(SettingBoxKey.commentImageWatermark, value.index)
+        .whenComplete(setState),
   ),
   SwitchModel(
     title: '屏蔽带货评论',

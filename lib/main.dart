@@ -97,6 +97,14 @@ Future<void> _initAppPath() async {
 
 void main() async {
   ScaledWidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(
+      const ['browser-watermark'],
+      await rootBundle.loadString(
+        'docs/third-party/browser-watermark-LICENSE.txt',
+      ),
+    );
+  });
   final splashReady = Completer<void>();
   runApp(
     LaunchSplash(

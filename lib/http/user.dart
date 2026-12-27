@@ -35,11 +35,17 @@ abstract final class UserHttp {
   //   }
   // }
 
-  static Future<LoadingState<UserInfoData>> userInfo() async {
-    final res = await Request().get(Api.userInfo);
+  static Future<LoadingState<UserInfoData>> userInfo({Account? account}) async {
+    final requestAccount = account ?? Accounts.main;
+    final res = await Request().get(
+      Api.userInfo,
+      options: Options(extra: {'account': requestAccount}),
+    );
     if (res.data['code'] == 0) {
       UserInfoData data = UserInfoData.fromJson(res.data['data']);
-      GlobalData().coins = data.money;
+      if (identical(Accounts.main, requestAccount)) {
+        GlobalData().coins = data.money;
+      }
       return Success(data);
     } else {
       return Error(res.data['message']);
