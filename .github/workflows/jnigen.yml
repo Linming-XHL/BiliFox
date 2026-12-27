@@ -1,0 +1,47 @@
+name: jnigen
+
+on:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    generate-jni-binding:
+        name: jnigen
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+
+            - name: Setup Java
+              uses: actions/setup-java@v5
+              with:
+                  distribution: "zulu"
+                  java-version: "21"
+                  cache: "gradle"
+                  cache-dependency-path: |
+                      android/*.gradle*
+                      android/**/gradle-wrapper.properties
+
+            - name: Setup flutter
+              uses: subosito/flutter-action@v2
+              with:
+                  channel: stable
+                  flutter-version-file: pubspec.yaml
+
+            - name: Apply Patches
+              shell: pwsh
+              run: lib/scripts/patch.ps1 android
+
+            - name: Run jnigen
+              run: dart tool/jnigen.dart
+
+            - name: Upload jni binding
+              uses: actions/upload-artifact@v7
+              with:
+                  archive: false
+                  name: jnigen
+                  path: lib/utils/android/bindings.g.dart
