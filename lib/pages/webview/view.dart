@@ -10,6 +10,7 @@ import 'package:bilifox/models/common/webview_menu_type.dart';
 import 'package:bilifox/plugin/linux_webview.dart';
 import 'package:bilifox/utils/app_scheme.dart';
 import 'package:bilifox/utils/bili_web_auth_policy.dart';
+import 'package:bilifox/utils/bili_web_route.dart';
 import 'package:bilifox/utils/extension/num_ext.dart';
 import 'package:bilifox/utils/extension/string_ext.dart';
 import 'package:bilifox/utils/linux_cookie_manager.dart';
@@ -114,7 +115,10 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
         }
       }
     });
-    userAgent = switch (parameters['uaType']) {
+    userAgent = switch (BiliWebRoute.webViewUaType(
+      initialUri,
+      parameters['uaType'],
+    )) {
       'pc' => BrowserUa.pc,
       'mob' => BrowserUa.mob,
       _ => BrowserUa.platform,

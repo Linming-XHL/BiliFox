@@ -3,6 +3,49 @@ import 'package:bilifox/utils/sys_msg_link.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Toy uses supported desktop web mode, never native identity', () {
+    final toy = Uri.parse('https://www.bilibili.com/toy/sim/index.html');
+    expect(BiliWebRoute.webViewUaType(toy, null), 'pc');
+    expect(BiliWebRoute.webViewUaType(toy, 'mob'), 'mob');
+    expect(BiliWebRoute.webViewUaType(toy, 'pc'), 'pc');
+    for (final url in [
+      'https://www.bilibili.com/video/BV1xx411c7mD',
+      'https://www.bilibili.com.evil.test/toy/sim',
+      'https://www.bilibili.com:8080/toy/sim',
+      'http://www.bilibili.com/toy/sim',
+      'https://evil.test/toy/sim',
+    ]) {
+      expect(BiliWebRoute.webViewUaType(Uri.parse(url), null), isNull);
+    }
+    expect(BiliWebRoute.webViewUaType(null, null), isNull);
+  });
+
+  test(
+    'verified Toy native public routes resolve without losing URL state',
+    () {
+      for (final kind in ['detail', 'fullscreen', 'halfscreen']) {
+        final uri = Uri.parse('bilibili://toy/$kind/abc-123?x=2#level');
+        expect(
+          BiliWebRoute.webUriFromAppLink(uri).toString(),
+          'https://www.bilibili.com/toy/abc-123/index.html?x=2#level',
+        );
+      }
+      for (final path in [
+        '/halfscreen/preview/abc',
+        '/preview_detail',
+        '/bind-video',
+        '/redirect',
+        '/detail/a%2Fb',
+        '/detail/abc/other',
+      ]) {
+        expect(
+          BiliWebRoute.webUriFromAppLink(Uri.parse('bilibili://toy$path')),
+          isNull,
+        );
+      }
+    },
+  );
+
   test('Toy links preserve slug, index.html, query and fragment', () {
     for (final url in [
       'https://www.bilibili.com/toy/example',
