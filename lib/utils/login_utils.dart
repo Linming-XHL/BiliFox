@@ -141,7 +141,7 @@ abstract final class LoginUtils {
     );
     for (final uri in _cookieUrls) {
       final url = web.WebUri.uri(uri);
-      for (final cookie in await manager.getCookies(url)) {
+      for (final cookie in await manager.getCookies(url: url)) {
         if (!BiliWebAuthPolicy.isAuthCookie(cookie.name)) continue;
         final domain = cookie.domain;
         if (domain != null &&
