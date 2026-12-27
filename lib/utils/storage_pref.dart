@@ -14,6 +14,7 @@ import 'package:bilifox/models/common/mine_tab_type.dart';
 import 'package:bilifox/models/common/msg/msg_unread_type.dart';
 import 'package:bilifox/models/common/nav_bar_config.dart';
 import 'package:bilifox/models/common/rcmd_source.dart';
+import 'package:bilifox/models/common/reply/comment_image_watermark.dart';
 import 'package:bilifox/models/common/reply/reply_sort_type.dart';
 import 'package:bilifox/models/common/sponsor_block/segment_type.dart';
 import 'package:bilifox/models/common/sponsor_block/skip_type.dart';
@@ -751,6 +752,11 @@ abstract final class Pref {
 
   static bool get enableHttp2 =>
       _setting.get(SettingBoxKey.enableHttp2, defaultValue: false);
+
+  static CommentImageWatermark get commentImageWatermark =>
+      CommentImageWatermark.fromStored(
+        _setting.get(SettingBoxKey.commentImageWatermark),
+      );
 
   static ReplySortType get replySortType =>
       ReplySortType.values[_setting.get(

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:bilifox/http/api.dart';
 import 'package:bilifox/http/constants.dart';
@@ -16,6 +17,7 @@ import 'package:bilifox/models_new/msgfeed_unread/data.dart';
 import 'package:bilifox/models_new/single_unread/data.dart';
 import 'package:bilifox/models_new/upload_bfs/data.dart';
 import 'package:bilifox/utils/accounts.dart';
+import 'package:bilifox/utils/accounts/account.dart';
 import 'package:bilifox/utils/wbi_sign.dart';
 import 'package:dio/dio.dart';
 
@@ -177,15 +179,22 @@ abstract final class MsgHttp {
     String? category,
     String? biz,
     CancelToken? cancelToken,
+    Account? account,
+    Uint8List? bytes,
+    String? fileName,
   }) async {
+    final uploadAccount = account ?? Accounts.main;
     final res = await Request().post(
       Api.uploadBfs,
       data: FormData.fromMap({
-        'file_up': await MultipartFile.fromFile(path),
+        'file_up': bytes == null
+            ? await MultipartFile.fromFile(path)
+            : MultipartFile.fromBytes(bytes, filename: fileName),
         'category': ?category,
         'biz': ?biz,
-        'csrf': Accounts.main.csrf,
+        'csrf': uploadAccount.csrf,
       }),
+      options: Options(extra: {'account': uploadAccount}),
       cancelToken: cancelToken,
     );
     if (res.data['code'] == 0) {
