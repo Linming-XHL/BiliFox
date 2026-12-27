@@ -40,7 +40,31 @@ public symbols, ABI and dynamic library compatibility. The x86_64 Android
 emulator then tests both original and candidate for local H.264/HEVC/AV1/VP9,
 AAC/FLAC/Opus (Opus in Matroska, because the pinned vendor build does not enable the Ogg demuxer) and separated video/audio playback.
 
-The workflow produces experimental artifacts only. Default builds still use
-the pinned vendor library until native tests, feature parity, package sizing
-and the BiliFox three-platform build are validated. Emulator software
+The native-build and Android emulator workflow is reused by the Android job
+of the normal Build workflow. Candidate artifacts are produced in the same workflow
+run (with exact-source per-ABI build caching), verified using their size and SHA-256
+reports, and only then wired into the pinned media-kit Gradle checkout. Every APK
+must contain the exact candidate libmpv bytes; fixed release signing is unchanged.
+Local Flutter builds retain the original upstream library unless the developer
+runs the native build and configure scripts. To opt in locally, build each ABI via
+tools/mpv/build_android.sh with outputs in <dir>/slim-mpv-<abi>, then after
+flutter pub get run python3 tools/mpv/configure_android.py configure <dir>.
+Do not commit the generated native libraries or the patched Pub cache. Emulator software
 decoding is not a proof of real hardware or high-refresh-rate performance.
+
+## Native A/B observations
+
+The first completed three-ABI comparison produced the following exact sizes
+(compressed using a common zlib level, independent of APK metadata):
+
+| ABI | Original libmpv bytes | Candidate bytes | Original compressed | Candidate compressed |
+| --- | ---: | ---: | ---: | ---: |
+| arm64-v8a | 14,869,024 | 13,489,824 | 6,619,326 | 6,255,117 |
+| armeabi-v7a | 13,622,784 | 12,952,084 | 6,315,110 | 6,067,821 |
+| x86_64 | 17,956,824 | 16,714,448 | 7,302,746 | 7,017,487 |
+
+All 59 public libmpv and JNI symbols survived. [Android emulator A/B run](https://github.com/Linming-XHL/BiliFox/actions/runs/52053921442)
+completed H.264, HEVC, AV1, VP9, AAC, FLAC, Opus/Matroska and EDL split
+audio/video for both versions (eight playback fixtures each). Hardware
+decoding, exact device frame pacing and real-device CPU/GPU performance
+still require physical hardware measurements.
