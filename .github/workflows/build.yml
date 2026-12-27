@@ -45,8 +45,13 @@ permissions:
   contents: read
 
 jobs:
+    android_mpv:
+        if: ${{ (github.event_name == 'pull_request' && github.repository == 'Linming-XHL/BiliFox') || github.event.inputs.build_android == 'true' }}
+        uses: ./.github/workflows/mpv_slim.yml
+
     android:
         if: ${{ (github.event_name == 'pull_request' && github.repository == 'Linming-XHL/BiliFox') || github.event.inputs.build_android == 'true' }}
+        needs: android_mpv
         name: Release Android
         runs-on: ubuntu-latest
 
@@ -78,6 +83,18 @@ jobs:
             - name: Apply Patch
               shell: pwsh
               run: lib/scripts/patch.ps1 android
+
+            - name: Download tested native playback libraries
+              uses: actions/download-artifact@v8
+              with:
+                  pattern: slim-mpv-*
+                  path: ${{ runner.temp }}/mpv-slim
+                  merge-multiple: false
+
+            - name: Configure tested libmpv
+              run: |
+                  python3 -m unittest discover -s tools/mpv -p "test_*.py"
+                  python3 tools/mpv/configure_android.py configure "$RUNNER_TEMP/mpv-slim"
 
             - name: Prepare Android release signing
               if: github.event_name == 'workflow_dispatch'
@@ -113,6 +130,9 @@ jobs:
               if: ${{ github.event_name == 'pull_request' }}
               run: |
                   flutter build apk --release --split-per-abi --android-project-arg dev=1 --no-pub
+
+            - name: Verify packaged libmpv for every ABI
+              run: python3 tools/mpv/configure_android.py verify-apks "$RUNNER_TEMP/mpv-slim" build/app/outputs/flutter-apk
 
             - name: Verify Android release signatures
               if: github.event_name == 'workflow_dispatch'

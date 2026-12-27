@@ -1,0 +1,83 @@
+name: libmpv slim benchmark
+on:
+  pull_request:
+    paths:
+      - 'tools/mpv/**'
+      - '.github/workflows/mpv_slim.yml'
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  android-native:
+    name: Android libmpv (${{ matrix.abi }})
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a, x86_64]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Restore verified native build cache
+        id: mpv-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: ${{ runner.temp }}/mpv-slim/
+          key: mpv-slim-ndk29-20260906-${{ matrix.abi }}-${{ hashFiles('tools/mpv/build_android.sh', 'tools/mpv/android_profile.py', 'tools/mpv/verify_android.py') }}
+      - if: steps.mpv-cache.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - if: steps.mpv-cache.outputs.cache-hit != 'true'
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: platform-tools
+      - name: Install native compiler dependencies
+        if: steps.mpv-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake pkg-config libtool ninja-build nasm unzip python3-pip python3-venv python3-setuptools
+          python3 -m venv "$RUNNER_TEMP/mpv-venv"
+          "$RUNNER_TEMP/mpv-venv/bin/pip" install meson==1.13.1 cmake==4.1.2 jinja2 jsonschema mako
+          echo "$RUNNER_TEMP/mpv-venv/bin" >> "$GITHUB_PATH"
+          sdkmanager --install 'ndk;29.0.14206865'
+      - name: Build and compare native library
+        if: steps.mpv-cache.outputs.cache-hit != 'true'
+        run: bash tools/mpv/build_android.sh '${{ matrix.abi }}' "${{ runner.temp }}/mpv-slim"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: slim-mpv-${{ matrix.abi }}
+          path: ${{ runner.temp }}/mpv-slim/
+          if-no-files-found: error
+  android-smoke:
+    name: Baseline and candidate Android playback
+    needs: android-native
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: slim-mpv-x86_64
+          path: native
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: platform-tools
+      - name: Install fixture generator and NDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          sdkmanager --install 'ndk;29.0.14206865'
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          arch: x86_64
+          target: default
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash tools/mpv/smoke_android.sh "$PWD/native"
