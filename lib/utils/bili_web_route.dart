@@ -36,6 +36,15 @@ abstract final class BiliWebRoute {
       uri.pathSegments.first == 'toy' &&
       uri.pathSegments[1].isNotEmpty;
 
+  /// Toy's official SDK supports its normal desktop web login flow, but
+  /// marks login-dependent capabilities unsupported in mobile browsers.
+  /// Use the existing desktop browser mode for a trusted Toy entry only.
+  /// This does not identify us as the native Bilibili App or grant credentials.
+  static String? webViewUaType(Uri? uri, String? explicitType) {
+    if (explicitType == 'pc' || explicitType == 'mob') return explicitType;
+    return uri != null && uri.scheme == 'https' && isToy(uri) ? 'pc' : null;
+  }
+
   static bool isCreatorWeb(Uri uri) =>
       isOfficialWebUri(uri) && uri.host == 'member.bilibili.com';
 
@@ -52,6 +61,22 @@ abstract final class BiliWebRoute {
       final url = uri.queryParameters['url'];
       final target = url == null ? null : Uri.tryParse(url);
       return isHttpWebUri(target) ? target : null;
+    }
+    // Public Toy destinations observed in the official Android client's
+    // route registry. Preview, bind-video and redirect are deliberately not
+    // translated to a public page: they have different contracts.
+    if (uri.host == 'toy') {
+      final segments = uri.pathSegments;
+      if (segments.length != 2 ||
+          !const {'detail', 'fullscreen', 'halfscreen'}.contains(segments[0]) ||
+          !RegExp(r'^[A-Za-z0-9_-]+$').hasMatch(segments[1])) {
+        return null;
+      }
+      return uri.replace(
+        scheme: 'https',
+        host: 'www.bilibili.com',
+        pathSegments: ['toy', segments[1], 'index.html'],
+      );
     }
     if (!isBiliHost(uri.host)) return null;
     final target = uri.replace(scheme: 'https');
