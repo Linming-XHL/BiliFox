@@ -22,11 +22,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: platform-tools
       - name: Install native compiler dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y autoconf automake pkg-config libtool ninja-build nasm unzip python3-pip python3-setuptools cmake
-          python3 -m pip install 'meson>=1.6,<2' jinja2 jsonschema mako
+          sudo apt-get install -y autoconf automake pkg-config libtool ninja-build nasm unzip python3-pip python3-venv python3-setuptools
+          python3 -m venv "$RUNNER_TEMP/mpv-venv"
+          "$RUNNER_TEMP/mpv-venv/bin/pip" install meson==1.13.1 cmake==4.1.2 jinja2 jsonschema mako
+          echo "$RUNNER_TEMP/mpv-venv/bin" >> "$GITHUB_PATH"
           sdkmanager --install 'ndk;29.0.14206865'
       - name: Build and compare native library
         run: bash tools/mpv/build_android.sh '${{ matrix.abi }}' "${{ runner.temp }}/mpv-slim"
@@ -46,6 +51,9 @@ jobs:
         with:
           name: slim-mpv-x86_64
           path: native
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          packages: platform-tools
       - name: Install fixture generator and NDK
         run: |
           sudo apt-get update
