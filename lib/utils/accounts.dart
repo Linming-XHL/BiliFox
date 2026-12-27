@@ -54,6 +54,7 @@ abstract final class Accounts {
       accountMode[i] = AnonymousAccount();
     }
     await AnonymousAccount().delete();
+    await LoginUtils.setWebCookie();
     Request.buvidActive(AnonymousAccount());
   }
 
@@ -64,6 +65,9 @@ abstract final class Accounts {
         accountMode[i] = AnonymousAccount();
       }
     }
+    if (isLoginMain && !Accounts.main.isLogin) {
+      await LoginUtils.setWebCookie();
+    }
     await Future.wait(accounts.map((i) => i.delete()));
     if (isLoginMain && !Accounts.main.isLogin) {
       await LoginUtils.onLogoutMain();
@@ -73,6 +77,7 @@ abstract final class Accounts {
   static Future<void> set(AccountType key, Account account) async {
     final oldAccount = accountMode[key.index]..type.remove(key);
     accountMode[key.index] = account..type.add(key);
+    if (key == AccountType.main) await LoginUtils.setWebCookie(account);
     await Future.wait([?account.onChange(), ?oldAccount.onChange()]);
     if (!account.activated) await Request.buvidActive(account);
     switch (key) {

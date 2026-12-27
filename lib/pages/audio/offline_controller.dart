@@ -79,6 +79,8 @@ class OfflineAudioController extends GetxController
     final entry = playlist![index];
     final fileSource = FileSource.fromEntry(entry);
     updateCurrItem(entry);
+    prepareBlockPlayback();
+    if (enableBlock) resetBlock();
     onOpenMedia(
       fileSource.audioSource ?? fileSource.videoSource,
       volume: entry.volume,

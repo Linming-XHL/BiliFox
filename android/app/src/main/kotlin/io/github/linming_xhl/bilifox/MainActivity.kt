@@ -11,9 +11,30 @@ import kotlin.math.abs
 
 class MainActivity : AudioServiceActivity() {
     private var videoDisplayChannel: MethodChannel? = null
+    private var webviewAppearanceChannel: MethodChannel? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        webviewAppearanceChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "io.github.linming_xhl.bilifox/webview_appearance",
+        ).also { channel ->
+            channel.setMethodCallHandler { call, result ->
+                val dark = call.arguments as? Boolean
+                if (call.method == "setDark" && dark != null) {
+                    // Android 13+ WebView reads the activity theme's light/dark
+                    // attribute for prefers-color-scheme. Do not force-invert.
+                    theme.applyStyle(
+                        if (dark) R.style.WebViewDarkAppearance
+                        else R.style.WebViewLightAppearance,
+                        true,
+                    )
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
         videoDisplayChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "io.github.linming_xhl.bilifox/video_display",
@@ -30,6 +51,8 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        webviewAppearanceChannel?.setMethodCallHandler(null)
+        webviewAppearanceChannel = null
         videoDisplayChannel?.setMethodCallHandler(null)
         videoDisplayChannel = null
         super.cleanUpFlutterEngine(flutterEngine)

@@ -172,12 +172,17 @@ class OnlineAudioController extends GetxController
 
   @pragma('vm:notify-debugger-on-exception')
   void _querySponsorBlock() {
+    prepareBlockPlayback();
     if (isUgc && enableSponsorBlock) {
       try {
         final bvid = IdUtils.av2bv(oid.toInt());
         final cid = subId.first.toInt();
         querySponsorBlock(bvid: bvid, cid: cid);
-      } catch (_) {}
+      } catch (_) {
+        resetBlock();
+      }
+    } else if (enableBlock) {
+      resetBlock();
     }
   }
 

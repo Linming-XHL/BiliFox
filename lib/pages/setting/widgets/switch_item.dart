@@ -49,8 +49,10 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
     (event) => event.key == widget.setKey || event.key == widget.dependsOn,
   );
 
-  bool get _value =>
-      GStorage.setting.get(widget.setKey, defaultValue: widget.defaultVal);
+  bool get _value {
+    final value = GStorage.setting.get(widget.setKey);
+    return value is bool ? value : widget.defaultVal;
+  }
 
   bool get _enabled =>
       widget.dependsOn == null ||

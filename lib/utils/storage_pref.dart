@@ -463,6 +463,10 @@ abstract final class Pref {
   static bool get openInBrowser =>
       _setting.get(SettingBoxKey.openInBrowser, defaultValue: false);
 
+  /// Allows user-confirmed third-party web authorization, not credential sharing.
+  static bool get allowThirdPartyWebAuth =>
+      _setting.get(SettingBoxKey.allowThirdPartyWebAuth) == true;
+
   static bool get savedRcmdTip =>
       _setting.get(SettingBoxKey.savedRcmdTip, defaultValue: true);
 

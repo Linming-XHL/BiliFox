@@ -20,6 +20,7 @@ import 'package:bilifox/pages/rank/view.dart';
 import 'package:bilifox/pages/subscription_detail/view.dart';
 import 'package:bilifox/pages/video/reply_reply/view.dart';
 import 'package:bilifox/utils/bili_utils.dart';
+import 'package:bilifox/utils/bili_web_route.dart';
 import 'package:bilifox/utils/desktop/window_controller.dart';
 import 'package:bilifox/utils/id_utils.dart';
 import 'package:bilifox/utils/page_utils.dart';
@@ -78,6 +79,7 @@ abstract final class BiliFoxScheme {
   static Future<bool> routePushFromUrl(
     String url, {
     bool selfHandle = false,
+    bool preferOfficialWebView = false,
     bool off = false,
     Map? parameters,
     int? businessId,
@@ -92,6 +94,7 @@ abstract final class BiliFoxScheme {
       return routePush(
         Uri.parse(url),
         selfHandle: selfHandle,
+        preferOfficialWebView: preferOfficialWebView,
         off: off,
         parameters: parameters,
         businessId: businessId,
@@ -106,6 +109,7 @@ abstract final class BiliFoxScheme {
   static Future<bool> routePush(
     Uri uri, {
     bool selfHandle = false,
+    bool preferOfficialWebView = false,
     bool off = false,
     Map? parameters,
     int? businessId,
@@ -119,6 +123,31 @@ abstract final class BiliFoxScheme {
 
     switch (scheme) {
       case 'bilibili':
+        final webUri = BiliWebRoute.webUriFromAppLink(
+          uri,
+          allowOfficialHostPath: preferOfficialWebView,
+        );
+        if (webUri != null) {
+          // A native scheme cannot load in the current WebView. Convert
+          // official web destinations to a new in-app page instead of launching
+          // the official client. A normal HTTPS navigation stays in its tab.
+          if (selfHandle &&
+              !BiliWebRoute.isOfficialWebUri(webUri) &&
+              !BiliWebRoute.isShortLink(webUri)) {
+            return false;
+          }
+          if (BiliWebRoute.isShortLink(webUri)) {
+            await _fullPathPush(
+              webUri,
+              preferOfficialWebView: preferOfficialWebView,
+              off: off,
+              parameters: parameters,
+            );
+            return true;
+          }
+          _toWebview(webUri.toString(), off, parameters);
+          return true;
+        }
         switch (host) {
           case 'root':
             Get.key.currentState!.popUntil(
@@ -339,14 +368,9 @@ abstract final class BiliFoxScheme {
               return true;
             }
             return false;
-          // bilibili://browser/?url=https%3A%2F%2Fwww.bilibili.com%2F
+          // Valid browser wrappers are handled above. Never load a malformed
+          // destination (such as javascript: or a file path).
           case 'browser':
-            if (selfHandle) return false;
-            final url = uri.queryParameters['url'];
-            if (url != null) {
-              _toWebview(url, off, parameters);
-              return true;
-            }
             return false;
           case bilibili_m:
             // bilibili://m.bilibili.com/topic-detail?topic_id=1028161&frommodule=H5&h5awaken=xxx
@@ -434,6 +458,7 @@ abstract final class BiliFoxScheme {
         return _fullPathPush(
           uri,
           selfHandle: selfHandle,
+          preferOfficialWebView: preferOfficialWebView,
           off: off,
           parameters: parameters,
         );
@@ -469,6 +494,7 @@ abstract final class BiliFoxScheme {
   static Future<bool> _fullPathPush(
     Uri uri, {
     bool selfHandle = false,
+    bool preferOfficialWebView = false,
     bool off = false,
     Map? parameters,
   }) async {
@@ -483,31 +509,42 @@ abstract final class BiliFoxScheme {
       }
     }
 
-    late final redirect = host.contains(b23_tv) || host.contains(bili2233_cn);
+    final redirect = BiliWebRoute.isShortLink(uri);
 
-    if (!host.contains(bilibili) && !redirect) {
+    if (!BiliWebRoute.isOfficialWebUri(uri) && !redirect) {
       launchURL();
       return false;
     }
 
-    // redirect
+    // A short URL can redirect through another official short URL. Resolve
+    // a bounded chain anonymously; never follow a non-web Location in Dart.
     if (redirect) {
-      String? redirectUrl = await UrlUtils.parseRedirectUrl(uri.toString());
-      if (redirectUrl != null) {
-        uri = Uri.parse(redirectUrl);
+      final visited = <Uri>{uri};
+      for (var hop = 0; hop < 4 && BiliWebRoute.isShortLink(uri); hop++) {
+        final location = await UrlUtils.parseRedirectUrl(uri.toString());
+        final resolved = BiliWebRoute.redirectedWebUri(uri, location);
+        if (resolved == null || !visited.add(resolved)) break;
+        uri = resolved;
         host = uri.host;
       }
     }
 
-    if (!host.contains(bilibili)) {
+    if (!BiliWebRoute.isOfficialWebUri(uri)) {
       launchURL();
       return false;
+    }
+
+    // Toy pages and creator invitations are full web experiences. Do not
+    // intercept them as a similarly named native route or lose path details.
+    if (preferOfficialWebView || BiliWebRoute.preferWebView(uri)) {
+      launchURL();
+      return !selfHandle;
     }
 
     final path = uri.path;
     late final queryParameters = uri.queryParameters;
 
-    if (host.contains(bilibili_t)) {
+    if (host == bilibili_t) {
       if (_onPushDynDetail(uri, off)) {
         return true;
       } else if (path.startsWith('/vote')) {
@@ -524,7 +561,7 @@ abstract final class BiliFoxScheme {
       }
       launchURL();
       return false;
-    } else if (host.contains(bilibili_live)) {
+    } else if (host == bilibili_live) {
       String? roomId = uriDigitRegExp.firstMatch(path)?.group(1);
       if (roomId != null) {
         PageUtils.toLiveRoom(int.parse(roomId), off: off);
@@ -532,7 +569,7 @@ abstract final class BiliFoxScheme {
       }
       launchURL();
       return false;
-    } else if (host.contains(bilibili_space)) {
+    } else if (host == bilibili_space) {
       void toType({
         required String mid,
         required String? type,
@@ -582,7 +619,7 @@ abstract final class BiliFoxScheme {
       }
       launchURL();
       return false;
-    } else if (host.contains(bilibili_search)) {
+    } else if (host == bilibili_search) {
       String? keyword = uri.queryParameters['keyword'];
       if (keyword != null) {
         PageUtils.toDupNamed(
@@ -594,7 +631,7 @@ abstract final class BiliFoxScheme {
       }
       launchURL();
       return false;
-    } else if (host.contains(bilibili_music)) {
+    } else if (host == bilibili_music) {
       // music.bilibili.com/pc/music-detail?music_id=MA***
       // music.bilibili.com/h5-music-detail?music_id=MA***
       if (path.contains('music-detail')) {
@@ -913,8 +950,8 @@ abstract final class BiliFoxScheme {
     PageUtils.toDupNamed(
       '/webview',
       parameters: {
-        'url': url,
         ...?parameters,
+        'url': url,
       },
       off: off,
     );
