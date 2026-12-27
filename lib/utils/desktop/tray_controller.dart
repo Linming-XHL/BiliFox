@@ -31,7 +31,7 @@ class TrayController {
     _trayIcon = trayIcon;
     _trayListenerId = trayIcon.addListener(_trayListener);
     _icon = ImageAsset.fromAsset(
-      Platform.isWindows ? Assets.logoIco : Assets.logoLarge,
+      Platform.isWindows ? Assets.logoIco : Assets.logo,
     );
     trayIcon
       ..icon = _icon

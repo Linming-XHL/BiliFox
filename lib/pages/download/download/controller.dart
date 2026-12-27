@@ -7,7 +7,6 @@ import 'package:bilifox/pages/common/multi_select/base.dart'
     show BaseMultiSelectMixin;
 import 'package:bilifox/services/download/download_service.dart';
 import 'package:bilifox/utils/storage.dart';
-import 'package:collection/collection.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' show Text;
@@ -56,42 +55,7 @@ class DownloadController extends GetxController
       flag.value++;
       return;
     }
-    final list = <DownloadSeasonInfo>[];
-    for (final entry in _downloadService.downloadList) {
-      final pageId = entry.pageId;
-      final seasonInfo = entry.seasonInfo;
-      final season = seasonInfo != null
-          ? list.firstWhereOrNull((e) => e.seasonInfo == seasonInfo)
-          : list.firstWhereOrNull((e) => e.pageId == pageId);
-      if (season != null) {
-        final page = season.pages.firstWhereOrNull((e) => e.pageId == pageId);
-        if (page != null) {
-          final aSortKey = entry.sortKey;
-          final bSortKey = page.sortKey;
-          if (aSortKey < bSortKey) {
-            page
-              ..cover = entry.cover
-              ..sortKey = aSortKey;
-          }
-          page.entries.add(entry);
-        } else {
-          season.pages.add(
-            entry.toDownloadPageInfo(pageId, sortKey: seasonInfo!.index),
-          );
-        }
-      } else {
-        list.add(
-          DownloadSeasonInfo(
-            pageId: pageId,
-            seasonInfo: seasonInfo,
-            pages: [
-              entry.toDownloadPageInfo(pageId, sortKey: seasonInfo?.index),
-            ],
-          ),
-        );
-      }
-    }
-    seasons.value = list;
+    seasons.value = groupDownloadEntries(_downloadService.downloadList);
     flag.value++;
   }
 

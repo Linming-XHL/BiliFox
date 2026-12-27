@@ -63,7 +63,7 @@ jobs:
           done < <(find "$bundle" -type f -print0)
 
       - name: Package .tar.gz
-        run: tar -zcvf BiliFox_linux_${{ env.version }}_amd64.tar.gz -C build/linux/x64/release/bundle .
+        run: tar -I 'gzip -9n' -cf BiliFox_linux_${{ env.version }}_amd64.tar.gz -C build/linux/x64/release/bundle .
 
       - name: Packege deb
         run: |
@@ -179,7 +179,7 @@ jobs:
           sed -i "s/DATE/${DATE}/g" "$RPM_BUILD_ROOT/SPECS/bilifox.spec"
 
           printf "构建 RPM 包...\n"
-          rpmbuild --define "_topdir $RPM_BUILD_ROOT" -bb "$RPM_BUILD_ROOT/SPECS/bilifox.spec"
+          rpmbuild --define "_topdir $RPM_BUILD_ROOT" --define '_binary_payload w6.xzdio' -bb "$RPM_BUILD_ROOT/SPECS/bilifox.spec"
 
           printf "移动生成的 RPM...\n"
           find "$RPM_BUILD_ROOT/RPMS" -name "*.rpm" -exec mv {} "BiliFox_linux_${{ env.version }}_amd64.rpm" \;

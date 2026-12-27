@@ -75,14 +75,14 @@ class CroppedImage extends LeafRenderObjectWidget {
 class RenderCroppedImage extends RenderBox {
   RenderCroppedImage({
     required this._preferredSize,
-    required this._image,
+    required ui.Image image,
     required this._srcRect,
     required this._dstRect,
     required this._rrect,
     required this._imgPaint,
     required this._borderPaint,
     this._position,
-  });
+  }) : _image = image.clone();
 
   Size _preferredSize;
   Size get preferredSize => _preferredSize;
@@ -95,8 +95,10 @@ class RenderCroppedImage extends RenderBox {
   ui.Image _image;
   ui.Image get image => _image;
   set image(ui.Image value) {
-    if (_image == value) return;
-    _image = value;
+    if (_image.isCloneOf(value)) return;
+    final previous = _image;
+    _image = value.clone();
+    previous.dispose();
     markNeedsPaint();
   }
 
@@ -186,6 +188,12 @@ class RenderCroppedImage extends RenderBox {
         ..paint(canvas, Offset(dx, dy))
         ..dispose();
     }
+  }
+
+  @override
+  void dispose() {
+    _image.dispose();
+    super.dispose();
   }
 
   @override

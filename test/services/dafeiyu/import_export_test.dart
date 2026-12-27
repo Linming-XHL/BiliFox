@@ -42,6 +42,42 @@ void main() {
     DafeiyuPrefs.bind(setting: setting, localCache: cache);
   });
 
+  test('单账号查询与完整解析一致，且直接反映名单替换', () async {
+    final mixed = <dynamic, dynamic>{
+      '': '无效',
+      '0': '无效',
+      7: '非字符串键',
+      '8': {'name': '旧格式'},
+      '9': '简写',
+      '10': {'n': '新格式', 's': 80},
+      '11': [],
+      '12': null,
+    };
+    await cache.put('dafeiyu.lists', {'hidden': mixed, 'allowed': mixed});
+    for (final id in ['', '0', '7', '8', '9', '10', '11', '12', '13']) {
+      expect(DafeiyuPrefs.isHidden(id), DafeiyuPrefs.hidden.containsKey(id));
+      expect(DafeiyuPrefs.isAllowed(id), DafeiyuPrefs.allowed.containsKey(id));
+    }
+    await cache.put('dafeiyu.lists', {'hidden': false, 'allowed': {}});
+    expect(DafeiyuPrefs.isHidden('8'), isFalse);
+    expect(DafeiyuPrefs.isAllowed('9'), isFalse);
+  });
+
+  test('前科仅统计字符串页面，排除当前页并保留历史重复计数', () async {
+    await cache.put('dafeiyu.history', {
+      '1': ['here', 'old', 2, 'old', 'other'],
+      '2': false,
+      3: ['old'],
+    });
+    for (final id in ['1', '2', '3', 'absent']) {
+      final legacy = DafeiyuPrefs.history[id]?.where((p) => p != 'here');
+      expect(DafeiyuPrefs.priorPages(id, 'here'), legacy?.length ?? 0);
+    }
+    expect(DafeiyuPrefs.priorPages('1', 'here'), 3);
+    await DafeiyuPrefs.clearHistory();
+    expect(DafeiyuPrefs.priorPages('1', 'here'), 0);
+  });
+
   test('导出结构包含 hidden 与 allowed', () {
     final data = DafeiyuPrefs.exportLists();
     expect(data.containsKey('hidden'), isTrue);

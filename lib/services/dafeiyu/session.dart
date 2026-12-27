@@ -216,7 +216,7 @@ class DafeiyuSession extends ChangeNotifier {
     final reply = _replies[replyId];
     if (reply == null) return false;
     if (levelOfReply(replyId) == FishLevel.fish) return false;
-    final blockedNames = {
+    late final blockedNames = {
       for (final e in DafeiyuPrefs.hidden.values) e.name,
     };
     final names = <String>{...reply.mentions};

@@ -143,7 +143,10 @@ class RenderSliverFixedWrap extends RenderSliverMultiBoxAdaptor {
 
       return child;
     } else {
-      child = firstChild;
+      // Both measurement and placement ask for children in index order. Keep
+      // their cursor instead of walking from the first sibling for each chip.
+      child ??= firstChild;
+      assert(indexOf(child!) <= index);
       while (indexOf(child!) < index) {
         child = childAfter(child);
       }
@@ -155,11 +158,15 @@ class RenderSliverFixedWrap extends RenderSliverMultiBoxAdaptor {
     }
   }
 
-  bool _buildNextRow(int start, BoxConstraints constraints) {
+  RenderBox? _buildNextRow(
+    int start,
+    BoxConstraints constraints,
+    RenderBox? child,
+  ) {
     final int childCount = childManager.childCount;
 
     if (start >= childCount) {
-      return false;
+      return null;
     }
 
     final sliverConstraints = this.constraints;
@@ -167,7 +174,6 @@ class RenderSliverFixedWrap extends RenderSliverMultiBoxAdaptor {
 
     final widths = <double>[];
     int idx = start;
-    RenderBox? child;
     for (var totalWidth = -_spacing; idx < childCount; idx++) {
       child = _getOrCreateChildAtIndex(idx, constraints, child);
       final childWidth = switch (sliverConstraints.axis) {
@@ -184,7 +190,8 @@ class RenderSliverFixedWrap extends RenderSliverMultiBoxAdaptor {
     }
 
     _rows.add(_Row(start, idx - 1, widths));
-    return true;
+    // The child which overflowed starts the next row.
+    return child;
   }
 
   double? _crossAxisExtent;
@@ -222,9 +229,15 @@ class RenderSliverFixedWrap extends RenderSliverMultiBoxAdaptor {
     final firstNeededRow = math.max(0, firstCacheOffset ~/ rowHeight);
     final lastNeededRow = math.max(0, lastCacheOffset ~/ rowHeight);
 
+    RenderBox? measureCursor;
     while (_rows.length <= lastNeededRow) {
       final startIndex = _rows.isEmpty ? 0 : _rows.last.end + 1;
-      if (!_buildNextRow(startIndex, childConstraints)) {
+      measureCursor = _buildNextRow(
+        startIndex,
+        childConstraints,
+        measureCursor,
+      );
+      if (measureCursor == null) {
         break;
       }
     }
@@ -241,6 +254,12 @@ class RenderSliverFixedWrap extends RenderSliverMultiBoxAdaptor {
       calculateLeadingGarbage(firstIndex: firstKeptIndex),
       calculateTrailingGarbage(lastIndex: lastKeptIndex),
     );
+
+    // A jump back into cached rows can evict every previously mounted chip.
+    if (firstChild == null) {
+      final added = addInitialChild(index: firstKeptIndex);
+      assert(added);
+    }
 
     RenderBox? child;
     for (var r = firstKeptRow; r <= lastKeptRow; r++) {

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:bilifox/http/init.dart';
 import 'package:bilifox/models_new/download/bili_download_entry_info.dart';
+import 'package:bilifox/services/download/download_stream.dart';
 import 'package:bilifox/utils/extension/file_ext.dart';
 import 'package:bilifox/utils/extension/string_ext.dart';
 import 'package:dio/dio.dart';
@@ -80,21 +81,20 @@ class DownloadManager {
       onReceiveProgress?.call(0, contentLength);
     }
 
-    int? last;
     try {
-      await for (final chunk in data.stream) {
-        sink.add(chunk);
-        received += chunk.length;
-        final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-        if (last != now) {
-          last = now;
-          onReceiveProgress?.call(received, contentLength);
-        }
-      }
+      await writeDownloadStream(
+        data.stream,
+        sink,
+        initialBytes: received,
+        totalBytes: contentLength,
+        onProgress: onReceiveProgress,
+      );
       await sink.close();
       _status = DownloadStatus.completed;
       onDone();
     } catch (e) {
+      // A disk error also needs to release the active HTTP response.
+      if (!_cancelToken.isCancelled) _cancelToken.cancel();
       await onError(e);
       return;
     }

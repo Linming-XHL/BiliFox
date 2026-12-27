@@ -1,3 +1,4 @@
+import 'package:bilifox/models_new/video/video_shot/seek_preview_timeline.dart';
 import 'package:bilifox/utils/extension/iterable_ext.dart';
 import 'package:bilifox/utils/extension/string_ext.dart';
 
@@ -9,7 +10,8 @@ class VideoShotData {
   double imgYSize;
   late final int totalPerImage = imgXLen * imgYLen;
   List<String> image;
-  List<int> index;
+  final List<int> index;
+  late final seekTimeline = SeekPreviewTimeline(index);
 
   VideoShotData({
     this.pvdata,
@@ -18,8 +20,8 @@ class VideoShotData {
     required this.imgXSize,
     required this.imgYSize,
     required this.image,
-    required this.index,
-  });
+    required List<int> index,
+  }) : index = List.unmodifiable(index);
 
   factory VideoShotData.fromJson(Map<String, dynamic> json) => VideoShotData(
     pvdata: json["pvdata"],
