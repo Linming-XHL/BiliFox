@@ -38,7 +38,7 @@ Only libmpv.so is replaced in the original SHA-256-verified ABI JARs; helpers
 stay byte-identical. The candidate must reduce compressed size and preserve
 public symbols, ABI and dynamic library compatibility. The x86_64 Android
 emulator then tests both original and candidate for local H.264/HEVC/AV1/VP9,
-AAC/FLAC/Opus and separated video/audio playback.
+AAC/FLAC/Opus (Opus in Matroska, because the pinned vendor build does not enable the Ogg demuxer) and separated video/audio playback.
 
 The workflow produces experimental artifacts only. Default builds still use
 the pinned vendor library until native tests, feature parity, package sizing
