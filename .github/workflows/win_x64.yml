@@ -68,10 +68,22 @@ jobs:
           mv build/windows/x64/runner/Release/* Release/BiliFox-Win/
           mv dist/**/*.exe BiliFox-Win-Setup/BiliFox_windows_${{env.version}}_x64_setup.exe
 
-      - name: Compress
-        run: |
-          Compress-Archive -Path "Release/BiliFox-Win" -DestinationPath "BiliFox_windows_${{env.version}}_x64_portable.zip"
+      - name: Compress portable ZIP
         shell: pwsh
+        working-directory: Release
+        run: |
+          # Keep ordinary Deflate (not Deflate64), readable by Windows Explorer.
+          $sevenZip = Join-Path $env:ProgramFiles '7-Zip/7z.exe'
+          $archive = "../BiliFox_windows_${{env.version}}_x64_portable.zip"
+          if (-not (Test-Path -LiteralPath $sevenZip)) {
+            # Keep the original packaging path on images without 7-Zip.
+            Compress-Archive -Path BiliFox-Win -DestinationPath $archive -ErrorAction Stop
+            exit 0
+          }
+          & $sevenZip a -tzip -mm=Deflate -mx=9 -mmt=2 $archive BiliFox-Win
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $sevenZip t $archive
+          exit $LASTEXITCODE
 
       - name: Upload windows file release
         uses: actions/upload-artifact@v7

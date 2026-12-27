@@ -244,12 +244,12 @@ flutter_launcher_icons:
   ios: true
   remove_alpha_ios: true
   background_color_ios: "#FCE3A6"
-  image_path: assets/images/logo/logo_2.png
-  image_path_android: assets/images/logo/logo_2.png
+  image_path: assets/images/logo/logo.png
+  image_path_android: assets/images/logo/logo.png
   image_path_ios: assets/images/logo/logo.png
   adaptive_icon_background: "#FCE3A6"
-  adaptive_icon_foreground: assets/images/logo/logo_2.png
-  adaptive_icon_monochrome: assets/images/logo/logo_2.png
+  adaptive_icon_foreground: assets/images/logo/logo.png
+  adaptive_icon_monochrome: assets/images/logo/logo.png
   macos:
     generate: true
     image_path: assets/images/logo/logo.png
@@ -263,8 +263,6 @@ flutter:
     - path: assets/images/logo/
     - path: assets/images/logo/ico/
       platforms: [windows]
-    - path: assets/images/logo/desktop/
-      platforms: [linux, macos]
     - path: assets/images/live/
     - path: assets/images/paycoins/
     - path: assets/shaders/

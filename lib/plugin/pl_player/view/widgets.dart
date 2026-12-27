@@ -56,7 +56,6 @@ const _kBarMargin = 20.0;
 Widget buildSeekPreviewWidget(
   PlPlayerController plPlayerController,
   ValueGetter<Size> getSize,
-  ValueGetter<bool> isMounted,
 ) {
   return Obx(
     () {
@@ -124,7 +123,6 @@ Widget buildSeekPreviewWidget(
                 onSetSize: (xSize, ySize) => data
                   ..imgXSize = imgXSize = xSize
                   ..imgYSize = imgYSize = ySize,
-                isMounted: isMounted,
                 position: position,
               ),
             );
@@ -165,11 +163,10 @@ class VideoShotImage extends StatefulWidget {
     required this.imgYSize,
     required this.height,
     required this.onSetSize,
-    required this.isMounted,
     this.position,
   });
 
-  final Map<String, ui.Image?> imageCache;
+  final SeekPreviewCache imageCache;
   final String url;
   final int x;
   final int y;
@@ -177,7 +174,6 @@ class VideoShotImage extends StatefulWidget {
   final double imgYSize;
   final double height;
   final Function(double imgXSize, double imgYSize) onSetSize;
-  final ValueGetter<bool> isMounted;
   final String? position;
 
   @override
@@ -202,9 +198,12 @@ Future<ui.Image?> _loadImg(String path) async {
   final codec = await ui.instantiateImageCodecFromBuffer(
     await ImmutableBuffer.fromFilePath(path),
   );
-  final frame = await codec.getNextFrame();
-  codec.dispose();
-  return frame.image;
+  try {
+    final frame = await codec.getNextFrame();
+    return frame.image;
+  } finally {
+    codec.dispose();
+  }
 }
 
 class _VideoShotImageState extends State<VideoShotImage> {
@@ -217,14 +216,7 @@ class _VideoShotImageState extends State<VideoShotImage> {
   @override
   void initState() {
     super.initState();
-    _initSize();
     _loadImg();
-  }
-
-  void _initSizeIfNeeded() {
-    if (_size.width.isNaN) {
-      _initSize();
-    }
   }
 
   void _initSize() {
@@ -264,39 +256,61 @@ class _VideoShotImageState extends State<VideoShotImage> {
     );
   }
 
+  int _loadGeneration = 0;
+
+  void _replaceImage(ui.Image? image) {
+    _image?.dispose();
+    _image = image;
+    _initSize();
+  }
+
   void _loadImg() {
+    final generation = ++_loadGeneration;
     final url = widget.url;
-    _image = widget.imageCache[url];
-    if (_image != null) {
-      _initSizeIfNeeded();
-    } else if (!widget.imageCache.containsKey(url)) {
-      widget.imageCache[url] = null;
-      _getImg(url).then((image) {
-        if (image != null) {
-          if (widget.isMounted()) {
-            widget.imageCache[url] = image;
-          }
-          if (mounted) {
-            _image = image;
-            _initSizeIfNeeded();
-            setState(() {});
-          }
-        } else {
-          widget.imageCache.remove(url);
-        }
-      });
-    }
+    final cache = widget.imageCache;
+    final cacheGeneration = cache.generation;
+    final cached = cache.lookup(url);
+    _replaceImage(cached);
+    if (cached != null) return;
+
+    cache.load(url, () => _getImg(url)).then((image) {
+      if (!mounted ||
+          generation != _loadGeneration ||
+          cacheGeneration != cache.generation) {
+        image?.dispose();
+        return;
+      }
+      if (image != null) {
+        setState(() => _replaceImage(image));
+      }
+    });
   }
 
   @override
   void didUpdateWidget(VideoShotImage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.url != widget.url) {
+    if (oldWidget.url != widget.url ||
+        oldWidget.imageCache != widget.imageCache) {
       _loadImg();
+    } else if (oldWidget.imgXSize != widget.imgXSize ||
+        oldWidget.imgYSize != widget.imgYSize ||
+        oldWidget.height != widget.height) {
+      _initSize();
+    } else if (oldWidget.x != widget.x || oldWidget.y != widget.y) {
+      if (widget.imgXSize == 0) {
+        _initSize();
+      } else {
+        _setSrcRect(widget.imgXSize, widget.imgYSize);
+      }
     }
-    if (oldWidget.x != widget.x || oldWidget.y != widget.y) {
-      _setSrcRect(widget.imgXSize, widget.imgYSize);
-    }
+  }
+
+  @override
+  void dispose() {
+    _loadGeneration++;
+    _image?.dispose();
+    _image = null;
+    super.dispose();
   }
 
   late final _imgPaint = Paint()..filterQuality = FilterQuality.medium;

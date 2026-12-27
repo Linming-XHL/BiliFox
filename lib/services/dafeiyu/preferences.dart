@@ -243,8 +243,17 @@ abstract final class DafeiyuPrefs {
   /// 人类白名单（上游 `whitelist`）。
   static Map<String, FishListEntry> get allowed => _listOf('allowed');
 
-  static bool isHidden(String id) => hidden.containsKey(id);
-  static bool isAllowed(String id) => allowed.containsKey(id);
+  // Membership is queried for each displayed comment. Read the same entry
+  // format as _listOf, without decoding unrelated accounts or caching state.
+  static bool _hasEntry(String side, String id) {
+    if (id.isEmpty || id == '0') return false;
+    final lists = _cache?.get(_listsKey);
+    final entries = lists is Map ? lists[side] : null;
+    return entries is Map && FishListEntry.fromJson(id, entries[id]) != null;
+  }
+
+  static bool isHidden(String id) => _hasEntry('hidden', id);
+  static bool isAllowed(String id) => _hasEntry('allowed', id);
 
   /// 名单是否已满。
   static bool get hiddenFull => hidden.length >= listCapacity;
@@ -461,9 +470,10 @@ abstract final class DafeiyuPrefs {
 
   /// 在当前页面以外，该账号被认出过的页面数（上游 `memory.prior`）。
   static int priorPages(String id, String page) {
-    final pages = history[id];
-    if (pages == null) return 0;
-    return pages.where((p) => p != page).length;
+    final raw = _cache?.get(_historyKey);
+    final pages = raw is Map ? raw[id] : null;
+    if (pages is! List) return 0;
+    return pages.where((p) => p is String && p != page).length;
   }
 
   /// 记录某账号在当前页面被认出（上游 `memory.mark`）。

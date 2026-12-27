@@ -2,7 +2,6 @@ import 'dart:async' show StreamSubscription, Timer;
 import 'dart:convert' show ascii, utf8;
 import 'dart:io' show Platform;
 import 'dart:math' show max, min;
-import 'dart:ui' as ui;
 
 import 'package:bilifox/common/assets.dart';
 import 'package:bilifox/http/browser_ua.dart';
@@ -26,6 +25,7 @@ import 'package:bilifox/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:bilifox/plugin/pl_player/models/heart_beat_type.dart';
 import 'package:bilifox/plugin/pl_player/models/play_repeat.dart';
 import 'package:bilifox/plugin/pl_player/models/play_status.dart';
+import 'package:bilifox/plugin/pl_player/models/seek_preview_cache.dart';
 import 'package:bilifox/plugin/pl_player/models/video_fit_type.dart';
 import 'package:bilifox/plugin/pl_player/models/video_output_size.dart';
 import 'package:bilifox/plugin/pl_player/utils/danmaku_options.dart';
@@ -1808,8 +1808,9 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
   }
 
-  late final Map<String, ui.Image?> previewCache = {};
+  late final previewCache = SeekPreviewCache();
   LoadingState<VideoShotData>? videoShot;
+  int _videoShotGeneration = 0;
   double? hoverDx;
   late final RxBool showPreview = false.obs;
   late final showSeekPreview = Pref.showSeekPreview;
@@ -1822,16 +1823,13 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       return;
     }
     if (videoShot case Success(:final response)) {
-      showPreview.value = true;
-      final index = max(
-        0,
-        (response.index.where((item) => item <= seconds).length - 2),
-      );
+      final index = response.seekTimeline.frameAt(seconds);
       if (previewIndex.value != index) {
         previewIndex.value = index;
       } else if (hoverDx != null) {
         previewIndex.refresh();
       }
+      showPreview.value = true;
     }
   }
 
@@ -1850,14 +1848,16 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     hidePreview();
     previewIndex.value = null;
     videoShot = null;
-    for (final i in previewCache.values) {
-      i?.dispose();
-    }
+    _videoShotGeneration++;
     previewCache.clear();
   }
 
   Future<void> getVideoShot() async {
-    videoShot = await VideoHttp.videoshot(bvid: bvid, cid: cid!);
+    final generation = ++_videoShotGeneration;
+    final result = await VideoHttp.videoshot(bvid: bvid, cid: cid!);
+    if (_videoShotGeneration == generation) {
+      videoShot = result;
+    }
   }
 
   int _screenshotState = 0;

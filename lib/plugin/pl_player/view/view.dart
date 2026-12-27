@@ -42,6 +42,7 @@ import 'package:bilifox/plugin/pl_player/models/data_status.dart';
 import 'package:bilifox/plugin/pl_player/models/double_tap_type.dart';
 import 'package:bilifox/plugin/pl_player/models/fullscreen_mode.dart';
 import 'package:bilifox/plugin/pl_player/models/gesture_type.dart';
+import 'package:bilifox/plugin/pl_player/models/seek_preview_cache.dart';
 import 'package:bilifox/plugin/pl_player/models/video_fit_type.dart';
 import 'package:bilifox/plugin/pl_player/widgets/app_bar_ani.dart';
 import 'package:bilifox/plugin/pl_player/widgets/backward_seek.dart';
@@ -1811,7 +1812,7 @@ class _PLVideoPlayerState extends State<PLVideoPlayer>
           ),
 
         if (!isLive && plPlayerController.showSeekPreview)
-          buildSeekPreviewWidget(plPlayerController, () => size, () => mounted),
+          buildSeekPreviewWidget(plPlayerController, () => size),
 
         if (isFullScreen || plPlayerController.isDesktopPip) ...[
           // 锁
