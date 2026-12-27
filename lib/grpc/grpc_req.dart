@@ -7,7 +7,7 @@ import 'package:bilifox/http/init.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:archive/archive.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart' show kDebugMode, compute;
+import 'package:flutter/foundation.dart' show compute;
 import 'package:protobuf/protobuf.dart' show GeneratedMessage;
 
 abstract final class GrpcReq {
@@ -64,10 +64,15 @@ abstract final class GrpcReq {
     );
 
     if (response.data case final Map map) {
-      return Error(map['message']);
+      final message = map['message'];
+      return Error(
+        message is String && message.trim().isNotEmpty
+            ? message
+            : 'gRPC 请求失败（HTTP ${response.statusCode ?? '未知'}）',
+      );
     }
 
-    if (response.headers.value('Grpc-Status') == '0') {
+    if (_lastHeader(response.headers, 'grpc-status') == '0') {
       final data = response.data;
       if (data is Uint8List) {
         return isolate && data.length > _isolateSize
@@ -76,37 +81,69 @@ abstract final class GrpcReq {
       } else {
         return Error('grpc: ${data.runtimeType} is not Uint8List');
       }
-    } else {
+    }
+    return errorFromHeaders(response.headers);
+  }
+
+  static String? _lastHeader(Headers headers, String name) =>
+      headers[name]?.lastOrNull;
+
+  /// Preserve server business errors, including responses where only
+  /// grpc-message or grpc-status is present. An absent status is not success:
+  /// native gRPC may put the final status in trailers unavailable to a client.
+  static Error errorFromHeaders(Headers headers) {
+    final status = _lastHeader(headers, 'grpc-status');
+    final headerCode = int.tryParse(
+      _lastHeader(headers, 'bili-status-code') ?? '',
+    );
+    int? code;
+    String? message;
+    final details = _lastHeader(headers, 'grpc-status-details-bin');
+    if (details != null && details.isNotEmpty) {
       try {
-        int? code;
-        String msg = response.headers.value('Grpc-Status-Details-Bin') ?? '';
-        if (msg.isNotEmpty) {
-          final padding = -msg.length & 3;
-          if (padding != 0) {
-            msg += '=' * padding;
+        final rpcStatus = Status.fromBuffer(
+          base64Decode(base64.normalize(details)),
+        );
+        final messages = <String>[];
+        for (final any in rpcStatus.details) {
+          if (any.typeUrl.isNotEmpty && !any.typeUrl.endsWith('.Status')) {
+            continue;
           }
-          final msgBytes = base64Decode(msg);
           try {
-            final grpcMsg = Status.fromBuffer(msgBytes);
-            final details = grpcMsg.details
-                .map((e) => Status.fromBuffer(e.value))
-                .toList();
-            code = details.firstOrNull?.code;
-            // UNKNOWN : -400 : msg
-            final errMsg = details.map((e) => e.message).join('\n');
-            msg = kDebugMode
-                ? 'CODE: ${grpcMsg.code}(${grpcMsg.message})\n'
-                      'MSG: $errMsg'
-                : errMsg;
-          } catch (e) {
-            msg = utf8.decode(msgBytes, allowMalformed: true);
+            final detail = Status.fromBuffer(any.value);
+            if (detail.hasCode() && code == null) code = detail.code;
+            if (detail.message.trim().isNotEmpty) {
+              messages.add(detail.message);
+            }
+          } catch (_) {
+            // Other Any detail types need not have Bilibili's Status shape.
           }
         }
-        return Error(msg, code: code);
-      } catch (e) {
-        return Error(e.toString());
+        if (messages.isNotEmpty) {
+          message = messages.join('\n');
+        } else if (rpcStatus.message.trim().isNotEmpty) {
+          message = rpcStatus.message;
+        }
+      } catch (_) {
+        // Malformed binary metadata must not hide a readable grpc-message.
       }
     }
+    final headerMessage = _lastHeader(headers, 'grpc-message');
+    if (message == null &&
+        headerMessage != null &&
+        headerMessage.trim().isNotEmpty) {
+      try {
+        message = Uri.decodeComponent(headerMessage);
+      } catch (_) {
+        message = headerMessage;
+      }
+    }
+    if (message == null || message.trim().isEmpty) {
+      message = status == null || status.isEmpty
+          ? 'gRPC 响应缺少状态码，请稍后重试'
+          : 'gRPC 状态 $status，服务器未返回错误信息';
+    }
+    return Error(message, code: code ?? (headerCode != 0 ? headerCode : null));
   }
 
   // static Future playerOnline({

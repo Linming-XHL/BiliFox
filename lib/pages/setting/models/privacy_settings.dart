@@ -6,11 +6,19 @@ import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/accounts/account.dart';
 import 'package:bilifox/utils/accounts/api_type.dart';
 import 'package:bilifox/utils/login_utils.dart';
+import 'package:bilifox/utils/storage_key.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
 
 List<SettingsModel> get privacySettings => [
+  const SwitchModel(
+    title: '允许第三方网页登录联动',
+    subtitle: '仅在你确认授权后允许第三方网页登录，不直接共享哔哩哔哩账号凭据',
+    leading: Icon(Icons.lock_outline),
+    setKey: SettingBoxKey.allowThirdPartyWebAuth,
+    defaultVal: false,
+  ),
   NormalModel(
     onTap: (context, setState) => Get.toNamed('/blackListPage'),
     title: '黑名单管理',

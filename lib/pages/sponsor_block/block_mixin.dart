@@ -1,11 +1,11 @@
-import 'dart:async' show StreamSubscription, Timer;
-import 'dart:math' as math;
+import 'dart:async' show StreamSubscription, Timer, unawaited;
 
 import 'package:bilifox/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:bilifox/common/widgets/progress_bar/segment_progress_bar.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/http/sponsor_block.dart';
 import 'package:bilifox/models/common/sponsor_block/segment_model.dart';
+import 'package:bilifox/models/common/sponsor_block/segment_skip_tracker.dart';
 import 'package:bilifox/models/common/sponsor_block/segment_type.dart';
 import 'package:bilifox/models/common/sponsor_block/skip_type.dart';
 import 'package:bilifox/models_new/sponsor_block/segment_item.dart';
@@ -36,7 +36,10 @@ mixin BlockConfigMixin {
 }
 
 mixin BlockMixin on GetxController {
-  int? _lastBlockPos;
+  final _skipTracker = SegmentSkipTracker<SegmentModel>();
+  int _blockGeneration = 0;
+  int _listenerGeneration = 0;
+  Player? _listenerPlayer;
   BlockConfigMixin get blockConfig;
   StreamSubscription<Duration>? _blockListener;
   StreamSubscription<Duration>? get blockListener => _blockListener;
@@ -49,6 +52,7 @@ mixin BlockMixin on GetxController {
 
   RxString? get videoLabel => null;
   Player? get player;
+  bool get blockPlayerReady => player != null;
   bool get autoPlay;
   int? get timeLength;
   bool get preInitPlayer;
@@ -64,8 +68,9 @@ mixin BlockMixin on GetxController {
     required int cid,
   }) async {
     resetBlock();
-
+    final generation = _blockGeneration;
     final result = await SponsorBlock.getSkipSegments(bvid: bvid, cid: cid);
+    if (isClosed || generation != _blockGeneration) return;
     switch (result) {
       case Success<List<SegmentItemModel>>(:final response):
         handleSBData(response);
@@ -78,55 +83,59 @@ mixin BlockMixin on GetxController {
   }
 
   Future<void> initSkip() async {
-    if (isClosed) return;
-    if (_segmentList.isNotEmpty) {
-      _blockListener?.cancel();
-      await player?.stream.buffer.first;
-      if (isClosed) return;
-      _blockListener = player?.stream.position.listen(_onPosChanged);
+    final target = player;
+    if (isClosed ||
+        _segmentList.isEmpty ||
+        target == null ||
+        !blockPlayerReady) {
+      return;
     }
+    if (identical(_listenerPlayer, target) && _blockListener != null) return;
+
+    cancelBlockListener();
+    final generation = _listenerGeneration;
+    _listenerPlayer = target;
+
+    bool isCurrent() =>
+        !isClosed &&
+        generation == _listenerGeneration &&
+        identical(player, target) &&
+        blockPlayerReady;
+
+    _blockListener = target.stream.position.listen((_) {
+      if (!isCurrent()) return;
+      // Evaluate the latest media clock. media_kit writes state.position
+      // before emitting each event, including after a seek. Old queued
+      // positions cannot re-trigger a segment the player has already left.
+      _onPosChanged(target.state.position);
+    });
+    if (isCurrent()) _onPosChanged(target.state.position);
   }
 
   void _onPosChanged(Duration position) {
-    final currentPos = position.inSeconds;
-    if (currentPos != _lastBlockPos) {
-      _lastBlockPos = currentPos;
-      final msPos = position.inMilliseconds;
-      for (SegmentModel item in _segmentList) {
-        // if (kDebugMode) {
-        //   debugPrint(
-        //       '${position.inSeconds},,${item.segment.first},,${item.segment.second},,${item.skipType.name},,${item.hasSkipped}');
-        // }
-        if (msPos >= item.segment.$1 && msPos < item.segment.$2) {
-          switch (item.skipType) {
-            case SkipType.alwaysSkip:
-              onSkip(item);
-              break;
-            case SkipType.skipOnce:
-              if (!item.hasSkipped) {
-                item.hasSkipped = true;
-                onSkip(item);
-              }
-              break;
-            case SkipType.skipManually:
-              if (!item.hasSkipped) {
-                item.hasSkipped = true;
-                onAddItem(item);
-              }
-              break;
-            default:
-              break;
-          }
-          break;
-        } else {
-          switch (item.skipType) {
-            case .skipManually:
-              item.hasSkipped = false;
-            default:
+    final item = _skipTracker.next(position.inMilliseconds, _segmentList);
+    if (item == null) return;
+    if (item.skipType == SkipType.skipManually) {
+      onAddItem(item);
+      return;
+    }
+    final generation = _listenerGeneration;
+    final target = player;
+    unawaited(
+      onSkip(item).whenComplete(() {
+        if (generation == _listenerGeneration) {
+          _skipTracker.finishSeek(item);
+          // A seek may land at the start of an adjacent/overlapping segment
+          // without a subsequent position event (e.g. while paused).
+          if (!isClosed &&
+              target != null &&
+              identical(player, target) &&
+              blockPlayerReady) {
+            _onPosChanged(target.state.position);
           }
         }
-      }
-    }
+      }),
+    );
   }
 
   void handleSBData(List<SegmentItemModel> list) {
@@ -136,31 +145,36 @@ mixin BlockMixin on GetxController {
       try {
         final duration = list.first.videoDuration ?? timeLength!;
         // segmentList
+        final knownUuids = _segmentList
+            .map((item) => item.uuid)
+            .where((uuid) => uuid.isNotEmpty)
+            .toSet();
         _segmentList.addAll(
           list
               .where(
                 (item) =>
                     blockConfig.enableList.contains(item.category) &&
-                    item.segment[1] >= item.segment[0],
+                    item.segment.length >= 2 &&
+                    item.segment[0] >= 0 &&
+                    item.segment[1] >= item.segment[0] &&
+                    (item.uuid.isEmpty || knownUuids.add(item.uuid)),
               )
-              .map(
-                (item) {
-                  final segmentModel = SegmentModel.fromItemModel(
-                    item,
-                    isBlock ? blockConfig : null,
-                  );
-                  if (segmentModel.segment == const (0, 0)) {
-                    videoLabel?.value +=
-                        '${videoLabel!.value.isNotEmpty ? '/' : ''}${segmentModel.segmentType.title}';
-                  }
+              .map((item) {
+                final segmentModel = SegmentModel.fromItemModel(
+                  item,
+                  isBlock ? blockConfig : null,
+                );
+                if (segmentModel.segment == const (0, 0)) {
+                  videoLabel?.value +=
+                      '${videoLabel!.value.isNotEmpty ? '/' : ''}${segmentModel.segmentType.title}';
+                }
 
-                  return segmentModel;
-                },
-              ),
+                return segmentModel;
+              }),
         );
 
         // _segmentProgressList
-        segmentProgressList.addAll(
+        segmentProgressList.assignAll(
           _segmentList.map((e) {
             double start = (e.segment.$1 / duration).clamp(0.0, 1.0);
             double end = (e.segment.$2 / duration).clamp(0.0, 1.0);
@@ -172,8 +186,13 @@ mixin BlockMixin on GetxController {
           }),
         );
 
-        if (_blockListener == null && (autoPlay || preInitPlayer)) {
-          initSkip();
+        if (autoPlay || preInitPlayer) {
+          if (_blockListener == null) {
+            initSkip();
+          } else if (blockPlayerReady) {
+            final target = player;
+            if (target != null) _onPosChanged(target.state.position);
+          }
         }
       } catch (e) {
         if (kDebugMode) debugPrint('failed to parse sponsorblock: $e');
@@ -233,8 +252,17 @@ mixin BlockMixin on GetxController {
   }
 
   Future<void> onSkip(SegmentModel item, {bool isSkip = true}) async {
+    if (isClosed || !blockPlayerReady || !_segmentList.contains(item)) return;
+    final generation = _blockGeneration;
+    final target = player;
     try {
       await onSeek(Duration(milliseconds: item.segment.$2));
+      if (isClosed ||
+          generation != _blockGeneration ||
+          !identical(player, target) ||
+          !blockPlayerReady) {
+        return;
+      }
       if (isSkip) {
         _skipToast(item);
       } else {
@@ -242,6 +270,12 @@ mixin BlockMixin on GetxController {
       }
     } catch (e) {
       if (kDebugMode) debugPrint('failed to skip: $e');
+      if (isClosed ||
+          generation != _blockGeneration ||
+          !identical(player, target) ||
+          !blockPlayerReady) {
+        return;
+      }
       if (isSkip) {
         _showBlockToast('${item.segmentType.shortTitle}片段跳过失败');
       } else {
@@ -419,9 +453,8 @@ mixin BlockMixin on GetxController {
                                 ? Icons.my_location
                                 : MdiIcons.debugStepOver,
                             size: 18,
-                            color: ColorScheme.of(
-                              context,
-                            ).onSurface.withValues(alpha: 0.7),
+                            color: ColorScheme.of(context).onSurface
+                                .withValues(alpha: 0.7),
                           ),
                         ),
                       )
@@ -437,42 +470,45 @@ mixin BlockMixin on GetxController {
   }
 
   void cancelBlockListener() {
-    if (_blockListener != null) {
-      _blockListener!.cancel();
-      _blockListener = null;
-    }
+    _listenerGeneration++;
+    _skipTracker.cancelSeek();
+    _listenerPlayer = null;
+    final listener = _blockListener;
+    _blockListener = null;
+    if (listener != null) unawaited(listener.cancel());
   }
 
   void resetBlock() {
+    _blockGeneration++;
     cancelBlockListener();
-    _lastBlockPos = null;
+    _skipTracker.reset();
+    // Remove stale segment prompts, but retain unrelated episode prompts.
+    for (var i = listData.length - 1; i >= 0; i--) {
+      final item = listData[i];
+      if (item is SegmentModel) {
+        listData.removeAt(i);
+        listKey.currentState?.removeItem(
+          i,
+          (context, animation) => buildItem(item, animation),
+          duration: Duration.zero,
+        );
+      }
+    }
+    if (listData.isEmpty) _stopSkipTimer();
     videoLabel?.value = '';
     _segmentList.clear();
     segmentProgressList.clear();
   }
 
   Duration? getFirstSegment([int pos = 0]) {
-    for (var i in _segmentList..sort()) {
-      final (start, end) = i.segment;
-      if (start == end) {
-        continue;
-      } else if (start - pos < 100) {
-        if (switch (i.skipType) {
-          .alwaysSkip => true,
-          .skipOnce => !i.hasSkipped,
-          _ => false,
-        }) {
-          _skipToast(i);
-          i.hasSkipped = true;
-          pos = math.max(pos, i.segment.$2);
-        }
-      } else {
-        break;
-      }
+    _segmentList.sort();
+    while (true) {
+      final item = SegmentSkipTracker.initialSkip(pos, _segmentList);
+      if (item == null) break;
+      _skipToast(item);
+      pos = item.segment.$2;
     }
-    if (pos != 0) {
-      return Duration(milliseconds: pos);
-    }
+    if (pos != 0) return Duration(milliseconds: pos);
     return null;
   }
 

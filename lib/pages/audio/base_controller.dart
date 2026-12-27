@@ -33,6 +33,16 @@ mixin BaseAudioController<T>
   bool hasInit = false;
   @override
   Player? player;
+  bool _blockPlaybackReady = false;
+
+  @override
+  bool get blockPlayerReady => player != null && _blockPlaybackReady;
+
+  void prepareBlockPlayback() {
+    _blockPlaybackReady = false;
+    cancelBlockListener();
+  }
+
   List<StreamSubscription>? subscriptions;
 
   int? index;
@@ -190,13 +200,17 @@ mixin BaseAudioController<T>
     bool grpc = true,
     Volume? volume,
   }) async {
+    prepareBlockPlayback();
     await _initPlayerIfNeeded();
-    if (player == null) return;
+    if (isClosed || player == null) return;
     _setMediaHeaderIfNeeded(grpc);
     await player!.open(
       Media(url, start: start, extras: audioFilterExtras(volume)),
       play: false,
     );
+    if (isClosed || player == null) return;
+    _blockPlaybackReady = true;
+    if (enableBlock) await initSkip();
     await onPlay();
     start = null;
   }

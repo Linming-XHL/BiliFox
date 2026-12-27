@@ -21,6 +21,23 @@ static void first_frame_cb(MyApplication *self, FlView *view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
+// WebKitGTK observes GTK appearance preferences for native color-scheme.
+static void webview_appearance_call(FlMethodChannel* channel, FlMethodCall* call,
+                                    gpointer user_data) {
+  FlValue* args = fl_method_call_get_args(call);
+  if (g_strcmp0(fl_method_call_get_name(call), "setDark") != 0 ||
+      args == nullptr || fl_value_get_type(args) != FL_VALUE_TYPE_BOOL) {
+    fl_method_call_respond_not_implemented(call, nullptr);
+    return;
+  }
+  GtkSettings* settings = gtk_settings_get_default();
+  if (settings != nullptr) {
+    g_object_set(settings, "gtk-application-prefer-dark-theme",
+                 fl_value_get_bool(args), nullptr);
+  }
+  fl_method_call_respond_success(call, nullptr, nullptr);
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication *application) {
   MyApplication *self = MY_APPLICATION(application);
@@ -98,6 +115,16 @@ static void my_application_activate(GApplication *application) {
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
   RegisterLinuxContextMenu(view);
+  FlBinaryMessenger* messenger =
+      fl_engine_get_binary_messenger(fl_view_get_engine(view));
+  g_autoptr(FlStandardMethodCodec) appearance_codec = fl_standard_method_codec_new();
+  FlMethodChannel* appearance_channel = fl_method_channel_new(
+      messenger, "io.github.linming_xhl.bilifox/webview_appearance",
+      FL_METHOD_CODEC(appearance_codec));
+  fl_method_channel_set_method_call_handler(
+      appearance_channel, webview_appearance_call, nullptr, nullptr);
+  g_object_set_data_full(G_OBJECT(view), "webview_appearance_channel",
+                         appearance_channel, g_object_unref);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }

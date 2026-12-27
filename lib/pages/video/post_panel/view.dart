@@ -13,6 +13,7 @@ import 'package:bilifox/http/sponsor_block.dart';
 import 'package:bilifox/models/common/sponsor_block/action_type.dart';
 import 'package:bilifox/models/common/sponsor_block/post_segment_model.dart';
 import 'package:bilifox/models/common/sponsor_block/segment_type.dart';
+import 'package:bilifox/models/common/sponsor_block/segment_time.dart';
 import 'package:bilifox/pages/common/slide/common_slide_page.dart';
 import 'package:bilifox/pages/video/controller.dart';
 import 'package:bilifox/pages/video/post_panel/popup_menu_text.dart';
@@ -44,6 +45,7 @@ class PostPanel extends CommonSlidePage {
     required PostSegmentModel item,
     required double value,
   }) {
+    value = SegmentTime.normalizeSeconds(value);
     if (isFirst) {
       item.segment.first = value;
     } else {
@@ -246,9 +248,13 @@ class _PostPanelState extends State<PostPanel>
   late final PlPlayerController plPlayerController = widget.plPlayerController;
   late final List<PostSegmentModel> list = videoDetailController.postList;
 
-  double get videoDuration => plPlayerController.durationInMilliseconds / 1000;
+  double get videoDuration => SegmentTime.secondsFromMilliseconds(
+    plPlayerController.durationInMilliseconds,
+  );
 
-  double currentPos() => plPlayerController.positionInMilliseconds / 1000;
+  double currentPos() => SegmentTime.secondsFromMilliseconds(
+    plPlayerController.positionInMilliseconds,
+  );
 
   @override
   Widget buildPage() {

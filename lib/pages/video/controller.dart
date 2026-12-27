@@ -532,6 +532,13 @@ class VideoDetailController extends GetxController
   BlockConfigMixin get blockConfig => plPlayerController;
   @override
   Player? get player => plPlayerController.videoPlayerController;
+
+  @override
+  bool get blockPlayerReady =>
+      player != null &&
+      plPlayerController.cid == cid.value &&
+      !plPlayerController.processing &&
+      plPlayerController.dataStatus.value == .loaded;
   @override
   bool get isFullScreen => plPlayerController.isFullScreen.value;
   @override

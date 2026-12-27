@@ -14,6 +14,7 @@ import 'package:bilifox/utils/app_scheme.dart';
 import 'package:bilifox/utils/id_utils.dart';
 import 'package:bilifox/utils/page_utils.dart';
 import 'package:bilifox/utils/platform_utils.dart';
+import 'package:bilifox/utils/sys_msg_link.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
@@ -27,10 +28,6 @@ class SysMsgPage extends StatefulWidget {
 
 class _SysMsgPageState extends State<SysMsgPage> {
   final _sysMsgController = Get.put(SysMsgController());
-
-  static final RegExp _urlRegExp = RegExp(
-    r'#\{([^}]*)\}\{([^}]*)\}|https?:\/\/[^\s/\$.?#].[^\s]*|www\.[^\s/\$.?#].[^\s]*|【(.*?)】|（(\d+)）',
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +100,14 @@ class _SysMsgPageState extends State<SysMsgPage> {
                   children: [
                     const SizedBox(height: 4),
                     Text.rich(
-                      _buildContent(theme, item.content ?? ''),
+                      _buildContent(
+                        theme,
+                        item.content ?? '',
+                        preferOfficialWebView: SysMsgLink.isCollaborationNotice(
+                          item.title,
+                          item.content,
+                        ),
+                      ),
                       style: TextStyle(
                         fontSize: 14,
                         color: theme.colorScheme.onSurface.withValues(
@@ -140,15 +144,19 @@ class _SysMsgPageState extends State<SysMsgPage> {
     }
   }
 
-  InlineSpan _buildContent(ThemeData theme, String content) {
+  InlineSpan _buildContent(
+    ThemeData theme,
+    String content, {
+    required bool preferOfficialWebView,
+  }) {
     final List<InlineSpan> spanChildren = <InlineSpan>[];
     content.splitMapJoin(
-      _urlRegExp,
+      SysMsgLink.pattern,
       onMatch: (Match match) {
         final matchStr = match[0]!;
         if (matchStr.startsWith('#')) {
           try {
-            final url = match[2]!.replaceAll('"', '');
+            final url = SysMsgLink.unwrap(match[2]!);
             spanChildren.add(
               TextSpan(
                 text: match[1],
@@ -156,7 +164,10 @@ class _SysMsgPageState extends State<SysMsgPage> {
                 recognizer: NoDeadlineTapGestureRecognizer()
                   ..onTap = () {
                     try {
-                      BiliFoxScheme.routePushFromUrl(url);
+                      BiliFoxScheme.routePushFromUrl(
+                        url,
+                        preferOfficialWebView: preferOfficialWebView,
+                      );
                     } catch (err) {
                       SmartDialog.showToast(err.toString());
                     }
@@ -222,7 +233,10 @@ class _SysMsgPageState extends State<SysMsgPage> {
               style: TextStyle(color: theme.colorScheme.primary),
               recognizer: NoDeadlineTapGestureRecognizer()
                 ..onTap = () {
-                  BiliFoxScheme.routePushFromUrl(matchStr);
+                  BiliFoxScheme.routePushFromUrl(
+                    matchStr,
+                    preferOfficialWebView: preferOfficialWebView,
+                  );
                 },
             ),
           );

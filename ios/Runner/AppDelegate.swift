@@ -13,6 +13,26 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "BiliFoxWebViewAppearance") {
+      let channel = FlutterMethodChannel(
+        name: "io.github.linming_xhl.bilifox/webview_appearance",
+        binaryMessenger: registrar.messenger()
+      )
+      channel.setMethodCallHandler { call, result in
+        guard call.method == "setDark", let dark = call.arguments as? Bool else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        if #available(iOS 13.0, *) {
+          let style: UIUserInterfaceStyle = dark ? .dark : .light
+          UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .forEach { $0.overrideUserInterfaceStyle = style }
+        }
+        result(nil)
+      }
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "PipPlugin") {
       PipPlugin.register(with: registrar)
     }

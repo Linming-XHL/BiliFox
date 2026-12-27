@@ -24,6 +24,7 @@ import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
         Emote,
         MemberV2_Medal;
 import 'package:bilifox/grpc/reply.dart';
+import 'package:bilifox/grpc/reply_translation.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/http/reply.dart';
 import 'package:bilifox/http/video.dart';
@@ -123,7 +124,7 @@ Widget _replyTranslateButton({
   required String label,
   required Color color,
   required TextStyle textStyle,
-  required VoidCallback onPressed,
+  required VoidCallback? onPressed,
 }) {
   return TextButton(
     style: _replyTextButtonStyle,
@@ -323,7 +324,7 @@ class ReplyItemGrpc extends StatelessWidget {
             _buildMessage(
               context,
               colorScheme,
-              replyItem.content,
+              ReplyTranslation.displayedContent(replyItem),
               replyControl,
             ),
           ],
@@ -555,51 +556,41 @@ class ReplyItemGrpc extends StatelessWidget {
   Widget _buildTranslateBtn(
     BuildContext context,
     ColorScheme colorScheme,
-    ReplyControl replyControl,
     TextStyle textStyle,
   ) {
-    late bool isProcessing = false;
-    final color = replyControl.showTranslation
+    final showingTranslation = ReplyTranslation.isShowingTranslation(replyItem);
+    final pending = ReplyTranslation.isPending(replyItem);
+    final color = showingTranslation
         ? colorScheme.primary
         : colorScheme.outline.withValues(alpha: 0.8);
     return _replyTranslateButton(
-      label: replyControl.showTranslation ? '原文' : '翻译',
+      label: pending
+          ? '翻译中'
+          : showingTranslation
+          ? '原文'
+          : '翻译',
       color: color,
       textStyle: textStyle,
-      onPressed: () async {
-        if (replyControl.showTranslation) {
-          replyControl.showTranslation = false;
-          (context as Element).markNeedsBuild();
-        } else {
-          if (isProcessing) return;
-          if (replyItem.hasTranslatedContent()) {
-            replyControl.showTranslation = true;
-            (context as Element).markNeedsBuild();
-            return;
-          }
-          isProcessing = true;
-          final res = await ReplyGrpc.translateReply(
-            type: replyItem.type,
-            oid: replyItem.oid,
-            rpid: replyItem.id,
-          );
-          if (res case Success(:final response)) {
-            final item = response.translatedReplies[replyItem.id];
-            if (item != null && item.hasTranslatedContent()) {
-              replyControl.showTranslation = true;
-              replyItem.translatedContent = item.translatedContent;
-              if (context.mounted) {
-                (context as Element).markNeedsBuild();
+      onPressed: pending
+          ? null
+          : () async {
+              final future = ReplyTranslation.toggle(
+                replyItem,
+                () => ReplyGrpc.translateReply(
+                  type: replyItem.type,
+                  oid: replyItem.oid,
+                  rpid: replyItem.id,
+                ),
+              );
+              (context as Element).markNeedsBuild();
+              final res = await future;
+              if (!context.mounted) return;
+              if (res case Error(:final errMsg, :final code)) {
+                final detail = code == null ? errMsg : '$errMsg ($code)';
+                SmartDialog.showToast('翻译失败: $detail');
               }
-            } else {
-              SmartDialog.showToast('翻译结果为空');
-            }
-          } else if (res case Error(:final errMsg)) {
-            SmartDialog.showToast('翻译失败: $errMsg');
-          }
-          isProcessing = false;
-        }
-      },
+              (context as Element).markNeedsBuild();
+            },
     );
   }
 
@@ -657,7 +648,7 @@ class ReplyItemGrpc extends StatelessWidget {
           ),
         if (replyControl.translationSwitch ==
             .TRANSLATION_SWITCH_SHOW_TRANSLATION)
-          _buildTranslateBtn(context, colorScheme, replyControl, textStyle)
+          _buildTranslateBtn(context, colorScheme, textStyle)
         else if (replyControl.cardLabels.isNotEmpty)
           Text(
             dialogBtn != null
@@ -778,7 +769,7 @@ class ReplyItemGrpc extends StatelessWidget {
                 _buildMessage(
                   context,
                   colorScheme,
-                  childReply.content,
+                  ReplyTranslation.displayedContent(childReply),
                   childReply.replyControl,
                 ),
                 // 楼中楼没有独立 IP 属地行，药丸跟在内容末尾。

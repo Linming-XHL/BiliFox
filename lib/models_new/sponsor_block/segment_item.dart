@@ -1,4 +1,5 @@
 import 'package:bilifox/models/common/sponsor_block/segment_type.dart';
+import 'package:bilifox/models/common/sponsor_block/segment_time.dart';
 import 'package:bilifox/utils/extension/iterable_ext.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 
@@ -27,12 +28,12 @@ class SegmentItemModel {
         category: json["category"],
         actionType: json["actionType"],
         segment: (json["segment"] as List)
-            .map((e) => ((e as num) * 1000).round())
+            .map((e) => SegmentTime.millisecondsFromSeconds(e as num))
             .toList(),
         uuid: json["UUID"],
         videoDuration: json["videoDuration"] == null
             ? null
-            : (json["videoDuration"] as num) * 1000,
+            : SegmentTime.millisecondsFromSeconds(json["videoDuration"] as num),
         votes: json["votes"],
       );
 
@@ -46,8 +47,8 @@ class SegmentItemModel {
       _ => SegmentType.sponsor.name,
     },
     segment: [
-      ((json['start'] as num) * 1000).round(),
-      ((json['end'] as num) * 1000).round(),
+      SegmentTime.millisecondsFromSeconds(json['start'] as num),
+      SegmentTime.millisecondsFromSeconds(json['end'] as num),
     ],
     uuid: '',
     videoDuration: videoDuration,

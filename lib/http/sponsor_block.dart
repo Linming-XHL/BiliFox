@@ -8,6 +8,7 @@ import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/http/sponsor_block_api.dart';
 import 'package:bilifox/models/common/sponsor_block/post_segment_model.dart';
 import 'package:bilifox/models/common/sponsor_block/segment_type.dart';
+import 'package:bilifox/models/common/sponsor_block/segment_time.dart';
 import 'package:bilifox/models_new/sponsor_block/segment_item.dart';
 import 'package:bilifox/models_new/sponsor_block/user_info.dart';
 import 'package:bilifox/utils/accounts/account.dart' show NoAccount;
@@ -168,11 +169,14 @@ abstract final class SponsorBlock {
         'userAgent': kDebugMode
             ? Constants.userAgent
             : '${ProjectInfo.appName}/${BuildConfig.versionName}',
-        'videoDuration': videoDuration,
+        'videoDuration': SegmentTime.normalizeSeconds(videoDuration),
         'segments': segments
             .map(
               (item) => {
-                'segment': [item.segment.first, item.segment.second],
+                'segment': [
+                  SegmentTime.normalizeSeconds(item.segment.first),
+                  SegmentTime.normalizeSeconds(item.segment.second),
+                ],
                 'category': item.category.name,
                 'actionType': item.actionType.name,
               },

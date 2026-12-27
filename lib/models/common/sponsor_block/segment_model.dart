@@ -1,10 +1,11 @@
 import 'package:bilifox/models/common/sponsor_block/segment_type.dart';
+import 'package:bilifox/models/common/sponsor_block/segment_skip_tracker.dart';
 import 'package:bilifox/models/common/sponsor_block/skip_type.dart';
 import 'package:bilifox/models_new/sponsor_block/segment_item.dart';
 import 'package:bilifox/pages/sponsor_block/block_mixin.dart';
 import 'package:bilifox/utils/storage_pref.dart';
 
-class SegmentModel implements Comparable<SegmentModel> {
+class SegmentModel implements Comparable<SegmentModel>, SkipInterval {
   SegmentModel({
     required this.uuid,
     required this.segmentType,
@@ -13,8 +14,11 @@ class SegmentModel implements Comparable<SegmentModel> {
   });
   final String uuid;
   final SegmentType segmentType;
+  @override
   final (int, int) segment;
+  @override
   final SkipType skipType;
+  @override
   bool hasSkipped = false;
 
   factory SegmentModel.fromItemModel(

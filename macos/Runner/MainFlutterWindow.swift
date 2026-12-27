@@ -24,6 +24,20 @@ class MainFlutterWindow: NSWindow {
     applyOpaqueWindowAppearance()
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    let appearanceChannel = FlutterMethodChannel(
+      name: "io.github.linming_xhl.bilifox/webview_appearance",
+      binaryMessenger: flutterViewController.engine.binaryMessenger
+    )
+    appearanceChannel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "setDark", let dark = call.arguments as? Bool else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      if #available(macOS 10.14, *) {
+        self?.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+      }
+      result(nil)
+    }
 
     // 监听首帧渲染完成再显示窗口
     NotificationCenter.default.addObserver(
