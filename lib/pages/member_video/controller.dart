@@ -1,6 +1,5 @@
 import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart'
     show RefreshIndicatorState;
-import 'package:bilifox/common/widgets/scroll_physics.dart' show ReloadMixin;
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/http/member.dart';
 import 'package:bilifox/http/search.dart';
@@ -11,6 +10,7 @@ import 'package:bilifox/models/common/video/source_type.dart';
 import 'package:bilifox/models_new/space/space_archive/data.dart';
 import 'package:bilifox/models_new/space/space_archive/episodic_button.dart';
 import 'package:bilifox/models_new/space/space_archive/item.dart';
+import 'package:bilifox/pages/common/common_controller.dart';
 import 'package:bilifox/pages/common/common_list_controller.dart';
 import 'package:bilifox/pages/member/controller.dart';
 import 'package:bilifox/utils/extension/dimension_ext.dart';
@@ -22,7 +22,7 @@ import 'package:get/get.dart';
 
 class MemberVideoCtr
     extends CommonListController<SpaceArchiveData, SpaceArchiveItem>
-    with ReloadMixin {
+    with CommonReloadMixin {
   MemberVideoCtr({
     required this.heroTag,
     required this.type,
@@ -249,7 +249,6 @@ class MemberVideoCtr
 
   @override
   Future<void> onReload() {
-    reload = true;
     setIsLocating(false);
     return super.onReload();
   }

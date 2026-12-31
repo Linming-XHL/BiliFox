@@ -93,6 +93,7 @@ class VideoDetailController extends GetxController
   int? pgcType;
   late final String heroTag;
   late final RxString cover;
+  late final PlayOwner playOwner;
 
   // 视频类型 默认投稿视频
   late final VideoType videoType;
@@ -704,6 +705,11 @@ class VideoDetailController extends GetxController
   }
 
   Future<void>? initPlayerIfNeeded(bool autoFullScreenFlag) {
+    // 播放器由所有视频页共用，本页已关闭或被其他视频页盖住时不再初始化，
+    // 返回本页时由 didPopNext 重新初始化
+    final owner = PlPlayerController.playOwner?.tag;
+    if (isClosed || (owner != null && owner != heroTag)) return null;
+
     if (_autoPlay.value ||
         (plPlayerController.preInitPlayer && !plPlayerController.processing) &&
             (isFileSource
@@ -1631,7 +1637,15 @@ class VideoDetailController extends GetxController
           );
           return ModalBottomSheetLayout.width(child: child);
         },
-      );
+      ).whenComplete(() {
+        if (isClosed) return;
+        if (_autoPlay.rawValue || plPlayerController.preInitPlayer) {
+          if (PlPlayerController.playOwner != playOwner) {
+            PlPlayerController.setPlayOwner(playOwner);
+            initPlayerIfNeeded(false);
+          }
+        }
+      });
     }
   }
 

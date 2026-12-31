@@ -34,6 +34,7 @@ import 'package:bilifox/utils/extension/context_ext.dart';
 import 'package:bilifox/utils/extension/get_ext.dart';
 import 'package:bilifox/utils/extension/num_ext.dart';
 import 'package:bilifox/utils/extension/scroll_controller_ext.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
 import 'package:bilifox/utils/image_utils.dart';
 import 'package:bilifox/utils/num_utils.dart';
 import 'package:bilifox/utils/page_utils.dart';
@@ -244,7 +245,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
                   onVisibilityChanged: controller.showTitle.call,
                   child: Text(
                     controller.summary.title!,
-                    style: const TextStyle(fontSize: 17, fontWeight: .bold),
+                    style: TextStyle(fontSize: 17, fontWeight: theme.bold),
                   ),
                 ),
               SliverToBoxAdapter(child: _buildAuthor()),

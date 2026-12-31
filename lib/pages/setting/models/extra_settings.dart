@@ -13,12 +13,14 @@ import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models/common/sponsor_block/skip_type.dart';
 import 'package:bilifox/pages/common/slide/common_slide_page.dart';
 import 'package:bilifox/pages/home/controller.dart';
+import 'package:bilifox/pages/main/controller.dart';
 import 'package:bilifox/pages/setting/models/model.dart';
 import 'package:bilifox/pages/setting/widgets/slider_dialog.dart';
 import 'package:bilifox/services/download/download_service.dart';
 import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/android/bindings.g.dart';
 import 'package:bilifox/utils/desktop/window_controller.dart';
+import 'package:bilifox/utils/extension/get_ext.dart';
 import 'package:bilifox/utils/extension/num_ext.dart';
 import 'package:bilifox/utils/feed_back.dart';
 import 'package:bilifox/utils/filtering_text.dart';
@@ -215,6 +217,7 @@ List<SettingsModel> get extraSettings => [
     leading: Icon(Icons.beach_access_outlined),
     setKey: SettingBoxKey.disableLikeMsg,
     defaultVal: false,
+    onChanged: _onDisableLikeMsgChanged,
   ),
   const SwitchModel(
     title: '启用HTTP/2',
@@ -592,4 +595,8 @@ void _showCacheDialog(BuildContext context, VoidCallback setState) {
       ],
     ),
   );
+}
+
+void _onDisableLikeMsgChanged(bool value) {
+  Get.safeFind<MainController>()?.disableLikeMsg = value;
 }

@@ -6,6 +6,7 @@ import 'package:bilifox/http/refresh.dart';
 import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/accounts/account.dart';
 import 'package:bilifox/utils/storage.dart';
+import 'package:bilifox/utils/storage_key.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
 
@@ -86,6 +87,8 @@ void main() {
     tempDir = await Directory.systemTemp.createTemp('bilifox-account-test-');
     Hive.init(tempDir.path);
     GStorage.regAdapter();
+    GStorage.setting = await Hive.openBox('setting');
+    await GStorage.setting.put(SettingBoxKey.buvid, 'test-buvid');
     Accounts.account = await Hive.openBox<LoginAccount>('account');
   });
 

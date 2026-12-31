@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
+import 'package:bilifox/common/widgets/scroll_physics.dart' show ReloadMixin;
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/utils/extension/scroll_controller_ext.dart';
 import 'package:easy_debounce/easy_throttle.dart';
@@ -78,5 +79,16 @@ abstract class CommonController<R, T> extends GetxController
   void onClose() {
     scrollController.dispose();
     super.onClose();
+  }
+}
+
+mixin CommonReloadMixin<R, T> on CommonController<R, T> implements ReloadMixin {
+  @override
+  late bool reload = false;
+
+  @override
+  Future<void> onReload() {
+    reload = true;
+    return super.onReload();
   }
 }

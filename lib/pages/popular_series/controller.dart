@@ -1,17 +1,17 @@
-import 'package:bilifox/common/widgets/scroll_physics.dart' show ReloadMixin;
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/http/video.dart';
 import 'package:bilifox/models/model_hot_video_item.dart';
 import 'package:bilifox/models_new/popular/popular_series_list/list.dart';
 import 'package:bilifox/models_new/popular/popular_series_one/config.dart';
 import 'package:bilifox/models_new/popular/popular_series_one/data.dart';
+import 'package:bilifox/pages/common/common_controller.dart';
 import 'package:bilifox/pages/common/common_list_controller.dart';
 import 'package:bilifox/utils/extension/iterable_ext.dart';
 import 'package:get/get.dart';
 
 class PopularSeriesController
     extends CommonListController<PopularSeriesOneData, HotVideoItemModel>
-    with ReloadMixin {
+    with CommonReloadMixin {
   late int number;
 
   final config = Rxn<PopularSeriesConfig>();
@@ -55,7 +55,6 @@ class PopularSeriesController
     if (seriesList.isNullOrEmpty) {
       return _getSeriesList();
     }
-    reload = true;
     return super.onReload();
   }
 }

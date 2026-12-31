@@ -5,6 +5,7 @@ import 'package:bilifox/common/widgets/image/network_img_layer.dart';
 import 'package:bilifox/common/widgets/svg/play_icon.dart';
 import 'package:bilifox/models/common/badge_type.dart';
 import 'package:bilifox/models/dynamics/result.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
 import 'package:bilifox/utils/num_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -123,7 +124,7 @@ Widget videoSeasonWidget(
           Text(
             title,
             maxLines: isDetail ? null : 1,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+            style: TextStyle(fontWeight: theme.bold),
             overflow: isDetail ? null : TextOverflow.ellipsis,
           ),
       ],

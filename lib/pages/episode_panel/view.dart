@@ -30,6 +30,7 @@ import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/date_utils.dart';
 import 'package:bilifox/utils/duration_utils.dart';
 import 'package:bilifox/utils/extension/num_ext.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
 import 'package:bilifox/utils/id_utils.dart';
 import 'package:bilifox/utils/platform_utils.dart';
 import 'package:bilifox/utils/scroll_offset_helper.dart';
@@ -657,7 +658,7 @@ class _EpisodePanelState extends State<EpisodePanel>
                             style: TextStyle(
                               height: 1.42,
                               letterSpacing: 0.3,
-                              fontWeight: isCurrItem ? .bold : null,
+                              fontWeight: isCurrItem ? theme.bold : null,
                               color: isCurrItem ? primary : null,
                             ),
                             maxLines: 2,

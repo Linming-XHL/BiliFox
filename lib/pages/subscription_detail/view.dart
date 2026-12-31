@@ -10,6 +10,7 @@ import 'package:bilifox/models_new/sub/sub_detail/media.dart';
 import 'package:bilifox/pages/common/page_order/page_order_btn_mixin.dart';
 import 'package:bilifox/pages/subscription_detail/controller.dart';
 import 'package:bilifox/pages/subscription_detail/widget/sub_video_card.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
 import 'package:bilifox/utils/grid.dart';
 import 'package:bilifox/utils/num_utils.dart';
 import 'package:bilifox/utils/utils.dart';
@@ -186,9 +187,9 @@ class _SubDetailPageState extends State<SubDetailPage>
                           info.title!,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: theme.bold,
                           ),
                         ),
                       ),

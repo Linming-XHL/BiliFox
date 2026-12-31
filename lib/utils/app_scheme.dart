@@ -198,6 +198,7 @@ abstract final class BiliFoxScheme {
                   off: off,
                   rootRpId: rootRpId,
                   secondRpId: secondRpId,
+                  dimension: null,
                 );
               } else {
                 videoPush(

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
 import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
+import 'package:bilifox/common/widgets/scroll_physics.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models/common/dynamic/dynamics_type.dart';
 import 'package:bilifox/models/dynamics/result.dart';
@@ -53,7 +54,7 @@ class _DynamicsTabPageState extends State<DynamicsTabPage>
       key: controller.refreshKey,
       onRefresh: onRefresh,
       child: CustomScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
+        physics: ReloadScrollPhysics(controller: controller),
         controller: controller.scrollController,
         slivers: [
           SliverPadding(

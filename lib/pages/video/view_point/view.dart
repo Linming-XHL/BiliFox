@@ -10,6 +10,7 @@ import 'package:bilifox/pages/common/slide/common_slide_page.dart';
 import 'package:bilifox/pages/video/controller.dart';
 import 'package:bilifox/plugin/pl_player/controller.dart';
 import 'package:bilifox/utils/duration_utils.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
 import 'package:bilifox/utils/scroll_offset_helper.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -169,7 +170,7 @@ class _ViewPointsPageState extends State<ViewPointsPage>
                       overflow: .ellipsis,
                       style: isCurr
                           ? TextStyle(
-                              fontWeight: .bold,
+                              fontWeight: theme.bold,
                               color: colorScheme.primary,
                             )
                           : null,

@@ -331,18 +331,18 @@ index 3e46739..4b5e4b8 100644
      *buffer = pixel_buffer;
      *width = required_width;
 diff --git a/media_kit_video/linux/video_output.cc b/media_kit_video/linux/video_output.cc
-index 2d907e4..56cb937 100644
+index 8074c9e..76081b2 100644
 --- a/media_kit_video/linux/video_output.cc
 +++ b/media_kit_video/linux/video_output.cc
-@@ -10,6 +10,7 @@
+@@ -11,6 +11,7 @@
  #include "include/media_kit_video/texture_gl.h"
  #include "include/media_kit_video/texture_sw.h"
  
 +#include <algorithm>
  #include <epoxy/egl.h>
+ #include <epoxy/gl.h>
  #include <epoxy/glx.h>
- #include <gdk/gdkwayland.h>
-@@ -24,6 +25,7 @@ struct _VideoOutput {
+@@ -26,6 +27,7 @@ struct _VideoOutput {
    guint8* pixel_buffer;
    TextureSW* texture_sw;
    GMutex mutex; /* Only used in S/W rendering. */
@@ -350,7 +350,7 @@ index 2d907e4..56cb937 100644
    mpv_handle* handle;
    mpv_render_context* render_context;
    gint64 width;
-@@ -92,6 +94,7 @@ static void video_output_dispose(GObject* object) {
+@@ -95,6 +97,7 @@ static void video_output_dispose(GObject* object) {
    }
    
    g_mutex_clear(&self->mutex);
@@ -358,15 +358,15 @@ index 2d907e4..56cb937 100644
    G_OBJECT_CLASS(video_output_parent_class)->dispose(object);
  }
  
-@@ -116,6 +119,7 @@ static void video_output_init(VideoOutput* self) {
+@@ -119,6 +122,7 @@ static void video_output_init(VideoOutput* self) {
    self->texture_registrar = NULL;
    self->destroyed = FALSE;
    g_mutex_init(&self->mutex);
 +  g_mutex_init(&self->size_mutex);
  }
  
- VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
-@@ -278,8 +282,8 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
+ // Since Flutter 3.38 the engine's EGL context is current on the raster thread
+@@ -330,8 +334,8 @@ VideoOutput* video_output_new(FlTextureRegistrar* texture_registrar,
                        return FALSE;
                      }
                      g_mutex_lock(&self->mutex);
@@ -377,7 +377,7 @@ index 2d907e4..56cb937 100644
                      if (width > 0 && height > 0) {
                        gint32 size[]{(gint32)width, (gint32)height};
                        gint32 pitch = 4 * (gint32)width;
-@@ -331,20 +335,17 @@ void video_output_set_texture_update_callback(
+@@ -383,20 +387,17 @@ void video_output_set_texture_update_callback(
  }
  
  void video_output_set_size(VideoOutput* self, gint64 width, gint64 height) {
@@ -409,7 +409,7 @@ index 2d907e4..56cb937 100644
    }
  }
  
-@@ -368,104 +369,49 @@ guint8* video_output_get_pixel_buffer(VideoOutput* self) {
+@@ -420,104 +421,49 @@ guint8* video_output_get_pixel_buffer(VideoOutput* self) {
    return self->pixel_buffer;
  }
  
@@ -456,7 +456,7 @@ index 2d907e4..56cb937 100644
 -      return SW_RENDERING_MAX_WIDTH;
 -    }
 -    if (height >= SW_RENDERING_MAX_HEIGHT) {
--      return width / height * SW_RENDERING_MAX_HEIGHT;
+-      return width * SW_RENDERING_MAX_HEIGHT / height;
 -    }
 -  }
 -
@@ -465,7 +465,7 @@ index 2d907e4..56cb937 100644
 -
 -gint64 video_output_get_height(VideoOutput* self) {
 -  // Fixed height.
--  if (self->width) {
+-  if (self->height) {
 -    return self->height;
 -  }
 -
@@ -533,7 +533,7 @@ index 2d907e4..56cb937 100644
 -      return SW_RENDERING_MAX_HEIGHT;
 -    }
 -    if (width >= SW_RENDERING_MAX_WIDTH) {
--      return height / width * SW_RENDERING_MAX_WIDTH;
+-      return height * SW_RENDERING_MAX_WIDTH / width;
 -    }
 +  *width = fixed_width > 0 ? fixed_width : video_width;
 +  *height = fixed_height > 0 ? fixed_height : video_height;
@@ -552,7 +552,7 @@ index 2d907e4..56cb937 100644
  }
  
  gint64 video_output_get_texture_id(VideoOutput* self) {
-@@ -481,10 +427,8 @@ gint64 video_output_get_texture_id(VideoOutput* self) {
+@@ -533,10 +479,8 @@ gint64 video_output_get_texture_id(VideoOutput* self) {
    return -1;
  }
  

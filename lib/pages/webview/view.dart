@@ -134,7 +134,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
       _off = map['off'] ?? false;
     }
 
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid && widget.url == null) {
       routeObserver.subscribe(this, Get.routing.route as GetPageRoute);
     }
   }
@@ -486,7 +486,9 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
   @override
   void dispose() {
     _authSubscription?.cancel();
-    if (Platform.isAndroid) routeObserver.unsubscribe(this);
+    if (Platform.isAndroid && widget.url == null) {
+      routeObserver.unsubscribe(this);
+    }
     _linuxController = null;
     _webViewController = null;
     super.dispose();
@@ -820,6 +822,7 @@ document.addEventListener('click', function(e) {
           ? null
           : _webBody(
               () => SafeArea(
+                top: false,
                 child: _withToyInteractions(
                   InAppWebView(
                     webViewEnvironment: webViewEnvironment,
