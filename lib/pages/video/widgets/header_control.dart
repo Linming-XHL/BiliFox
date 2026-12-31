@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:bilifox/common/widgets/button/icon_button.dart';
+import 'package:bilifox/common/widgets/dialog/danmaku_report_sender.dart';
 import 'package:bilifox/common/widgets/dialog/report.dart';
 import 'package:bilifox/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:bilifox/common/widgets/icon/custom_icons.dart';
@@ -136,6 +137,8 @@ class HeaderControl extends StatefulWidget {
     if (Accounts.main.isLogin) {
       return autoWrapReportDialog(
         context,
+        // VideoDanmaku.mid is an anonymous hash, not a verified UID.
+        sender: Pref.showDanmakuSender ? _reportSender() : null,
         mid: () => int.parse(extra.mid),
         ReportOptions.danmakuReport,
         withContent: ReportOptions.danmakuReportCheck,
@@ -162,6 +165,19 @@ class HeaderControl extends StatefulWidget {
     }
   }
 
+  static Widget _reportSender({int? mid, String? name}) => Builder(
+    builder: (context) => DanmakuReportSender(
+      enabled: Pref.showDanmakuSender,
+      mid: mid,
+      name: name,
+      onOpen: (mid) {
+        if (!Pref.showDanmakuSender || !Accounts.main.isLogin) return;
+        Navigator.of(context).pop();
+        Get.toNamed('/member?mid=$mid');
+      },
+    ),
+  );
+
   static Future<void> reportLiveDanmaku(
     BuildContext context, {
     required int roomId,
@@ -172,6 +188,9 @@ class HeaderControl extends StatefulWidget {
       return autoWrapReportDialog(
         context,
         ReportOptions.liveDanmakuReport,
+        sender: Pref.showDanmakuSender
+            ? _reportSender(mid: extra.mid, name: extra.senderName)
+            : null,
         withContent: ReportOptions.liveDanmakuReportCheck,
         contentRequired: ReportOptions.liveDanmakuReportCheck,
         (reasonType, reasonDesc, banUid) {

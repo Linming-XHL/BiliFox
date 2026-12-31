@@ -30,6 +30,7 @@ class LiveDanmaku extends DanmakuExtra {
   final int mid;
 
   final int dmType;
+  final String? senderName;
 
   final Object ts;
   final Object ct;
@@ -38,6 +39,7 @@ class LiveDanmaku extends DanmakuExtra {
     required this.id,
     required this.mid,
     required this.dmType,
+    this.senderName,
     required this.ts,
     required this.ct,
   });

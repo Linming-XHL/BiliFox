@@ -37,6 +37,13 @@ List<SettingsModel> get dmSettings => [
       defaultVal: true,
     ),
   ],
+  const SwitchModel(
+    title: '显示弹幕发送者',
+    subtitle: '在举报菜单中显示可可靠识别的公开发送者身份，可点击进入主页',
+    leading: Icon(Icons.person_outline),
+    setKey: SettingBoxKey.showDanmakuSender,
+    defaultVal: false,
+  ),
   NormalModel(
     title: '弹幕行高',
     subtitle: '默认1.6',

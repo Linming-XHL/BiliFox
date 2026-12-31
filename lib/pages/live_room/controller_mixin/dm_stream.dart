@@ -103,6 +103,7 @@ mixin _LiveDMStreamMixin
           final liveExtra = LiveDanmaku(
             id: extra['id_str'],
             mid: uid,
+            senderName: name is String ? name : null,
             dmType: extra['dm_type'],
             ts: checkInfo['ts'],
             ct: checkInfo['ct'],
