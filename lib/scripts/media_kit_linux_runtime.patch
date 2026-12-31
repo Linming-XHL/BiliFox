@@ -1,0 +1,293 @@
+diff --git a/media_kit_video/lib/src/video_controller/native_video_controller/real.dart b/media_kit_video/lib/src/video_controller/native_video_controller/real.dart
+index 090eca8..18da36b 100644
+--- a/media_kit_video/lib/src/video_controller/native_video_controller/real.dart
++++ b/media_kit_video/lib/src/video_controller/native_video_controller/real.dart
+@@ -7,6 +7,7 @@ import 'dart:io';
+ import 'dart:ffi';
+ import 'dart:async';
+ import 'dart:collection';
++
+ import 'package:flutter/services.dart';
+ import 'package:flutter/foundation.dart';
+
+@@ -102,17 +103,34 @@ class NativeVideoController extends PlatformVideoController {
+
+     controller.id.addListener(listener);
+
+-    await _channel.invokeMethod('VideoOutputManager.Create', {
+-      'handle': handle.toString(),
+-      'configuration': {
+-        'width': configuration.width.toString(),
+-        'height': configuration.height.toString(),
+-        'enableHardwareAcceleration': configuration.enableHardwareAcceleration,
+-      },
+-    });
+-
+-    await completer.future;
+-    controller.id.removeListener(listener);
++    try {
++      await _channel.invokeMethod('VideoOutputManager.Create', {
++        'handle': handle.toString(),
++        if (Platform.isLinux) ...{
++          'libmpvPath': NativeLibrary.path,
++          'libmpvApiAddress': _linuxMpvLibrary
++              .lookup<NativeFunction<UnsignedLong Function()>>(
++                'mpv_client_api_version',
++              )
++              .address
++              .toString(),
++        },
++        'configuration': {
++          'width': configuration.width.toString(),
++          'height': configuration.height.toString(),
++          'enableHardwareAcceleration':
++              configuration.enableHardwareAcceleration,
++        },
++      });
++
++      await completer.future;
++    } catch (_) {
++      _controllers.remove(handle);
++      player.release.remove(controller._dispose);
++      rethrow;
++    } finally {
++      controller.id.removeListener(listener);
++    }
+
+     // Return the [VideoController].
+     return controller;
+@@ -148,6 +166,10 @@ class NativeVideoController extends PlatformVideoController {
+     });
+   }
+
++  // Retain the same library that NativePlayer.mpv uses. The Linux renderer
++  // independently checks the resolved API symbol before accepting any handle.
++  static final _linuxMpvLibrary = DynamicLibrary.open(NativeLibrary.path);
++
+   /// Currently created [NativeVideoController]s.
+   /// This is used to notify about updated texture IDs & [Rect]s through [_channel].
+   static final _controllers = HashMap<int, NativeVideoController>();
+diff --git a/media_kit_video/linux/CMakeLists.txt b/media_kit_video/linux/CMakeLists.txt
+index 1388e2e..e886378 100644
+--- a/media_kit_video/linux/CMakeLists.txt
++++ b/media_kit_video/linux/CMakeLists.txt
+@@ -22,13 +22,14 @@ if(MEDIA_KIT_LIBS_AVAILABLE)
+     "video_output.cc"
+     "utils.cc"
+     "isolated_egl.cc"
++    "mpv_runtime.cc"
+   )
+
+   apply_standard_settings(${PLUGIN_NAME})
+
+   # Check for libmpv & epoxy headers & libraries.
+   find_package(PkgConfig REQUIRED)
+-  pkg_check_modules(mpv IMPORTED_TARGET mpv)
++  pkg_check_modules(mpv REQUIRED mpv)
+   pkg_check_modules(epoxy IMPORTED_TARGET epoxy)
+
+   set_target_properties(
+@@ -45,7 +46,7 @@ if(MEDIA_KIT_LIBS_AVAILABLE)
+   target_compile_options(${PLUGIN_NAME} PRIVATE "${epoxy_CFLAGS_OTHER}")
+
+   target_include_directories(
+-    ${PLUGIN_NAME} INTERFACE
++    ${PLUGIN_NAME} PUBLIC
+     "${CMAKE_CURRENT_SOURCE_DIR}/include"
+     "${mpv_INCLUDE_DIRS}"
+     "${epoxy_INCLUDE_DIRS}"
+@@ -55,7 +56,7 @@ if(MEDIA_KIT_LIBS_AVAILABLE)
+     ${PLUGIN_NAME} PRIVATE
+     flutter
+     PkgConfig::GTK
+-    PkgConfig::mpv
++    ${CMAKE_DL_LIBS}
+     PkgConfig::epoxy
+   )
+ else()
+diff --git a/media_kit_video/linux/include/media_kit_video/mpv_runtime.h b/media_kit_video/linux/include/media_kit_video/mpv_runtime.h
+new file mode 100644
+index 0000000..94c98ee
+--- /dev/null
++++ b/media_kit_video/linux/include/media_kit_video/mpv_runtime.h
+@@ -0,0 +1,40 @@
++// Linux runtime binding for BiliFox: use the exact library loaded by Dart.
++#pragma once
++
++#include <mpv/client.h>
++#include <mpv/render.h>
++#include <cstdint>
++#include <string>
++
++namespace bilifox_mpv {
++struct Api {
++  decltype(&::mpv_get_property) get_property = nullptr;
++  decltype(&::mpv_free_node_contents) free_node_contents = nullptr;
++  decltype(&::mpv_set_option_string) set_option_string = nullptr;
++  decltype(&::mpv_render_context_create) render_context_create = nullptr;
++  decltype(&::mpv_render_context_free) render_context_free = nullptr;
++  decltype(&::mpv_render_context_render) render_context_render = nullptr;
++  decltype(&::mpv_render_context_set_update_callback)
++      render_context_set_update_callback = nullptr;
++  decltype(&::mpv_render_context_update) render_context_update = nullptr;
++};
++
++extern Api api;
++
++// Called once on Flutter's platform thread before any renderer is created.
++// 'expected' is the address of mpv_client_api_version in Dart's libmpv. Never
++// dereference a pointer from a method call: compare with the resolved symbol.
++bool initialize(const char* path, std::uintptr_t expected, std::string& error);
++}  // namespace bilifox_mpv
++
++// Keep the existing H/W and S/W renderer paths unchanged. Every call uses the
++// validated function table (no link-time libmpv SONAME dependency).
++#define mpv_get_property bilifox_mpv::api.get_property
++#define mpv_free_node_contents bilifox_mpv::api.free_node_contents
++#define mpv_set_option_string bilifox_mpv::api.set_option_string
++#define mpv_render_context_create bilifox_mpv::api.render_context_create
++#define mpv_render_context_free bilifox_mpv::api.render_context_free
++#define mpv_render_context_render bilifox_mpv::api.render_context_render
++#define mpv_render_context_set_update_callback \
++  bilifox_mpv::api.render_context_set_update_callback
++#define mpv_render_context_update bilifox_mpv::api.render_context_update
+diff --git a/media_kit_video/linux/media_kit_video_plugin.cc b/media_kit_video/linux/media_kit_video_plugin.cc
+index da6efa3..47aefa4 100644
+--- a/media_kit_video/linux/media_kit_video_plugin.cc
++++ b/media_kit_video/linux/media_kit_video_plugin.cc
+@@ -14,6 +14,7 @@
+
+ #include "include/media_kit_video/utils.h"
+ #include "include/media_kit_video/video_output_manager.h"
++#include "include/media_kit_video/mpv_runtime.h"
+
+ #define MEDIA_KIT_VIDEO_PLUGIN(obj)                                     \
+   (G_TYPE_CHECK_INSTANCE_CAST((obj), media_kit_video_plugin_get_type(), \
+@@ -38,6 +39,22 @@ static void media_kit_video_plugin_handle_method_call(
+     FlValue* handle = fl_value_lookup_string(arguments, "handle");
+     FlValue* configuration = fl_value_lookup_string(arguments, "configuration");
+
++    FlValue* library_path = fl_value_lookup_string(arguments, "libmpvPath");
++    FlValue* api_address = fl_value_lookup_string(arguments, "libmpvApiAddress");
++    std::string library_error = "Missing Dart libmpv identity";
++    if (!library_path || fl_value_get_type(library_path) != FL_VALUE_TYPE_STRING ||
++        !api_address || fl_value_get_type(api_address) != FL_VALUE_TYPE_STRING ||
++        !bilifox_mpv::initialize(
++            fl_value_get_string(library_path),
++            static_cast<std::uintptr_t>(
++                g_ascii_strtoull(fl_value_get_string(api_address), nullptr, 10)),
++            library_error)) {
++      response = FL_METHOD_RESPONSE(fl_method_error_response_new(
++          "libmpv", library_error.c_str(), nullptr));
++      fl_method_call_respond(method_call, response, nullptr);
++      return;
++    }
++
+     gint64 handle_value =
+         g_ascii_strtoll(fl_value_get_string(handle), NULL, 10);
+     VideoOutputConfiguration configuration_value = {};
+diff --git a/media_kit_video/linux/mpv_runtime.cc b/media_kit_video/linux/mpv_runtime.cc
+new file mode 100644
+index 0000000..b48ab22
+--- /dev/null
++++ b/media_kit_video/linux/mpv_runtime.cc
+@@ -0,0 +1,75 @@
++// Linux runtime binding for BiliFox: use the exact library loaded by Dart.
++#include "include/media_kit_video/mpv_runtime.h"
++
++#include <dlfcn.h>
++
++namespace bilifox_mpv {
++Api api;
++namespace {
++void* retained_library = nullptr;
++std::uintptr_t version_address = 0;
++
++template <typename T>
++bool resolve(void* library, const char* name, T& function, std::string& error) {
++  function = reinterpret_cast<T>(dlsym(library, name));
++  if (function) return true;
++  error = std::string("Missing libmpv API symbol: ") + name;
++  return false;
++}
++}  // namespace
++
++bool initialize(const char* path, std::uintptr_t expected, std::string& error) {
++  if (!path || !*path || expected == 0) {
++    error = "Missing Dart libmpv identity";
++    return false;
++  }
++  if (retained_library) {
++    if (expected == version_address) return true;
++    error = "Renderer and Dart libmpv libraries differ";
++    return false;
++  }
++
++  void* library = dlopen(path, RTLD_NOW | RTLD_LOCAL);
++  if (!library) {
++    const char* message = dlerror();
++    error = message ? message : "Unable to open selected libmpv";
++    return false;
++  }
++  decltype(&::mpv_client_api_version) version = nullptr;
++  Api candidate;
++  if (!resolve(library, "mpv_client_api_version", version, error)) {
++    dlclose(library);
++    return false;
++  }
++  const auto address = reinterpret_cast<std::uintptr_t>(version);
++  if (address != expected || (version() >> 16) != (MPV_CLIENT_API_VERSION >> 16)) {
++    error = "Renderer and Dart libmpv libraries differ or have incompatible API";
++    dlclose(library);
++    return false;
++  }
++  if (!resolve(library, "mpv_get_property", candidate.get_property, error) ||
++      !resolve(library, "mpv_free_node_contents", candidate.free_node_contents,
++               error) ||
++      !resolve(library, "mpv_set_option_string", candidate.set_option_string,
++               error) ||
++      !resolve(library, "mpv_render_context_create",
++               candidate.render_context_create, error) ||
++      !resolve(library, "mpv_render_context_free", candidate.render_context_free,
++               error) ||
++      !resolve(library, "mpv_render_context_render",
++               candidate.render_context_render, error) ||
++      !resolve(library, "mpv_render_context_set_update_callback",
++               candidate.render_context_set_update_callback, error) ||
++      !resolve(library, "mpv_render_context_update",
++               candidate.render_context_update, error)) {
++    dlclose(library);
++    return false;
++  }
++  // Retain the reference for the entire process. Native rendering callbacks
++  // can run on other threads until all players and textures have shut down.
++  api = candidate;
++  version_address = address;
++  retained_library = library;
++  return true;
++}
++}  // namespace bilifox_mpv
+diff --git a/media_kit_video/linux/texture_gl.cc b/media_kit_video/linux/texture_gl.cc
+index 69bcbe3..73fa570 100644
+--- a/media_kit_video/linux/texture_gl.cc
++++ b/media_kit_video/linux/texture_gl.cc
+@@ -10,6 +10,7 @@
+
+ #include <epoxy/gl.h>
+ #include <epoxy/egl.h>
++#include "include/media_kit_video/mpv_runtime.h"
+
+ // EGLImage extension function pointers
+ typedef EGLImageKHR (*PFNEGLCREATEIMAGEKHRPROC)(EGLDisplay dpy, EGLContext ctx, EGLenum target, EGLClientBuffer buffer, const EGLint *attrib_list);
+diff --git a/media_kit_video/linux/video_output.cc b/media_kit_video/linux/video_output.cc
+index 76081b2..ca0ed49 100644
+--- a/media_kit_video/linux/video_output.cc
++++ b/media_kit_video/linux/video_output.cc
+@@ -17,6 +17,7 @@
+ #include <epoxy/glx.h>
+ #include <gdk/gdkwayland.h>
+ #include <gdk/gdkx.h>
++#include "include/media_kit_video/mpv_runtime.h"
+
+ struct _VideoOutput {
+   GObject parent_instance;

@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:io' show Platform;
 
 import 'package:bilifox/models_new/toy/toy_detail.dart';
 import 'package:bilifox/pages/webview/toy_shell_style.dart';
+import 'package:bilifox/pages/webview/toy_frame_navigation.dart';
 import 'package:bilifox/pages/webview/widgets/toy_interactions.dart';
 
 import 'package:bilifox/common/widgets/route_aware_mixin.dart'
@@ -294,7 +296,11 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
   Future<bool> _interceptNativeNavigation(
     Uri target, {
     required bool mainFrame,
+    Uri? originatingToyShell,
   }) async {
+    if (originatingToyShell != null && _toyUri != originatingToyShell) {
+      return true;
+    }
     if (!(BiliWebRoute.isOfficialWebUri(target) ||
             BiliWebRoute.isShortLink(target) ||
             target.scheme == 'bilibili') ||
@@ -310,13 +316,22 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
     // must not fall through to the old automatic routePush implementation.
     try {
       final destination = await NativeWebDestination.resolve(target);
+      if (originatingToyShell != null && _toyUri != originatingToyShell) {
+        _nativeGate.end();
+        return true;
+      }
       if (!mounted || destination == null) {
         _nativeGate.end();
         return false;
       }
       // Return CANCEL promptly to WebKit/WebView2. Awaiting a dialog inside
       // the platform policy callback can time out or block the browser thread.
-      unawaited(_showNativeDestination(destination));
+      unawaited(
+        _showNativeDestination(
+          destination,
+          originatingToyShell: originatingToyShell,
+        ),
+      );
       return true;
     } catch (error) {
       _nativeGate.end();
@@ -325,17 +340,29 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
     }
   }
 
-  Future<void> _showNativeDestination(NativeWebDestination destination) async {
+  Future<void> _showNativeDestination(
+    NativeWebDestination destination, {
+    Uri? originatingToyShell,
+  }) async {
     try {
-      if (!mounted) return;
+      if (!mounted ||
+          (originatingToyShell != null && _toyUri != originatingToyShell)) {
+        return;
+      }
       if (Platform.isLinux || Platform.isWindows) {
         // The desktop webview may overlay Flutter. Keep the controller alive but
         // temporarily stop painting its geometry while the dialog is visible.
         setState(() => _nativeOverlayVisible = true);
         await WidgetsBinding.instance.endOfFrame;
       }
-      if (!mounted) return;
-      await destination.confirmAndOpen(context, off: _off);
+      if (!mounted ||
+          (originatingToyShell != null && _toyUri != originatingToyShell)) {
+        return;
+      }
+      await destination.confirmAndOpen(
+        context,
+        off: originatingToyShell == null && _off,
+      );
     } catch (error) {
       if (mounted) SmartDialog.showToast('无法打开目标页面');
       if (kDebugMode) debugPrint('Native page preview: ${error.runtimeType}');
@@ -378,6 +405,64 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
         ),
       ),
     );
+  }
+
+  Future<void> _handleToyFrameMessage(String message) async {
+    final shell = _toyUri;
+    final target = ToyFrameNavigation.targetFromMessage(message, shell: shell);
+    if (!mounted || shell == null || target == null) return;
+
+    // Native destinations already have a metadata preview and confirmation.
+    // The fallback uses its own explicit confirmation and opens a separate
+    // managed WebView, retaining the Toy's iframe and local state.
+    if (await _interceptNativeNavigation(
+      target,
+      mainFrame: true,
+      originatingToyShell: shell,
+    )) {
+      return;
+    }
+    if (!mounted || _toyUri != shell || !_nativeGate.begin()) return;
+    try {
+      final web = BiliWebRoute.webUriFromAppLink(target) ?? target;
+      if (!BiliWebRoute.isHttpWebUri(web)) return;
+      if (Platform.isLinux || Platform.isWindows) {
+        setState(() => _nativeOverlayVisible = true);
+        await WidgetsBinding.instance.endOfFrame;
+      }
+      if (!mounted || _toyUri != shell) return;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('打开网页'),
+          scrollable: true,
+          content: Text('即将从 Toy 打开：\n${web.toString()}'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('取消'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('打开'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || _toyUri != shell || confirmed != true) return;
+      await PageUtils.toDupNamed(
+        '/webview',
+        parameters: {'url': web.toString(), 'webAuthExternal': 'true'},
+      );
+    } catch (error) {
+      if (mounted) SmartDialog.showToast('无法打开目标网页');
+      if (kDebugMode) debugPrint('Toy frame navigation: ${error.runtimeType}');
+    } finally {
+      _nativeGate.end();
+      if (mounted && _nativeOverlayVisible) {
+        setState(() => _nativeOverlayVisible = false);
+      }
+    }
   }
 
   Future<void> _handlePopup(
@@ -652,6 +737,11 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
 
   List<WebViewUserScript> _getLinuxUserScripts() {
     return [
+      const WebViewUserScript(
+        source: toyFrameNavigationScript,
+        forMainFrameOnly: false,
+        injectionTime: WebViewUserScriptInjectionTime.documentStart,
+      ),
       if (_isOfficialNote)
         const WebViewUserScript(
           source: """
@@ -771,8 +861,12 @@ document.addEventListener('click', function(e) {
               if (p >= 1 && _toyReady) unawaited(_syncToyShell());
             },
             onWebMessageReceived: (msg) {
-              if (!_isOfficialNote) return;
               final msgStr = msg.toString();
+              if (msgStr.startsWith(ToyFrameNavigation.messagePrefix)) {
+                unawaited(_handleToyFrameMessage(msgStr));
+                return;
+              }
+              if (!_isOfficialNote) return;
               if (msgStr == 'finishButtonClicked') {
                 if (mounted) Get.back();
               } else if (msgStr == 'infoBarClicked') {
@@ -861,9 +955,36 @@ document.addEventListener('click', function(e) {
                   InAppWebView(
                     webViewEnvironment: webViewEnvironment,
                     initialSettings: _webSettings,
+                    initialUserScripts: UnmodifiableListView<UserScript>([
+                      UserScript(
+                        source: toyFrameNavigationScript,
+                        injectionTime:
+                            UserScriptInjectionTime.AT_DOCUMENT_START,
+                        forMainFrameOnly: false,
+                        allowedOriginRules: {
+                          'https://www.bilibili.com',
+                          'https://bilibili.com',
+                          'https://m.bilibili.com',
+                          'https://www.bilibilitoy.com',
+                          'https://www.bebox.net',
+                        },
+                      ),
+                    ]),
                     onWebViewCreated:
                         (InAppWebViewController controller) async {
                           _webViewController = controller
+                            ..addJavaScriptHandler(
+                              handlerName: 'toyFrameNavigate',
+                              callback: (args) {
+                                if (args.length == 1 && args.first is String) {
+                                  unawaited(
+                                    _handleToyFrameMessage(
+                                      args.first as String,
+                                    ),
+                                  );
+                                }
+                              },
+                            )
                             ..addJavaScriptHandler(
                               handlerName: 'finishButtonClicked',
                               callback: (args) {

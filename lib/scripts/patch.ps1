@@ -295,6 +295,40 @@ if ($LASTEXITCODE -eq 0) {
     Write-Host "media_kit_video render patch applied"
 }
 
+# Linux renderer and event loop must not impose a fixed ELF SONAME. Apply
+# after the existing render patch; both patches are checked against exact pins.
+if ($platform.ToLower() -eq "linux") {
+    $LinuxRuntimePatch = Join-Path $env:GITHUB_WORKSPACE "lib/scripts/media_kit_linux_runtime.patch"
+    $NativeEventLoop = $PackageConfig.packages | Where-Object { $_.name -eq "media_kit_native_event_loop" } | Select-Object -First 1
+    if (-not $NativeEventLoop) {
+        throw "media_kit_native_event_loop is missing from package_config.json"
+    }
+    $NativeEventLoopDir = [System.Uri]::new($ConfigUri, [string]$NativeEventLoop.rootUri).LocalPath
+    $NativeEventLoopRepo = git -C $NativeEventLoopDir rev-parse --show-toplevel
+    if ($LASTEXITCODE -ne 0) { throw "Cannot identify media_kit_native_event_loop Git checkout" }
+    $NativeEventLoopRevision = git -C $NativeEventLoopRepo rev-parse HEAD
+    if ($LASTEXITCODE -ne 0 -or $NativeEventLoopRevision -ne "73771ec38176be2d984a3049c28177bce23b54a0") {
+        throw "Unexpected media_kit_native_event_loop revision: $NativeEventLoopRevision"
+    }
+    $LinuxEventLoopPatch = Join-Path $env:GITHUB_WORKSPACE "lib/scripts/media_kit_linux_event_loop.patch"
+    $LinuxPatches = @(
+        @{ Repo = $MediaKitRepo; Patch = $LinuxRuntimePatch },
+        @{ Repo = $NativeEventLoopRepo; Patch = $LinuxEventLoopPatch }
+    )
+    foreach ($entry in $LinuxPatches) {
+        git -C $entry.Repo apply --reverse --check $entry.Patch 2>$null
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "Linux libmpv patch already applied: $($entry.Patch)"
+        } else {
+            git -C $entry.Repo apply --check $entry.Patch
+            if ($LASTEXITCODE -ne 0) { throw "Linux libmpv patch does not match: $($entry.Patch)" }
+            git -C $entry.Repo apply $entry.Patch
+            if ($LASTEXITCODE -ne 0) { throw "Linux libmpv patch failed: $($entry.Patch)" }
+            Write-Host "Linux libmpv patch applied: $($entry.Patch)"
+        }
+    }
+}
+
 $MaterialUiDir = Get-ChildItem "$PubCacheDir/hosted/pub.dev" -Directory |
     Where-Object { $_.Name -like "material_ui-*" } |
     Select-Object -Last 1
