@@ -7,6 +7,7 @@ import 'package:bilifox/grpc/reply.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models/common/reply/reply_sort_type.dart';
 import 'package:bilifox/models_new/dynamic/dyn_mention/item.dart';
+import 'package:bilifox/pages/common/common_controller.dart';
 import 'package:bilifox/pages/common/publish/publish_route.dart';
 import 'package:bilifox/pages/common/reply/fold/reply_fold_mixin.dart';
 import 'package:bilifox/pages/common/reply/reply_controller.dart';
@@ -23,7 +24,8 @@ class VideoReplyReplyController extends ReplyController
     with
         GetSingleTickerProviderStateMixin,
         ReplyLocateMixin,
-        BaseReplyFoldMixin {
+        BaseReplyFoldMixin,
+        CommonReloadMixin {
   VideoReplyReplyController({
     required this.hasRoot,
     required this.id,

@@ -18,6 +18,7 @@ import 'package:bilifox/pages/dynamics_repost/view.dart';
 import 'package:bilifox/pages/fav_detail/controller.dart';
 import 'package:bilifox/pages/fav_detail/widget/fav_video_card.dart';
 import 'package:bilifox/utils/bili_utils.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
 import 'package:bilifox/utils/grid.dart';
 import 'package:bilifox/utils/request_utils.dart';
 import 'package:bilifox/utils/share_utils.dart';
@@ -397,7 +398,7 @@ class _FavDetailPageState extends State<FavDetailPage>
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: theme.textTheme.titleMedium!.fontSize,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: theme.bold,
                               ),
                             ),
                           ),

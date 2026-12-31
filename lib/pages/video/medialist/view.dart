@@ -14,6 +14,7 @@ import 'package:bilifox/models_new/media_list/media_list.dart';
 import 'package:bilifox/models_new/video/video_detail/episode.dart';
 import 'package:bilifox/pages/common/slide/common_slide_page.dart';
 import 'package:bilifox/utils/duration_utils.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
 import 'package:bilifox/utils/platform_utils.dart';
 import 'package:bilifox/utils/scroll_offset_helper.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -247,7 +248,7 @@ class _MediaListPanelState extends State<MediaListPanel>
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontWeight: isCurr ? FontWeight.bold : null,
+                                fontWeight: isCurr ? theme.bold : null,
                                 color: isCurr
                                     ? theme.colorScheme.primary
                                     : null,

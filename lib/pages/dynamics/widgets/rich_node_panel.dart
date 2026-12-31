@@ -12,6 +12,7 @@ import 'package:bilifox/models/common/image_preview_type.dart'
 import 'package:bilifox/models/dynamics/result.dart';
 import 'package:bilifox/pages/article/view.dart';
 import 'package:bilifox/pages/dynamics/widgets/vote.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
 import 'package:bilifox/utils/page_utils.dart';
 import 'package:bilifox/utils/parse_string.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -52,13 +53,13 @@ TextSpan? richNode(
         if (richTextNodes == null || richTextNodes.isEmpty) {
           return TextSpan(
             text: title,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+            style: TextStyle(fontWeight: theme.bold),
           );
         } else {
           spanChildren.add(
             TextSpan(
               text: '$title\n',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(fontWeight: theme.bold),
             ),
           );
         }

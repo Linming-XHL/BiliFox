@@ -277,7 +277,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "Cannot identify media_kit_video Git checkout"
 }
 $MediaKitRevision = git -C $MediaKitRepo rev-parse HEAD
-if ($LASTEXITCODE -ne 0 -or $MediaKitRevision -ne "42ad16c34cd16ddc65f99cf2135aa6b5698dfb20") {
+if ($LASTEXITCODE -ne 0 -or $MediaKitRevision -ne "d01a1ed264a5a360aeeaaa3b41aecd93a0dbb226") {
     throw "Unexpected media_kit_video revision: $MediaKitRevision"
 }
 $MediaKitRenderPatch = Join-Path $env:GITHUB_WORKSPACE "lib/scripts/media_kit_video_render.patch"

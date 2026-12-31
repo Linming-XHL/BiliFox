@@ -11,6 +11,7 @@ import 'package:bilifox/models_new/space/space_archive/item.dart';
 import 'package:bilifox/utils/date_utils.dart';
 import 'package:bilifox/utils/duration_utils.dart';
 import 'package:bilifox/utils/extension/dimension_ext.dart';
+import 'package:bilifox/utils/extension/theme_ext.dart';
 import 'package:bilifox/utils/page_utils.dart';
 import 'package:bilifox/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -208,7 +209,7 @@ class VideoCardHMemberVideo extends StatelessWidget {
               videoItem.title,
               textAlign: TextAlign.start,
               style: TextStyle(
-                fontWeight: isCurr ? FontWeight.bold : null,
+                fontWeight: isCurr ? theme.bold : null,
                 fontSize: theme.textTheme.bodyMedium!.fontSize,
                 height: 1.42,
                 letterSpacing: 0.3,

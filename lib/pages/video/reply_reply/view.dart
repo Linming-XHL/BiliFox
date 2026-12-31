@@ -6,6 +6,7 @@ import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
 import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
 import 'package:bilifox/common/widgets/scaffold/mini_scaffold.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/scroll_physics.dart';
 import 'package:bilifox/common/widgets/simple_colored_box.dart';
 import 'package:bilifox/common/widgets/sliver/sliver_pinned_header.dart';
 import 'package:bilifox/common/widgets/view_safe_area.dart';
@@ -195,7 +196,7 @@ class _VideoReplyReplyPanelState extends State<VideoReplyReplyPanel>
       child: CustomScrollView(
         key: ValueKey(scrollController.hashCode),
         controller: scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
+        physics: ReloadScrollPhysics(controller: controller),
         slivers: [
           if (!isDialogue) ...[
             if ((widget.firstFloor ?? controller.firstFloor.value)

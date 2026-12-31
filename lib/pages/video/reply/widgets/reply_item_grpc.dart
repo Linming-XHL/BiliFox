@@ -717,11 +717,18 @@ class ReplyItemGrpc extends StatelessWidget {
       ),
     );
 
+    final childBasic = childReply.memberV2.basic;
+    final childName = childBasic.name.isNotEmpty
+        ? childBasic.name
+        : childReply.member.name;
+    final childMid = childBasic.mid != Int64.ZERO
+        ? childBasic.mid
+        : childReply.mid;
     return DafeiyuCommentGuard(
       key: ValueKey(childReply.id.toString()),
       replyId: childReply.id.toString(),
       accountId: childReply.mid.toString(),
-      accountName: childReply.member.name,
+      accountName: childName,
       child: InkWell(
         borderRadius: borderRadius,
         onTap: () => replyReply?.call(replyItem, childReply.id.toInt()),
@@ -740,12 +747,12 @@ class ReplyItemGrpc extends StatelessWidget {
             TextSpan(
               children: [
                 TextSpan(
-                  text: childReply.member.name,
+                  text: childName,
                   style: TextStyle(color: colorScheme.primary),
                   recognizer: NoDeadlineTapGestureRecognizer()
                     ..onTap = () {
                       feedBack();
-                      Get.toNamed('/member?mid=${childReply.member.mid}');
+                      Get.toNamed('/member?mid=${childMid}');
                     },
                 ),
                 if (childReply.mid == upMid) ...[
@@ -780,7 +787,7 @@ class ReplyItemGrpc extends StatelessWidget {
                     child: FishCommentPill(
                       replyId: childReply.id.toString(),
                       accountId: childReply.mid.toString(),
-                      accountName: childReply.member.name,
+                      accountName: childName,
                     ),
                   ),
                 ),
@@ -1104,6 +1111,7 @@ class ReplyItemGrpc extends StatelessWidget {
     required VoidCallback? onDelete,
     required bool isSubReply,
   }) {
+    final basic = item.memberV2.basic;
     late final message = item.content.message;
     final ownerMid = Int64(Accounts.main.mid);
     final theme = Theme.of(context);
@@ -1163,7 +1171,7 @@ class ReplyItemGrpc extends StatelessWidget {
             ),
           ),
         ],
-        if (ownerMid == upMid || ownerMid == item.member.mid)
+        if (ownerMid == upMid || ownerMid == basic.mid)
           ListTile(
             onTap: () async {
               Get.back();
@@ -1177,9 +1185,9 @@ class ReplyItemGrpc extends StatelessWidget {
                       TextSpan(
                         children: [
                           const TextSpan(text: '确定删除这条评论吗？\n\n'),
-                          if (ownerMid != item.member.mid) ...[
+                          if (ownerMid != basic.mid) ...[
                             TextSpan(
-                              text: '@${item.member.name}',
+                              text: '@${basic.name}',
                               style: TextStyle(color: colorScheme.primary),
                             ),
                             const TextSpan(text: ':\n'),

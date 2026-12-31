@@ -4,6 +4,7 @@ import 'package:bilifox/common/style.dart';
 import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
 import 'package:bilifox/common/widgets/loading_widget/http_error.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/scroll_physics.dart';
 import 'package:bilifox/common/widgets/sliver/sliver_floating_header.dart';
 import 'package:bilifox/common/widgets/view_safe_area.dart';
 import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
@@ -74,7 +75,7 @@ class _MainReplyPageState extends State<MainReplyPage>
           onRefresh: controller.onRefresh,
           child: ViewSafeArea.horizontal(
             child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
+              physics: ReloadScrollPhysics(controller: controller),
               slivers: [
                 buildReplyHeader(),
                 Obx(() {

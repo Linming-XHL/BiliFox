@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.linming_xhl.bilifox</id>
+  <launchable type="desktop-id">io.github.linming_xhl.bilifox.desktop</launchable>
+  <name>BiliFox</name>
+  <summary>A third-party Bilibili client built with Flutter</summary>
+  <summary xml:lang="zh-CN">使用 Flutter 开发的哔哩哔哩第三方客户端</summary>
+  <summary xml:lang="zh-TW">使用 Flutter 開發的嗶哩嗶哩第三方用戶端</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <description>
+    <p>BiliFox is an unofficial Bilibili client based on PiliPlus, with support for video playback, live streaming, and the community.</p>
+    <p xml:lang="zh-CN">BiliFox 是基于 PiliPlus 开发的非官方哔哩哔哩客户端，支持视频播放、直播及社区功能。</p>
+    <p xml:lang="zh-TW">BiliFox 是基於 PiliPlus 開發的非官方嗶哩嗶哩用戶端，支援影片播放、直播及社群功能。</p>
+    <ul>
+      <li>Play videos with danmaku, dual subtitles, adjustable quality and speed, and offline caching.</li>
+      <li xml:lang="zh-CN">支持弹幕、双字幕、画质与倍速调整以及离线缓存。</li>
+      <li xml:lang="zh-TW">支援彈幕、雙字幕、畫質與倍速調整以及離線快取。</li>
+      <li>Watch live streams, browse recommendations and dynamic posts, and read comments.</li>
+      <li xml:lang="zh-CN">观看直播，浏览推荐与动态，查看评论。</li>
+      <li xml:lang="zh-TW">觀看直播，瀏覽推薦與動態，查看留言。</li>
+      <li>Manage favorites, watch later, viewing history, downloads and multiple accounts.</li>
+      <li xml:lang="zh-CN">管理收藏、稍后再看、观看记录、下载与多账号。</li>
+      <li xml:lang="zh-TW">管理收藏、稍後觀看、觀看紀錄、下載與多帳號。</li>
+      <li>Customize the appearance, dark mode and playback controls.</li>
+      <li xml:lang="zh-CN">自定义外观、深色模式及播放控件。</li>
+      <li xml:lang="zh-TW">自訂外觀、深色模式及播放控制項。</li>
+    </ul>
+    <p>Based on the work of PiliPlus, PiliPalaX, PiliPala and their contributors. BiliFox is not affiliated with Bilibili.</p>
+    <p xml:lang="zh-CN">感谢 PiliPlus、PiliPalaX、PiliPala 与上游贡献者。BiliFox 与哔哩哔哩官方无关联。</p>
+    <p xml:lang="zh-TW">感謝 PiliPlus、PiliPalaX、PiliPala 與上游貢獻者。BiliFox 與嗶哩嗶哩官方無關。</p>
+  </description>
+  <developer id="io.github.linming_xhl">
+    <name>BiliFox contributors</name>
+    <name xml:lang="zh-CN">BiliFox 贡献者</name>
+    <name xml:lang="zh-TW">BiliFox 貢獻者</name>
+  </developer>
+  <url type="homepage">https://github.com/Linming-XHL/BiliFox</url>
+  <url type="bugtracker">https://github.com/Linming-XHL/BiliFox/issues</url>
+  <url type="vcs-browser">https://github.com/Linming-XHL/BiliFox</url>
+  <icon type="stock">bilifox</icon>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Video</category>
+    <category>Player</category>
+  </categories>
+  <keywords>
+    <keyword translate="no">Bilibili</keyword>
+    <keyword>video</keyword>
+    <keyword>danmaku</keyword>
+    <keyword>live streaming</keyword>
+    <keyword xml:lang="zh-CN">哔哩哔哩</keyword>
+    <keyword xml:lang="zh-CN">弹幕</keyword>
+    <keyword xml:lang="zh-CN">直播</keyword>
+    <keyword xml:lang="zh-TW">嗶哩嗶哩</keyword>
+    <keyword xml:lang="zh-TW">彈幕</keyword>
+    <keyword xml:lang="zh-TW">直播</keyword>
+  </keywords>
+  <releases>
+    <release version="2.4.0" date="2026-12-27"/>
+  </releases>
+  <recommends>
+    <internet>always</internet>
+  </recommends>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <provides>
+    <binary>bilifox</binary>
+    <mediatype>x-scheme-handler/bilibili</mediatype>
+  </provides>
+</component>

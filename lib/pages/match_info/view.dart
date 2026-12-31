@@ -1,5 +1,6 @@
 import 'package:bilifox/common/widgets/flutter/refresh_indicator.dart';
 import 'package:bilifox/common/widgets/scaffold/simple_scaffold.dart';
+import 'package:bilifox/common/widgets/scroll_physics.dart';
 import 'package:bilifox/common/widgets/view_safe_area.dart';
 import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
     show ReplyInfo;
@@ -40,7 +41,7 @@ class _MatchInfoPageState extends CommonDynPageState<MatchInfoPage> {
           child: refreshIndicator(
             onRefresh: controller.onRefresh,
             child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
+              physics: ReloadScrollPhysics(controller: controller),
               slivers: [
                 Obx(() => _buildInfo(controller.infoState.value)),
                 buildReplyHeader(),

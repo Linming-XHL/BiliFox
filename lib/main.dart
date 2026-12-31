@@ -13,6 +13,7 @@ import 'package:bilifox/common/widgets/scroll_behavior.dart';
 import 'package:bilifox/http/init.dart';
 import 'package:bilifox/models/common/theme/theme_color_type.dart';
 import 'package:bilifox/plugin/pl_player/utils/fullscreen.dart';
+import 'package:bilifox/plugin/pl_player/widgets/desktop_header.dart';
 import 'package:bilifox/router/app_pages.dart';
 import 'package:bilifox/services/account_service.dart';
 import 'package:bilifox/services/download/download_service.dart';
@@ -21,6 +22,7 @@ import 'package:bilifox/services/service_locator.dart';
 import 'package:bilifox/utils/cache_manager.dart';
 import 'package:bilifox/utils/date_utils.dart';
 import 'package:bilifox/utils/desktop/calc_window_position.dart';
+import 'package:bilifox/utils/desktop/window_controller.dart';
 import 'package:bilifox/utils/device_utils.dart';
 import 'package:bilifox/utils/extension/core_palettes_ext.dart';
 import 'package:bilifox/utils/extension/theme_ext.dart';
@@ -235,7 +237,9 @@ void _showDesktopWindow() {
           : .hidden
       ..isWindowControlButtonsVisible = true
       ..bounds = calcWindowBounds()
-      ..minimumSize = DeviceUtils.desktopMinSize
+      ..minimumSize = kDebugMode
+          ? const .new(width: 0, height: 0)
+          : DeviceUtils.desktopMinSize
       ..isVisibleInTaskbar = true
       ..title = ProjectInfo.appName;
     if (useContentUnderTitleBar) window.setContentUnderTitleBar(true);
@@ -381,6 +385,13 @@ class MyApp extends StatelessWidget {
         onBack: _onBack,
         child: child,
       );
+      if (!Platform.isMacOS && !Pref.showWindowTitleBar) {
+        child = DesktopHeader(
+          headerHeight: kToolbarHeight,
+          onPanStart: () => WindowController.instance.window?.startDragging(),
+          child: child,
+        );
+      }
     }
     tmpPadding = null;
     return child;

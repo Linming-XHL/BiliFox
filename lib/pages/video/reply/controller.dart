@@ -3,6 +3,7 @@ import 'package:bilifox/grpc/bilibili/main/community/reply/v1.pb.dart'
 import 'package:bilifox/grpc/reply.dart';
 import 'package:bilifox/http/loading_state.dart';
 import 'package:bilifox/models_new/dynamic/dyn_mention/item.dart';
+import 'package:bilifox/pages/common/common_controller.dart';
 import 'package:bilifox/pages/common/reply/fold/reply_fold_mixin.dart';
 import 'package:bilifox/pages/common/reply/reply_controller.dart';
 import 'package:bilifox/pages/common/reply/vote/reply_vote_mixin.dart';
@@ -20,7 +21,8 @@ class VideoReplyController extends ReplyController<MainListReply>
         ReplyLocateMixin,
         MainReplyLocateMixin,
         BaseReplyFoldMixin<MainListReply>,
-        ReplyFoldMixin {
+        ReplyFoldMixin,
+        CommonReloadMixin {
   VideoReplyController({
     required this.heroTag,
   });

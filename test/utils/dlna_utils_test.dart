@@ -20,6 +20,13 @@ DLNADevice deviceWithControlUrl(String path) => DLNADevice(
 );
 
 void main() {
+  test('dlna_dart directly resolves unmodified legacy control URL', () {
+    const path = '_urn:schemas-upnp-org:service:AVTransport_control';
+    final device = deviceWithControlUrl(path);
+    expect(device.controlURL('AVTransport'), 'http://192.0.2.1:49152/$path');
+    expect(device.info.serviceList.single['controlURL'], path);
+  });
+
   test('legacy Lebo control URL resolves before sending a cast request', () {
     final device = deviceWithControlUrl(
       '_urn:schemas-upnp-org:service:AVTransport_control',
