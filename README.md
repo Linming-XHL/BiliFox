@@ -33,6 +33,44 @@
 - [x] Linux
 
 
+## BiliFox 特色功能
+
+在继承 PiliPlus 的视频、直播、动态、评论及多账号功能基础上，BiliFox 提供以下扩展和优化（包含当前 main 分支已合并、尚未发布的功能）。
+
+### 播放与投屏
+
+- **双 CC 字幕**：可同时选择主、副两条字幕，副字幕缩小并居中显示在主字幕下方。
+- **局域网投屏双模式**：普通 DLNA 支持最高 720p；哔哩必连（NVA）兼容设备标有「官」，画质列表及弹幕由接收端能力决定。无需在手机上下载或合成视频，不使用跨局域网云投屏。部分官方电视端仍可能起播失败，详见 [#21](https://github.com/Linming-XHL/BiliFox/issues/21) 和 [投屏说明](docs/nva-cast.md)。
+- **播放性能优化**：优化高帧率视频输出、硬件解码相关渲染开销、进度预览查找和图像缓存；精简 Android libmpv，保留原有播放能力。详见 [播放性能](docs/video-output-performance.md) 和 [mpv 精简](docs/mpv-slim.md)。
+- **弹幕交互**：支持双指双击切换弹幕；设置 → 弹幕设置 → 显示弹幕发送者（默认关闭，开启前需阅读至少 5 秒免责声明）。仅在能够可靠识别公开身份的场景（如直播）显示昵称并支持进入个人空间；普通视频匿名弹幕不反查身份。
+
+### 外观与交互
+
+- **全局液态玻璃**：设置 → 外观设置 → 液态玻璃，默认关闭，需先开启上方的「悬浮底栏」。支持带折射效果的底栏动画，以及卡片、弹窗、菜单、按钮等共享组件的玻璃样式；不兼容设备或持续掉帧时回退至原材质。
+- **评论发图水印**：设置 → 评论设置 → 发图水印，默认关闭，支持中心水印、右下角水印和全局盲水印；使用实际发布账号的用户名，不修改原图。盲水印不保证经过平台转码、裁剪或缩放后仍可识别，详见 [水印说明](docs/comment-watermark.md)。
+- **评论翻译**：支持主评论和楼中楼的译文显示及原文切换。
+
+### 插件
+
+- **空降助手（SponsorBlock）**：设置 → 插件 → 空降助手；支持识别并按配置跳过视频片段，采用毫秒级播放位置处理。默认服务器为 `https://bsb.zakofox.cn`；旧版本用户若仍使用失效的旧地址，可在插件设置中重置。
+- **大肥鱼消除计划**：设置 → 插件 → 大肥鱼消除计划，默认关闭。支持疑似机器人评论的规则识别、折叠、隐藏、白名单、本地名单、空间鉴定及可选 DeepSeek 精判。识别结果可能出错；清场仅影响本地显示，不会自动举报或拉黑。AI 精判默认关闭，发送前需确认。详见 [插件说明](docs/dafeiyu.md)。
+
+### 内置浏览器与 Toy
+
+- **B 站站内链接原生跳转**：在内置浏览器（包括普通第三方网页）识别视频、个人空间、直播、动态等受支持的 B 站链接，预览目标类型、标题等信息，确认后打开原生页面；取消时保留当前网页。
+- **网页登录联动**：支持 B 站官方网页登录态同步；设置 → 隐私设置 → 允许第三方网页登录联动，默认关闭，仅支持用户确认的官方 OAuth 授权流程，不向第三方网站直接共享账号凭据。
+- **网页深浅色适配**：向支持深色模式的网页提供当前应用主题偏好，保留 Toy 本地存档。详见 [WebView 登录态与主题](docs/webview-auth.md)。
+- **Toy 原生交互**：将已识别的网页右侧操作栏整合至原生底栏，支持点赞、收藏、评论、分享、详情及更多菜单（作者空间、关注、广场、收藏、最近玩过、创作等）。点赞、收藏、关注即时反馈，操作失败时回滚；保留网页游戏和未知控件的回退机制。登录、添加到桌面等能力仍受实际 WebView 和服务端支持限制。
+
+### 性能与体积
+
+- 优化下载流式写盘、离线缓存分组、搜索及名单查询、列表布局和播放器预览缓存，减少不必要的内存占用与计算。
+- 优化重复资源和 Windows/Linux 安装包压缩；Android 使用精简 libmpv，保留三个 ABI 和原有播放功能。
+- 持续同步 PiliPlus 上游修复；具体变更及构建验证可查看 [Releases](https://github.com/Linming-XHL/BiliFox/releases)、[Pull Requests](https://github.com/Linming-XHL/BiliFox/pulls?q=is%3Apr+is%3Amerged) 和 [性能审计](docs/performance-audit.md)。
+- 实际播放流畅度、硬件加速及网页交互表现取决于设备、系统驱动、WebView 和网络环境，编译通过不代表所有机型均已实测。
+
+<br/>
+
 ## refactor
 
 - [ ] gRPC [wip]
@@ -172,11 +210,11 @@
   - [x] 全屏方向设置
   - [x] 倍速选择/长按2倍速
   - [x] 硬件加速（视机型而定）
-  - [x] 画质选择（高清画质未解锁）
+  - [x] 画质选择（受视频、账号权限及设备能力限制）
   - [x] 音质选择（视视频而定）
   - [x] 解码格式选择（视视频而定）
   - [x] 弹幕
-  - [x] 字幕
+  - [x] 双 CC 字幕（主字幕 / 副字幕）
   - [x] 记忆播放
   - [x] 视频比例：高度/宽度适应、填充、包含等
 
@@ -211,7 +249,17 @@
 
 ## 下载
 
-安装包发布后可从 [Releases](https://github.com/Linming-XHL/BiliFox/releases) 下载。也可以查看 [Actions](https://github.com/Linming-XHL/BiliFox/actions) 的构建产物，或按 [.fvmrc](.fvmrc) 和 [.github/workflows](.github/workflows) 中的配置从源码构建。
+正式版本请从 [Releases](https://github.com/Linming-XHL/BiliFox/releases) 下载；开发版本可从 [Actions](https://github.com/Linming-XHL/BiliFox/actions) 获取构建产物，或按 [.fvmrc](.fvmrc) 和 [.github/workflows](.github/workflows) 中的配置从源码构建。
+
+| 平台 | 安装包 / 说明 |
+| --- | --- |
+| Android | arm64-v8a、armeabi-v7a、x86_64 APK，发布版使用固定签名；同签名版本可覆盖安装 |
+| Windows x64 | EXE 安装包、ZIP 便携版 |
+| Linux x64 | AppImage、DEB、RPM、tar.gz |
+| iOS | IPA，需自行签名侧载，不是 App Store 安装包 |
+| macOS | DMG，不保证 Apple 公证 |
+
+iOS / macOS 是否提供安装包取决于对应版本的 GitHub Actions macOS 运行器可用性；缺失时以该版本的 Release 说明为准。源码仍保留对应平台支持。
 
 <br/>
 
@@ -226,6 +274,9 @@ BiliFox 是第三方客户端。项目按 [GNU GPL v3](LICENSE) 分发。
 - [bilibili-API-collect](https://github.com/SocialSisterYi/bilibili-API-collect)
 - [flutter_meedu_videoplayer](https://github.com/zezo357/flutter_meedu_videoplayer)
 - [media-kit](https://github.com/media-kit/media-kit)
+- [dafeiyu-cleaner](https://github.com/liyupi/dafeiyu-cleaner)
+- [browser-watermark](https://github.com/drvillo/browser-watermark)
+- [kodi-bilibili-cast](https://github.com/autulin/kodi-bilibili-cast)
 - [dio](https://pub.dev/packages/dio)
 - 等等
 
