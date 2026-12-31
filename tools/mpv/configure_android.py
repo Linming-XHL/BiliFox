@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import zipfile
+from android_profile import MPV_REVISION, LIBPLACEBO_REVISION, FFMPEG_REVISION
 
 ABIS = ("arm64-v8a", "armeabi-v7a", "x86_64")
 PLUGIN = "media_kit_libs_android_video"
@@ -31,7 +32,10 @@ def candidates(directory: Path) -> dict:
         jar = folder / f"default-{abi}.jar"
         candidate = (folder / "libmpv.so").read_bytes()
         if (report["abi"] != abi or report["required_exports"] < 55 or
-                report["after_deflate_bytes"] >= report["before_deflate_bytes"] or
+                report.get("mpv_revision") != MPV_REVISION or
+                report.get("libplacebo_revision") != LIBPLACEBO_REVISION or
+                report.get("ffmpeg_revision") != FFMPEG_REVISION or
+                report["after_deflate_bytes"] >= report["reference_deflate_bytes"] or
                 report["after_bytes"] != len(candidate) or
                 report["after_jar_bytes"] != jar.stat().st_size or
                 report["candidate_jar_sha256"] != sha(jar.read_bytes())):

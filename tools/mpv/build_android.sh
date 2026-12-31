@@ -17,20 +17,28 @@ git -C "$work/builder" remote add origin https://github.com/My-Responsitories/li
 git -C "$work/builder" fetch --depth 1 origin 8e50ecc027cd2443a3ef9b1a87991d37f1acdc41
 git -C "$work/builder" checkout --detach FETCH_HEAD
 test "$(git -C "$work/builder" rev-parse HEAD)" = 8e50ecc027cd2443a3ef9b1a87991d37f1acdc41
-python3 "$root/android_profile.py" "$work/builder"
+python3 "$root/android_profile.py" prepare "$work/builder"
 cd "$work/builder/buildscripts"
 mkdir -p sdk/bin
 ln -s "${ANDROID_HOME:?Android SDK required}" sdk/android-sdk-linux
 test -x "$ANDROID_HOME/ndk/29.0.14206865/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
 bash ./include/download-deps.sh
+python3 "$root/android_profile.py" verify "$work/builder"
 bash ./patch.sh
 cp flavors/default.sh scripts/ffmpeg.sh
+# Compare against the same mpv release built with the original vendor flags.
+# Reuse all unchanged dependency builds for the optimized second pass.
 bash ./build.sh --arch "$arch"
+cp "$PWD/prefix/$abi/lib/libmpv.so" "$work/reference-libmpv-0.42.so"
+python3 "$root/android_profile.py" optimize "$work/builder"
+cp flavors/default.sh scripts/ffmpeg.sh
+bash ./build.sh --arch "$arch" --clean --no-deps ffmpeg
+bash ./build.sh --arch "$arch" --clean --no-deps mpv
 optimized="$PWD/prefix/$abi/lib/libmpv.so"
 test -s "$optimized"
 curl --fail --retry 3 -L "https://github.com/My-Responsitories/libmpv-android-video-build/releases/download/20260906/default-$abi.jar" -o "$work/original.jar"
 echo "$sha  $work/original.jar" | sha256sum --check
-python3 "$root/verify_android.py" "$work/original.jar" "$optimized" "$output/default-$abi.jar" "$abi"
+python3 "$root/verify_android.py" "$work/original.jar" "$work/reference-libmpv-0.42.so" "$optimized" "$output/default-$abi.jar" "$abi"
 cp "$optimized" "$output/libmpv.so"
 cp -r deps/mpv/include/mpv "$output/"
 find deps -mindepth 1 -maxdepth 1 -type d -exec sh -c 'git -C "$1" rev-parse HEAD 2>/dev/null && basename "$1" || true' sh {} \; > "$output/source-revisions.txt"

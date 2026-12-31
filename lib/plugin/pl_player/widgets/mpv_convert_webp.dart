@@ -5,6 +5,7 @@ import 'dart:ffi';
 
 import 'package:bilifox/http/browser_ua.dart';
 import 'package:bilifox/http/constants.dart';
+import 'package:bilifox/plugin/pl_player/utils/mpv_tls_options.dart';
 import 'package:bilifox/utils/storage_pref.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:get/get_rx/get_rx.dart';
@@ -44,6 +45,7 @@ class MpvConvertWebp {
       _mpv,
       _onEvent,
       options: {
+        ...await MpvTlsOptions.load(),
         'idle': 'once',
         'o': outFile,
         'start': start.toStringAsFixed(3),

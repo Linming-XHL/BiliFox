@@ -3,18 +3,47 @@ package io.github.linming_xhl.bilifox
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowManager.LayoutParams
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import kotlin.math.abs
+import java.util.concurrent.Executors
 
 class MainActivity : AudioServiceActivity() {
     private var videoDisplayChannel: MethodChannel? = null
     private var webviewAppearanceChannel: MethodChannel? = null
+    private var mpvTrustChannel: MethodChannel? = null
+
+    companion object {
+        private val trustExecutor = Executors.newSingleThreadExecutor()
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        mpvTrustChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "io.github.linming_xhl.bilifox/mpv_trust",
+        ).also { channel ->
+            val cache = applicationContext.cacheDir
+            val main = Handler(Looper.getMainLooper())
+            channel.setMethodCallHandler { call, result ->
+                if (call.method != "exportTrustStore") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                trustExecutor.execute {
+                    try {
+                        val path = MpvTrustStore.export(cache)
+                        main.post { result.success(path) }
+                    } catch (error: Exception) {
+                        main.post { result.error("TRUST_STORE", "Unable to export Android trusted certificates", null) }
+                    }
+                }
+            }
+        }
         webviewAppearanceChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "io.github.linming_xhl.bilifox/webview_appearance",
@@ -51,6 +80,8 @@ class MainActivity : AudioServiceActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        mpvTrustChannel?.setMethodCallHandler(null)
+        mpvTrustChannel = null
         webviewAppearanceChannel?.setMethodCallHandler(null)
         webviewAppearanceChannel = null
         videoDisplayChannel?.setMethodCallHandler(null)

@@ -52,6 +52,45 @@ flutter pub get run python3 tools/mpv/configure_android.py configure <dir>.
 Do not commit the generated native libraries or the patched Pub cache. Emulator software
 decoding is not a proof of real hardware or high-refresh-rate performance.
 
+## mpv 0.42.0 upgrade
+
+Keep the 20260906 builder and checksum-pinned ABI JARs as the source of the
+already verified Android helpers and old playback baseline. The vendor's
+20260930 release still uses mpv 0.41.0, so swapping that prebuilt download alone
+would not upgrade the player. The source build now verifies these release
+commits explicitly:
+
+- mpv v0.42.0: `b0841e8c4d156b8403dc1876c4cbd9011eb583f3`
+- libplacebo v7.387.0 (the new minimum): `275f7dea27924cdd34ab2e6c20e448b6bc4fab65`
+- FFmpeg n9.0.1 (unchanged): `bf1b838f2ab88b4f8fd83443325c782ea0e0f7fa`
+
+The native build compiles mpv 0.42.0 first with the existing unoptimized vendor
+flags, then reuses the dependency builds while rebuilding FFmpeg and mpv with
+the previously tested ThinLTO/visibility/ICF/APS2 profile. No codecs or other
+existing optional components are removed. Android retains FFmpeg's existing
+network backend; the optional libcurl HTTP/2/3 backend is not enabled by these
+Android build flags.
+
+The size gate compares the slim candidate with the same-version unoptimized
+0.42.0 reference; the report also includes the old vendor 0.41.0 bytes. This
+avoids requiring a newer release with new features to be smaller than a
+different release. The old vendor JAR nevertheless remains the reference for
+all required public API and JNI symbols, dependencies, ELF ABI and retained
+helper bytes. Exact source revisions are included in each native report and
+verified before packaging. The native cache key now identifies mpv 0.42.0.
+
+The x86_64 emulator replays the old and new libraries against the original
+fixtures, including separated audio/video; it now additionally checks the
+media-kit `loadfile … append -1 start=0,end=1` convention followed by
+`playlist-play-index`. Since mpv 0.42.0 defaults to TLS certificate
+verification, a local HTTPS server tests playback with a trusted CA and
+rejection of an unrelated CA and a same-CA certificate for the wrong hostname.
+These tests use generated media and certificates only; they do not contact
+Bilibili or other public media servers.
+
+The measurements below describe the previous 0.41.0 build. Actual 0.42.0
+package sizes, build results and emulator playback must be measured in CI.
+
 ## Native A/B observations
 
 The first completed three-ABI comparison produced the following exact sizes
