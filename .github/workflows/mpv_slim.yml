@@ -12,7 +12,7 @@ jobs:
   android-native:
     name: Android libmpv (${{ matrix.abi }})
     runs-on: ubuntu-22.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -24,7 +24,7 @@ jobs:
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
           path: ${{ runner.temp }}/mpv-slim/
-          key: mpv-slim-ndk29-20260906-${{ matrix.abi }}-${{ hashFiles('tools/mpv/build_android.sh', 'tools/mpv/android_profile.py', 'tools/mpv/verify_android.py') }}
+          key: mpv-slim-ndk29-0.42.0-${{ matrix.abi }}-${{ hashFiles('tools/mpv/build_android.sh', 'tools/mpv/android_profile.py', 'tools/mpv/verify_android.py') }}
       - if: steps.mpv-cache.outputs.cache-hit != 'true'
         uses: actions/setup-java@v5
         with:
@@ -68,7 +68,7 @@ jobs:
       - name: Install fixture generator and NDK
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
+          sudo apt-get install -y ffmpeg openssl
           sdkmanager --install 'ndk;29.0.14206865'
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules

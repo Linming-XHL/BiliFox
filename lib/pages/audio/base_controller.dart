@@ -9,6 +9,7 @@ import 'package:bilifox/pages/video/controller.dart';
 import 'package:bilifox/plugin/pl_player/controller.dart';
 import 'package:bilifox/plugin/pl_player/models/play_repeat.dart';
 import 'package:bilifox/plugin/pl_player/models/play_status.dart';
+import 'package:bilifox/plugin/pl_player/utils/mpv_tls_options.dart';
 import 'package:bilifox/services/service_locator.dart';
 import 'package:bilifox/services/shutdown_timer_service.dart'
     show shutdownTimerService;
@@ -233,6 +234,7 @@ mixin BaseAudioController<T>
     player = await Player.create(
       configuration: PlayerConfiguration(
         options: {
+          ...await MpvTlsOptions.load(),
           if (Platform.isAndroid) 'ao': Pref.audioOutput,
           ...Pref.initBuffer(),
         },

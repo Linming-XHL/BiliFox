@@ -31,6 +31,7 @@ import 'package:bilifox/common/widgets/scroll_physics.dart'
 import 'package:bilifox/main.dart' show tmpPadding;
 import 'package:bilifox/models/common/image_preview_type.dart';
 import 'package:bilifox/plugin/pl_player/utils/fullscreen.dart';
+import 'package:bilifox/plugin/pl_player/utils/mpv_tls_options.dart';
 import 'package:bilifox/plugin/pl_player/widgets/simple_video_texture.dart';
 import 'package:bilifox/utils/device_utils.dart';
 import 'package:bilifox/utils/extension/num_ext.dart';
@@ -117,7 +118,9 @@ class _GalleryViewerState extends State<GalleryViewer>
 
   Future<void> _initPlayer() async {
     assert(_player == null);
-    final player = await Player.create();
+    final player = await Player.create(
+      configuration: PlayerConfiguration(options: await MpvTlsOptions.load()),
+    );
     _videoController = await VideoController.create(player);
     if (!mounted) {
       player.dispose();

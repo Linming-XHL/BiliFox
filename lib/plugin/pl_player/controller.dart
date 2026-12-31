@@ -30,6 +30,7 @@ import 'package:bilifox/plugin/pl_player/models/video_fit_type.dart';
 import 'package:bilifox/plugin/pl_player/models/video_output_size.dart';
 import 'package:bilifox/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:bilifox/plugin/pl_player/utils/fullscreen.dart';
+import 'package:bilifox/plugin/pl_player/utils/mpv_tls_options.dart';
 import 'package:bilifox/plugin/pl_player/widgets/screenshot_layout.dart';
 import 'package:bilifox/services/service_locator.dart';
 import 'package:bilifox/utils/accounts.dart';
@@ -853,6 +854,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     assert(_videoPlayerController == null);
     final videoSync = Pref.videoSync;
     final opt = {
+      ...await MpvTlsOptions.load(),
       'video-sync': videoSync,
       if (Platform.isAndroid) ...{
         'ao': Pref.audioOutput,

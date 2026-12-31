@@ -11,7 +11,45 @@ permissions:
   contents: read
 
 jobs:
+  build-native-windows:
+    name: Lean Windows x64 libmpv
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      # Current verified public cross-builder manifest. Its rolling tag is not
+      # used; rebuilds from a different image must update the digest and rerun A/B.
+      WINDOWS_MPV_IMAGE: ghcr.io/btbn/ffmpeg-builds/win64-lgpl@sha256:f0fd165f48e52858310ef59e06430ec8a7d88da7adf5a5860d23865a20650772
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        id: native-cache
+        with:
+          path: ${{ runner.temp }}/mpv-windows/output
+          key: mpv-win-042-f0fd165f-${{ hashFiles('tools/mpv/build_windows.sh', 'tools/mpv/windows_profile.py', 'tools/mpv/smoke_windows.c') }}
+      - name: Build lean native library
+        if: steps.native-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mpv-windows"
+          docker run --rm --entrypoint bash \
+            -e "BILIFOX_MPV_IMAGE=$WINDOWS_MPV_IMAGE" \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            -v "$RUNNER_TEMP/mpv-windows:/work" \
+            "$WINDOWS_MPV_IMAGE" \
+            /src/tools/mpv/build_windows.sh /src/tools/mpv /work
+      - name: Verify native artifact manifest
+        working-directory: ${{ runner.temp }}/mpv-windows/output
+        run: sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: verified-mpv-windows-x64
+          path: ${{ runner.temp }}/mpv-windows/output
+
   build-windows-app:
+    needs: build-native-windows
     name: Release Windows x64
     runs-on: windows-latest
     steps:
@@ -57,9 +95,32 @@ jobs:
         shell: pwsh
         run: lib/scripts/patch.ps1 windows
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: verified-mpv-windows-x64
+          path: ${{ runner.temp }}/verified-mpv-windows
+
+      - name: Verify and select lean libmpv
+        shell: pwsh
+        run: |
+          python tools/mpv/configure_windows.py configure "$env:RUNNER_TEMP/verified-mpv-windows" "$env:RUNNER_TEMP/mpv-windows-baseline"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Build Windows
         run: |
           fastforge package --platform windows --targets exe --flutter-build-args="dart-define-from-file=bilifox_release.json,no-pub" --skip-clean
+
+      - name: Verify packaged native library and A/B playback
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg.exe -ErrorAction SilentlyContinue)) {
+            choco install ffmpeg --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          python tools/mpv/configure_windows.py verify-package "$env:RUNNER_TEMP/verified-mpv-windows" build/windows/x64/runner/Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/mpv/smoke_windows.py "$env:RUNNER_TEMP/verified-mpv-windows" "$env:RUNNER_TEMP/mpv-windows-baseline/baseline" build/windows/x64/runner/Release "$env:RUNNER_TEMP/mpv-windows-smoke"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Prepare Upload
         run: |

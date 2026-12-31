@@ -30,6 +30,7 @@ import 'package:bilifox/utils/font_utils.dart';
 import 'package:bilifox/utils/global_data.dart';
 import 'package:bilifox/utils/ios/pip_helper.dart';
 import 'package:bilifox/utils/json_file_handler.dart';
+import 'package:bilifox/utils/linux_mpv_library.dart';
 import 'package:bilifox/utils/max_screen_size.dart';
 import 'package:bilifox/utils/path_utils.dart';
 import 'package:bilifox/utils/platform_utils.dart';
@@ -115,7 +116,9 @@ void main() async {
       },
     ),
   );
-  MediaKit.ensureInitialized();
+  MediaKit.ensureInitialized(
+    libmpv: Platform.isLinux ? LinuxMpvLibrary.resolve() : null,
+  );
   await _initAppPath();
   try {
     await GStorage.init();
