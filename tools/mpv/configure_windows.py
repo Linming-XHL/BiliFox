@@ -129,7 +129,7 @@ def patch_plugin(project: Path, candidate: Path) -> None:
     if revision != REVISION or (repo / CMAKE).resolve() != (root / 'windows/CMakeLists.txt').resolve():
         raise ValueError(f'Unexpected {PLUGIN} revision/location: {revision}')
     cmake = repo / CMAKE
-    original = subprocess.check_output(['git', '-C', str(repo), 'show', f'HEAD:{CMAKE}'], text=True)
+    original = subprocess.check_output(['git', '-C', str(repo), 'show', f'HEAD:{CMAKE}'], encoding='utf-8')
     current = cmake.read_text(encoding='utf-8')
     if current != original and MARKER not in current:
         raise ValueError('Refusing to overwrite unrelated plugin modification')
