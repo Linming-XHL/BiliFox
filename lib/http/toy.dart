@@ -69,7 +69,7 @@ abstract final class ToyHttp {
       final response = await Request().get(
         _detail,
         queryParameters: {'id': id},
-        options: _options(account),
+        options: _options(account)..headers!['Cache-Control'] = 'no-cache',
         cancelToken: cancelToken,
       );
       if (response.statusCode != 200 || !identical(account, Accounts.main)) {
@@ -101,6 +101,22 @@ abstract final class ToyHttp {
   }) => _write(account, '$_favorite/${favorited ? 'add' : 'del'}', {
     'toy_id': detail.id,
   });
+
+  /// Same public user-relation endpoint as VideoHttp.relationMod, scoped
+  /// explicitly to the account and author confirmed by the Toy detail.
+  static Future<bool> setFollow(
+    ToyAuthor author,
+    Account account, {
+    required bool followed,
+  }) {
+    if (author.mid == account.mid) return Future.value(false);
+    return _write(account, '${HttpString.apiBaseUrl}/x/relation/modify', {
+      'fid': author.mid,
+      'act': followed ? 1 : 2,
+      're_src': 14,
+      'statistics': '{"appId":100,"platform":5}',
+    });
+  }
 
   static Future<bool> _write(
     Account account,

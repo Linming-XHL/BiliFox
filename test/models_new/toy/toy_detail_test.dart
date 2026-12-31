@@ -13,6 +13,7 @@ void main() {
     String url = page,
     Object? stats = const {'like': 4700, 'favorite': 4998, 'comment': 132},
     Object? actions = const {'like': false, 'favorite': true},
+    Object? author,
   }) => {
     'code': 0,
     'data': {
@@ -25,6 +26,7 @@ void main() {
       'title': '全球模拟飞行',
       'dyn_stat': stats,
       'user_action': actions,
+      'user_info': author,
     },
   };
 
@@ -108,6 +110,118 @@ void main() {
         identity: alternate,
       )!;
       expect(result.page.toString(), page);
+    });
+
+    test('local action updates immediately and does not double count', () {
+      final before = ToyDetail.fromResponse(
+        detail(),
+        expectedId: id,
+        identity: identity,
+      )!;
+      final after = before.withActions(liked: true);
+      expect(after.liked, isTrue);
+      expect(after.likes, before.likes + 1);
+      expect(after.favorites, before.favorites);
+      expect(after.comments, before.comments);
+      expect(after.withActions(liked: true).likes, after.likes);
+      expect(after.withActions(liked: false).likes, before.likes);
+      expect(
+        after.withActions(favorited: false).favorites,
+        before.favorites - 1,
+      );
+      final zero = ToyDetail.fromResponse(
+        detail(
+          stats: const {'like': 0, 'favorite': 0, 'comment': 0},
+          actions: const {'like': true, 'favorite': true},
+        ),
+        expectedId: id,
+        identity: identity,
+      )!;
+      expect(zero.withActions(liked: false, favorited: false).likes, 0);
+      expect(zero.withActions(liked: false, favorited: false).favorites, 0);
+    });
+
+    test('confirmed mutation survives stale reads until acknowledged', () {
+      final before = ToyDetail.fromResponse(
+        detail(),
+        expectedId: id,
+        identity: identity,
+      )!;
+      final confirmation = ToyActionConfirmation();
+      final liked = before.withActions(liked: true);
+      confirmation.confirm(favorite: false, displayed: liked);
+      final stale = ToyDetail.fromResponse(
+        detail(stats: const {'like': 4701, 'favorite': 5000, 'comment': 133}),
+        expectedId: id,
+        identity: identity,
+      )!;
+      expect(confirmation.reconcile(stale).liked, isTrue);
+      expect(confirmation.reconcile(stale).likes, 4701);
+      expect(confirmation.reconcile(stale).favorites, 5000);
+      expect(confirmation.reconcile(stale).comments, 133);
+      final confirmed = ToyDetail.fromResponse(
+        detail(
+          stats: const {'like': 4702, 'favorite': 5000, 'comment': 133},
+          actions: const {'like': true, 'favorite': true},
+        ),
+        expectedId: id,
+        identity: identity,
+      )!;
+      expect(confirmation.reconcile(confirmed).likes, 4702);
+      expect(confirmation.reconcile(before).liked, isFalse);
+    });
+
+    test('page/account reset and bounded grace restore server authority', () {
+      var clock = DateTime(2026, 12, 31);
+      final before = ToyDetail.fromResponse(
+        detail(),
+        expectedId: id,
+        identity: identity,
+      )!;
+      final confirmation = ToyActionConfirmation(now: () => clock);
+      confirmation.confirm(
+        favorite: false,
+        displayed: before.withActions(liked: true),
+      );
+      confirmation.confirm(
+        favorite: true,
+        displayed: before.withActions(favorited: false),
+      );
+      expect(confirmation.reconcile(before).liked, isTrue);
+      expect(confirmation.reconcile(before).favorited, isFalse);
+      clock = clock.add(const Duration(seconds: 11));
+      expect(confirmation.reconcile(before).liked, isFalse);
+      expect(confirmation.reconcile(before).favorited, isTrue);
+      confirmation.confirm(
+        favorite: false,
+        displayed: before.withActions(liked: true),
+      );
+      confirmation.clear();
+      expect(confirmation.reconcile(before).liked, isFalse);
+    });
+
+    test('full rail needs verified author and follow state', () {
+      final value = ToyDetail.fromResponse(
+        detail(
+          author: const {'mid': 13450091, 'name': '作者'},
+          actions: const {'like': false, 'favorite': true, 'follow': false},
+        ),
+        expectedId: id,
+        identity: identity,
+      )!;
+      expect(value.author?.mid, 13450091);
+      expect(value.author?.name, '作者');
+      expect(value.author?.followed, isFalse);
+      final confirmation = ToyActionConfirmation();
+      confirmation.confirmFollow(value.author!.withFollow(true));
+      expect(confirmation.reconcile(value).author?.followed, isTrue);
+      final missing = ToyDetail.fromResponse(
+        detail(),
+        expectedId: id,
+        identity: identity,
+      )!;
+      expect(confirmation.reconcile(missing).author, isNull);
+      expect(confirmation.reconcile(value).author?.followed, isFalse);
     });
 
     test('missing or mismatched fields do not enable native interactions', () {
