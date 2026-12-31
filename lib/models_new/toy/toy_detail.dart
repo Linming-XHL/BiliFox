@@ -71,6 +71,30 @@ final class ToyWebIdentity {
   bool matches(Uri? uri) => pageKey(uri) == pageKey(page);
 }
 
+/// Verified public author identity and account-specific follow state.
+final class ToyAuthor {
+  const ToyAuthor({
+    required this.mid,
+    required this.name,
+    required this.followed,
+  });
+
+  final int mid;
+  final String name;
+  final bool followed;
+
+  ToyAuthor withFollow(bool value) =>
+      ToyAuthor(mid: mid, name: name, followed: value);
+
+  static ToyAuthor? fromResponse(Object? value, Object? follow) {
+    if (value is! Map || follow is! bool) return null;
+    final mid = ToyWebIdentity._positiveInt(value['mid']);
+    final name = value['name'];
+    if (mid == null || name is! String || name.trim().isEmpty) return null;
+    return ToyAuthor(mid: mid, name: name, followed: follow);
+  }
+}
+
 /// The fields of the official /x/toy/detail response used by native controls.
 final class ToyDetail {
   const ToyDetail._({
@@ -83,6 +107,7 @@ final class ToyDetail {
     required this.comments,
     required this.liked,
     required this.favorited,
+    required this.author,
   });
 
   static const replyType = 11;
@@ -96,6 +121,33 @@ final class ToyDetail {
   final int comments;
   final bool liked;
   final bool favorited;
+  final ToyAuthor? author;
+
+  /// A single locally requested action. Reapplying the same selection is
+  /// idempotent, and counters cannot become negative.
+  ToyDetail withActions({bool? liked, bool? favorited, bool? followed}) {
+    final nextLike = liked ?? this.liked;
+    final nextFavorite = favorited ?? this.favorited;
+    int adjust(int count, bool before, bool after) => before == after
+        ? count
+        : after
+        ? count + 1
+        : count > 0
+        ? count - 1
+        : 0;
+    return ToyDetail._(
+      id: id,
+      replyOid: replyOid,
+      title: title,
+      page: page,
+      likes: adjust(likes, this.liked, nextLike),
+      favorites: adjust(favorites, this.favorited, nextFavorite),
+      comments: comments,
+      liked: nextLike,
+      favorited: nextFavorite,
+      author: followed == null ? author : author?.withFollow(followed),
+    );
+  }
 
   /// Validate the server's ID and canonical URL before creating controls.
   /// The community reply oid is the independent rid field, not toy_id,
@@ -145,6 +197,85 @@ final class ToyDetail {
       comments: comments,
       liked: action['like'] as bool,
       favorited: action['favorite'] as bool,
+      author: ToyAuthor.fromResponse(data['user_info'], action['follow']),
+    );
+  }
+}
+
+/// Read-after-write can return stale cached state. Only a successful mutation
+/// creates a pending confirmation; later reads may reconcile it once the
+/// server observes that state. One instance is scoped to a page and account.
+final class ToyActionConfirmation {
+  ToyActionConfirmation({DateTime Function()? now})
+    : _now = now ?? DateTime.now;
+
+  final DateTime Function() _now;
+  static const _grace = Duration(seconds: 10);
+  ({bool value, int count, DateTime until})? _like;
+  ({bool value, int count, DateTime until})? _favorite;
+  ({int mid, bool value, DateTime until})? _follow;
+
+  void confirm({required bool favorite, required ToyDetail displayed}) {
+    final until = _now().add(_grace);
+    if (favorite) {
+      _favorite = (
+        value: displayed.favorited,
+        count: displayed.favorites,
+        until: until,
+      );
+    } else {
+      _like = (value: displayed.liked, count: displayed.likes, until: until);
+    }
+  }
+
+  void confirmFollow(ToyAuthor author) {
+    _follow = (
+      mid: author.mid,
+      value: author.followed,
+      until: _now().add(_grace),
+    );
+  }
+
+  void clear() {
+    _follow = null;
+    _like = null;
+    _favorite = null;
+  }
+
+  ToyDetail reconcile(ToyDetail server) {
+    final now = _now();
+    if (_like case final pending?) {
+      if (server.liked == pending.value || !now.isBefore(pending.until)) {
+        _like = null;
+      }
+    }
+    if (_favorite case final pending?) {
+      if (server.favorited == pending.value || !now.isBefore(pending.until)) {
+        _favorite = null;
+      }
+    }
+    final author = server.author;
+    if (_follow case final pending?) {
+      if (author == null ||
+          author.mid != pending.mid ||
+          author.followed == pending.value ||
+          !now.isBefore(pending.until)) {
+        _follow = null;
+      }
+    }
+    // A stale counter might already include our mutation even when its
+    // selected flag is stale. Preserve the displayed count, not a second +1.
+    return ToyDetail._(
+      id: server.id,
+      replyOid: server.replyOid,
+      title: server.title,
+      page: server.page,
+      likes: _like?.count ?? server.likes,
+      favorites: _favorite?.count ?? server.favorites,
+      comments: server.comments,
+      liked: _like?.value ?? server.liked,
+      favorited: _favorite?.value ?? server.favorited,
+      author: _follow == null ? author : author?.withFollow(_follow!.value),
     );
   }
 }

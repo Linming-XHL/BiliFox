@@ -57,6 +57,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
   bool _nativeOverlayVisible = false;
   bool _toyOverlayVisible = false;
   bool _toyReady = false;
+  bool _toyFullRail = false;
   String? _toyPageKey;
   Uri? _toyUri;
   late final RxString _title;
@@ -180,6 +181,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
       _toyPageKey = key;
       _toyUri = key == null ? null : uri;
       _toyReady = false;
+      _toyFullRail = false;
       _toyOverlayVisible = false;
     });
   }
@@ -187,7 +189,7 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
   Future<void> _syncToyShell() async {
     final uri = _toyUri;
     if (!mounted || uri == null) return;
-    final script = toyShellStyle(uri, ready: _toyReady);
+    final script = toyShellStyle(uri, ready: _toyReady, fullRail: _toyFullRail);
     if (script.isEmpty) return;
     try {
       if (Platform.isLinux) {
@@ -216,10 +218,42 @@ class _WebviewPageState extends State<WebviewPage> with RouteAware {
           ToyInteractionBar(
             key: ValueKey(key),
             uri: uri,
-            onReadyChanged: (ready) {
-              if (!mounted || _toyPageKey != key || _toyReady == ready) return;
+            onReadyChanged: (ready, fullRail) {
+              if (!mounted ||
+                  _toyPageKey != key ||
+                  (_toyReady == ready && _toyFullRail == fullRail))
+                return;
               _toyReady = ready;
+              _toyFullRail = fullRail;
               unawaited(_syncToyShell());
+            },
+            onShellAction: (action) async {
+              if (!mounted || _toyPageKey != key || !_toyReady) return;
+              final current = _toyUri;
+              if (current == null) return;
+              final script = toyShellAction(current, action);
+              try {
+                if (Platform.isLinux) {
+                  await _linuxController?.runJavaScript(script);
+                } else {
+                  await _webViewController?.evaluateJavascript(source: script);
+                }
+              } catch (_) {
+                if (mounted) SmartDialog.showToast('当前网页操作不可用');
+              }
+            },
+            onOpenWeb: (target) async {
+              if (!mounted || _toyPageKey != key || !_toyReady) return;
+              if (await _interceptNativeNavigation(target, mainFrame: true))
+                return;
+              if (!mounted || _toyPageKey != key) return;
+              await PageUtils.toDupNamed(
+                '/webview',
+                parameters: {
+                  'url': target.toString(),
+                  if (_externalContext) 'webAuthExternal': 'true',
+                },
+              );
             },
             onOverlayChanged: (visible) {
               if (!mounted || key != _toyPageKey) return;
