@@ -11,6 +11,7 @@ import 'package:bilifox/utils/accounts/account_type_adapter.dart';
 import 'package:bilifox/utils/accounts/cookie_jar_adapter.dart';
 import 'package:bilifox/utils/path_utils.dart';
 import 'package:bilifox/utils/set_int_adapter.dart';
+import 'package:bilifox/utils/storage_key.dart';
 import 'package:bilifox/utils/storage_pref.dart';
 import 'package:bilifox/utils/utils.dart';
 import 'package:hive_ce/hive.dart';
@@ -82,7 +83,7 @@ abstract final class GStorage {
 
   static String exportAllSettings() {
     return Utils.jsonEncoder.convert({
-      setting.name: setting.toMap(),
+      setting.name: setting.toMap()..remove(SettingBoxKey.showDanmakuSender),
       video.name: video.toMap(),
     });
   }
@@ -100,7 +101,9 @@ abstract final class GStorage {
     if (settingData is! Map || videoData is! Map) {
       throw ArgumentError('设置数据格式不正确');
     }
-    final settingJson = Map<dynamic, dynamic>.of(settingData);
+    // Consent is device-local; importing settings cannot enable this feature.
+    final settingJson = Map<dynamic, dynamic>.of(settingData)
+      ..remove(SettingBoxKey.showDanmakuSender);
     final videoJson = Map<dynamic, dynamic>.of(videoData);
     return Future.wait([
       setting.clear().then((_) => setting.putAll(settingJson)),

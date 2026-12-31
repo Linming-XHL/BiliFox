@@ -367,6 +367,9 @@ abstract final class Pref {
     defaultValue: PlatformUtils.isMobile ? 1.2 : 1.7,
   );
 
+  static bool get showDanmakuSender =>
+      _setting.get(SettingBoxKey.showDanmakuSender) == true;
+
   static bool get danmakuMassiveMode =>
       _setting.get(SettingBoxKey.danmakuMassiveMode, defaultValue: false);
 

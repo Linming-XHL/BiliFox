@@ -217,6 +217,7 @@ abstract final class SettingBoxKey {
       enableShowLiveDanmaku = 'enableShowLiveDanmaku',
       pipNoDanmaku = 'pipNoDanmaku',
       showVipDanmaku = 'showVipDanmaku',
+      showDanmakuSender = 'showDanmakuSender',
       mergeDanmaku = 'mergeDanmaku',
       danmakuWeight = 'danmakuWeight',
       danmakuBlockType = 'danmakuBlockType',

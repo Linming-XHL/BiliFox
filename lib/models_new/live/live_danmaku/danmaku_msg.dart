@@ -51,6 +51,7 @@ class DanmakuMsg {
       extra: LiveDanmaku(
         id: obj['id_str'],
         mid: user['uid'],
+        senderName: user['base']['name'] as String?,
         dmType: obj['dm_type'],
         ts: checkInfo['ts'],
         ct: checkInfo['ct'],

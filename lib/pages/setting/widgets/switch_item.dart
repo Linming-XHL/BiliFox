@@ -1,5 +1,6 @@
 import 'package:bilifox/common/widgets/dialog/dialog.dart';
 import 'package:bilifox/common/widgets/flutter/list_tile.dart';
+import 'package:bilifox/pages/setting/widgets/danmaku_sender_disclaimer.dart';
 import 'package:bilifox/utils/storage.dart';
 import 'package:bilifox/utils/storage_key.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -58,8 +59,10 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
       widget.dependsOn == null ||
       GStorage.setting.get(widget.dependsOn) == true;
 
+  bool _confirmingDanmakuSender = false;
+
   Future<void> switchChange([bool? value]) async {
-    if (!_enabled) return;
+    if (!_enabled || _confirmingDanmakuSender) return;
     final item = widget;
     final val = value ?? !_value;
 
@@ -70,6 +73,19 @@ class _SetSwitchItemState extends State<SetSwitchItem> {
         content: const Text('禁用容易受到中间人攻击'),
       );
       if (!confirmed) return;
+    }
+
+    if (val && item.setKey == SettingBoxKey.showDanmakuSender && !_value) {
+      _confirmingDanmakuSender = true;
+      bool confirmed;
+      try {
+        confirmed = await showDanmakuSenderDisclaimer(context);
+      } finally {
+        _confirmingDanmakuSender = false;
+      }
+      if (!confirmed || !mounted || widget.setKey != item.setKey || !_enabled) {
+        return;
+      }
     }
 
     await GStorage.setting.put(item.setKey, val);

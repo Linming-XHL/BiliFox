@@ -26,6 +26,7 @@ Future<void> autoWrapReportDialog(
   ValueGetter<int>? mid,
   VoidCallback? onRemove,
   String? reportUrl,
+  Widget? sender,
   ReasonCheck withContent = _kReportCheck,
   ReasonCheck contentRequired = _kReportCheck,
 }) {
@@ -82,6 +83,7 @@ Future<void> autoWrapReportDialog(
                   builder: (context) => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (sender != null) sender,
                       const Padding(
                         padding: .only(left: 22, right: 22, bottom: 5),
                         child: Text('请选择举报的理由：'),
