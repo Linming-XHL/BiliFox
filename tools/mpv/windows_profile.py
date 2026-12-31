@@ -34,7 +34,7 @@ def profile(source: str) -> list[str]:
         '--enable-ffnvcodec', '--enable-cuda-llvm', '--enable-cuvid',
         '--enable-nvdec', '--enable-nvenc', '--enable-lto',
         # Keep the app's screenshot and volume/normalization capabilities.
-        '--enable-encoder=libwebp', '--enable-muxer=image2,spdif',
+        '--enable-encoder=libwebp,libwebp_anim', '--enable-muxer=image2,spdif,webp',
         '--enable-filter=loudnorm,volume,atempo,aresample,scale,format',
     ]
 
