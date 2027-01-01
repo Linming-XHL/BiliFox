@@ -1,3 +1,7 @@
+/// Receiver compatibility epoch: TV builds interpret seekTs as seconds from
+/// this protocol revision onward. This is not an account or device identity.
+const nvaSecondsProtocolVersion = 6240000;
+
 /// Builds the Play payload without downloading media or contacting a server.
 Map<String, Object> nvaPlayPayload({
   required int aid,
@@ -12,36 +16,36 @@ Map<String, Object> nvaPlayPayload({
   String? authorizedAccessKey,
 }) {
   final key = authorizedAccessKey ?? '';
-  final episode = episodeId.toString();
-  final season = seasonId.toString();
+  final contentType = episodeId > 0 ? 1 : 0;
   return {
-    'aid': aid.toString(),
-    'cid': cid.toString(),
-    'oid': (episodeId > 0 ? episodeId : aid).toString(),
-    'epId': episode,
-    'seasonId': season,
-    'contentType': '0',
+    'aid': aid,
+    'cid': cid,
+    'oid': aid,
+    'epId': episodeId,
+    'seasonId': seasonId,
+    'contentType': contentType,
+    'mobileVersion': nvaSecondsProtocolVersion,
     'type': 0,
-    'isOpen': 'true',
-    'autoNext': 'false',
+    'isOpen': true,
+    'autoNext': false,
     'desc': 1,
-    'roomId': '0',
+    'roomId': 0,
     'title': title,
     'userDesireQn': quality,
-    'userDesireSpeed': '1',
+    'userDesireSpeed': 1.0,
     'seekTs': seekSeconds < 0 ? 0 : seekSeconds,
     'danmakuSwitchSave': true,
     'accessKey': key,
     'accessCode': '',
     'startKey': '',
-    'proj_type': '1',
+    'proj_type': 1,
     'biz_id': 0,
     'sessionId': sessionId,
     'biz_session_id': businessSessionId,
-    // The older Android wire layout uses these names; its content marker
-    // is a numeric 1, unlike the newer string-valued contentType.
-    'epid': episode,
-    'season_id': season,
+    // Preserve the separate legacy layout for older binary receivers.
+    // The current receiver uses the typed contentType above.
+    'epid': episodeId.toString(),
+    'season_id': seasonId.toString(),
     'content_type': 1,
     'desire_qn': quality,
     'access_key': key,

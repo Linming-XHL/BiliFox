@@ -10,6 +10,7 @@ import 'package:xml/xml.dart';
 
 import 'nva_connection.dart';
 import 'nva_discovery.dart';
+import 'nva_play.dart';
 
 String _escape(String value) => value
     .replaceAll('&', '&amp;')
@@ -32,13 +33,26 @@ String projectionMetadata(Map<String, dynamic> play) {
     'cid': _int(play['cid']) ?? 0,
     'eid': _int(play['epId']) ?? 0,
     'sid': _int(play['seasonId']) ?? 0,
+    // The TV dispatches its media resolver by ct, defaulting to URL mode
+    // when omitted. A bilibili://projection URI has no direct media URL.
+    'ct': _int(play['contentType']) ?? 0,
+    'io': play['isOpen'] == true,
+    'an': play['autoNext'] == true,
+    'sed': play['sessionId'] ?? '',
+    'mv': nvaSecondsProtocolVersion,
     'sk': (play['seekTs'] ?? 0).toString(),
     'qn': play['userDesireQn'],
     'userDesireQn': play['userDesireQn'],
-    'userDesireSpeed': 1,
+    'userDesireSpeed': 1.0,
     'danmakuSwitchSave': true,
     'key': play['accessKey'] ?? '',
     'bid': 0,
+    'tp': 0,
+    'oid': _int(play['aid']) ?? 0,
+    'desc': 1,
+    'proj_type': 1,
+    'biz_session_id': play['biz_session_id'] ?? '',
+    'ignore_direct': false,
   };
   final data = ZLibEncoder(raw: true).convert(utf8.encode(jsonEncode(fields)));
   // Public interoperability constant specified in the receiver implementation.
@@ -49,11 +63,46 @@ String projectionMetadata(Map<String, dynamic> play) {
 }
 
 const projectionUri = 'bilibili://projection?proj_source=bilibili&_nva_ext_=';
+
+/// TV also accepts the version-2 identity envelope in the URI if it cannot
+/// parse DIDL metadata. Never put a playback token in the URI (it can be
+/// echoed by UPnP GetMediaInfo); only offer this fallback for guest casts.
+String projectionUriFor(Map<String, dynamic> play) {
+  if ((play['accessKey']?.toString() ?? '').isNotEmpty) return projectionUri;
+  final identity = <String, dynamic>{
+    for (final field in [
+      'aid',
+      'cid',
+      'epId',
+      'seasonId',
+      'contentType',
+      'mobileVersion',
+      'sessionId',
+      'userDesireQn',
+      'userDesireSpeed',
+      'autoNext',
+      'isOpen',
+      'seekTs',
+      'danmakuSwitchSave',
+      'proj_type',
+    ])
+      if (play[field] != null) field: play[field],
+  };
+  return Uri(
+    scheme: 'bilibili',
+    host: 'projection',
+    queryParameters: {
+      'proj_source': 'bilibili',
+      'nva_ext': jsonEncode({'ver': 2, 'content': identity}),
+    },
+  ).toString();
+}
+
 String projectionDidl(Map<String, dynamic> play) =>
     '<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">'
     '<item id="0" parentID="-1" restricted="1"><dc:title>${_escape(play['title']?.toString() ?? '')}</dc:title>'
     '<upnp:longDescription>${projectionMetadata(play)}</upnp:longDescription>'
-    '<res protocolInfo="http-get:*:video/x-flv:DLNA.ORG_OP=01;DLNA.ORG_CI=0">${_escape(projectionUri)}</res>'
+    '<res protocolInfo="http-get:*:video/x-flv:DLNA.ORG_OP=01;DLNA.ORG_CI=0">${_escape(projectionUriFor(play))}</res>'
     '<upnp:class>object.item.videoItem</upnp:class></item></DIDL-Lite>';
 
 /// Prefer the modern SOAP path only when the receiver positively answers a
@@ -83,6 +132,19 @@ class NvaSoapSession implements NvaSession {
       await session._getInfo();
       return session;
     } catch (_) {
+      // The official TV exposes GetPlayInfo even while idle, but returns
+      // an empty Content until its player controller is installed. A valid
+      // GetAppInfo response establishes SOAP support without starting playback.
+      try {
+        final result = await session._call(true, 'GetAppInfo', {});
+        if (result.childElements.any(
+          (e) => e.name.local == 'PackageName' && e.innerText.trim().isNotEmpty,
+        )) {
+          return session;
+        }
+      } catch (_) {
+        // Not a modern SOAP receiver; the caller can use binary NVA instead.
+      }
       session.close();
       return null;
     }
@@ -179,10 +241,14 @@ class NvaSoapSession implements NvaSession {
       }
       if (!matches) return;
       _event('OnProgress', {
-        'position': _int(info['position']),
+        // The official TV SOAP PlayInfo uses milliseconds for both
+        // fields. Older third-party simulators with playState use seconds.
+        'position': info['playState'] == null
+            ? (_int(info['position']) ?? 0) ~/ 1000
+            : _int(info['position']),
         'duration': (_int(info['duration']) ?? 0) ~/ 1000,
       });
-      final quality = info['qnDesc'];
+      final quality = info['qn'] ?? info['qnDesc'];
       if (quality is Map<String, dynamic>) {
         _event('OnQnSwitch', quality);
       } else if (info['curQn'] != null || info['supportQnList'] != null) {
@@ -193,7 +259,9 @@ class NvaSoapSession implements NvaSession {
         _event('OnDanmakuSwitch', {'open': danmaku == 1});
       }
     } catch (_) {
-      if (++_failures >= 3) close();
+      // The real TV may return empty GetPlayInfo while launching the
+      // player. Do not cut the UI's full startup deadline down to three polls.
+      if (_started && ++_failures >= 3) close();
     } finally {
       _polling = false;
     }
@@ -209,7 +277,7 @@ class NvaSoapSession implements NvaSession {
         _episode = _int(data['epId']) ?? 0;
         await _call(false, 'SetAVTransportURI', {
           'InstanceID': '0',
-          'CurrentURI': projectionUri,
+          'CurrentURI': projectionUriFor(data),
           'CurrentURIMetaData': projectionDidl(data),
         });
         _timer = Timer.periodic(
