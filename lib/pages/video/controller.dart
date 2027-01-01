@@ -722,6 +722,44 @@ class VideoDetailController extends GetxController
     return null;
   }
 
+  // Accelerate only the precise API-provided representation selected by the
+  // existing player; do not change codec, quality, auth, or a direct/preview URL.
+  NetworkSource _networkSource() {
+    final v = videoUrl!;
+    final a = audioUrl;
+    final actualType = _actualVideoType ?? videoType;
+    final eligible =
+        Pref.threadRipperEnabled &&
+        data.dash != null &&
+        !data.isDrm &&
+        !data.isPreview &&
+        (actualType == VideoType.ugc ||
+            (actualType == VideoType.pgc && Pref.threadRipperEpisodeEnabled));
+    if (!eligible ||
+        firstVideo.playUrls.isEmpty ||
+        v != VideoUtils.getCdnUrl(firstVideo.playUrls)) {
+      return NetworkSource(videoSource: v, audioSource: a);
+    }
+    final videoCandidates = firstVideo.playUrls.toList();
+    final audioCandidates = Pref.disableAudioCDN || a == null || a.isEmpty
+        ? null
+        : data.dash?.audio
+              ?.where(
+                (item) =>
+                    item.playUrls.isNotEmpty &&
+                    a == VideoUtils.getCdnUrl(item.playUrls, isAudio: true),
+              )
+              .firstOrNull
+              ?.playUrls
+              .toList();
+    return NetworkSource(
+      videoSource: v,
+      audioSource: a,
+      videoCandidates: videoCandidates,
+      audioCandidates: audioCandidates,
+    );
+  }
+
   Future<void> playerInit({
     bool? autoplay,
     bool autoFullScreenFlag = false,
@@ -730,9 +768,7 @@ class VideoDetailController extends GetxController
     if (seek == .zero) seek = null;
     seek ??= getFirstSegment();
     await plPlayerController.setDataSource(
-      isFileSource
-          ? FileSource.fromEntry(entry)
-          : NetworkSource(videoSource: videoUrl!, audioSource: audioUrl),
+      isFileSource ? FileSource.fromEntry(entry) : _networkSource(),
       seekTo: seek,
       duration: data.timeLength == null
           ? null
@@ -810,6 +846,8 @@ class VideoDetailController extends GetxController
     if (quality == -1) return;
     final result = await _getVideoUrl(quality);
     if (result case Success(:final response)) {
+      data.isDrm |= response.isDrm;
+      data.isPreview |= response.isPreview;
       data.dash!.video!.merge(response.dash?.video);
     }
   }
