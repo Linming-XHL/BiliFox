@@ -10,6 +10,7 @@ import 'package:bilifox/models/common/video/base_quality.dart';
 import 'package:bilifox/services/cast/nva_connection.dart';
 import 'package:bilifox/services/cast/nva_discovery.dart';
 import 'package:bilifox/services/cast/nva_play.dart';
+import 'package:bilifox/services/cast/nva_soap.dart';
 import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/device_utils.dart';
 import 'package:bilifox/utils/dlna_utils.dart';
@@ -32,8 +33,8 @@ class _DLNAPageState extends State<DLNAPage> {
   final _searcher = DLNAManager();
   final _nvaSearcher = NvaDiscovery();
   final _nvaDevices = <String, NvaDevice>{};
-  NvaConnection? _nva;
-  NvaConnection? _pendingNva;
+  NvaSession? _nva;
+  NvaSession? _pendingNva;
   NvaDevice? _activeNvaDevice;
   String? get _nvaKey => _activeNvaDevice?.key;
   bool? _nvaDanmaku;
@@ -142,7 +143,7 @@ class _DLNAPageState extends State<DLNAPage> {
   Future<void> _castNva(NvaDevice device) async {
     if (_isCasting) return;
     setState(() => _isCasting = true);
-    NvaConnection? pending;
+    NvaSession? pending;
     var failureMessage = '无法与哔哩必连接收端建立连接';
     var receiverEnded = false;
     var sharesDlnaReceiver = false;
@@ -189,7 +190,9 @@ class _DLNAPageState extends State<DLNAPage> {
       final position = await _readPosition(oldDlna);
       if (!mounted) return;
       final paused = _hasReceiver && !_playing;
-      final conn = await NvaConnection.connect(device.address, device.port);
+      final NvaSession conn =
+          await NvaSoapSession.probe(device) ??
+          await NvaConnection.connect(device.address, device.port);
       pending = conn;
       if (!mounted) return;
       _pendingNva = conn;
@@ -224,7 +227,8 @@ class _DLNAPageState extends State<DLNAPage> {
         },
       );
       const uuid = Uuid();
-      failureMessage = '未收到哔哩必连接收端的播放指令确认';
+      final protocol = conn is NvaSoapSession ? 'SOAP' : 'NVA/1.0';
+      failureMessage = '未收到接收端的播放指令确认（$protocol）';
       await conn.command(
         'Play',
         nvaPlayPayload(
@@ -240,7 +244,7 @@ class _DLNAPageState extends State<DLNAPage> {
           authorizedAccessKey: share ? key : null,
         ),
       );
-      failureMessage = '接收端已收到指令，但未确认开始播放';
+      failureMessage = '接收端已收到指令，但未确认开始播放（$protocol）';
       final didStart = await started.future.timeout(
         const Duration(seconds: 15),
       );
@@ -394,14 +398,15 @@ class _DLNAPageState extends State<DLNAPage> {
     conn.close();
   }
 
-  Future<void> _stopNva(NvaConnection? conn) async {
+  Future<void> _stopNva(NvaSession? conn) async {
     await conn?.retire(stopPlayback: true);
   }
 
   bool _sameReceiver(DLNADevice? dlna, NvaDevice? nva) {
     if (dlna == null || nva == null) return false;
     final uri = Uri.tryParse(dlna.info.URLBase);
-    return uri?.host == nva.address.address && uri?.port == nva.port;
+    return uri?.host == nva.address.address &&
+        (uri?.port == nva.port || uri?.port == nva.transportUrl?.port);
   }
 
   Future<void> _pauseLocal() async {

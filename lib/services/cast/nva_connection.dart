@@ -106,9 +106,7 @@ class NvaFrameReader {
         offset += 4;
         if (bytes.length - offset < length) break;
         final value = jsonDecode(
-          utf8.decode(
-            Uint8List.sublistView(bytes, offset, offset + length),
-          ),
+          utf8.decode(Uint8List.sublistView(bytes, offset, offset + length)),
         );
         if (value is! Map<String, dynamic>) {
           throw const FormatException('Invalid NVA payload');
@@ -124,7 +122,14 @@ class NvaFrameReader {
   }
 }
 
-class NvaConnection {
+abstract interface class NvaSession {
+  Stream<NvaFrame> get events;
+  Future<void> command(String method, [Map<String, dynamic>? data]);
+  Future<void> retire({required bool stopPlayback});
+  void close();
+}
+
+class NvaConnection implements NvaSession {
   NvaConnection._(this._socket);
 
   static const _ackTimeout = Duration(seconds: 5);
@@ -156,10 +161,8 @@ class NvaConnection {
         cancelOnError: true,
       );
       final random = Random.secure();
-      String hex(int n) => List.generate(
-        n,
-        (_) => random.nextInt(16).toRadixString(16),
-      ).join();
+      String hex(int n) =>
+          List.generate(n, (_) => random.nextInt(16).toRadixString(16)).join();
       final session = '${hex(8)}-${hex(4)}-${hex(4)}-${hex(4)}-${hex(12)}';
       socket.add(
         ascii.encode(
