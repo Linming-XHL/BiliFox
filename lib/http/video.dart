@@ -301,6 +301,12 @@ abstract final class VideoHttp {
             final videoInfo = result['video_info'];
             if (videoInfo != null) {
               data = PlayUrlModel.fromJson(videoInfo);
+              if (result is Map<String, dynamic>) {
+                data.applyPlaybackRestrictions(result);
+                if (result['arc'] case final Map<String, dynamic> arc) {
+                  data.applyPlaybackRestrictions(arc);
+                }
+              }
               final progress = result['watch_progress'];
               if (progress != null) {
                 data.lastPlayTime =
@@ -342,6 +348,8 @@ abstract final class VideoHttp {
               ..lastPlayTime =
                   result['play_view_business_info']?['user_status']?['watch_progress']?['current_watch_progress'];
         }
+        // The alternative route follows an explicit DRM indication.
+        if (fallback) data.isDrm = true;
         return Success(data);
       } else if (epid != null && videoType == .ugc) {
         return await videoUrl(

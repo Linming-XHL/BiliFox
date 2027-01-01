@@ -59,6 +59,7 @@ import 'package:bilifox/pages/setting/pages/color_select.dart';
 import 'package:bilifox/pages/setting/pages/display_mode.dart';
 import 'package:bilifox/pages/setting/pages/font_setting.dart';
 import 'package:bilifox/pages/setting/pages/logs.dart';
+import 'package:bilifox/pages/setting/pages/thread_ripper.dart';
 import 'package:bilifox/pages/setting/pages/play_speed_set.dart';
 import 'package:bilifox/pages/setting/view.dart';
 import 'package:bilifox/pages/settings_search/view.dart';
@@ -152,6 +153,10 @@ class Routes {
     GetPage(name: '/danmakuBlock', page: () => const DanmakuBlockPage()),
     GetPage(name: '/sponsorBlock', page: () => const SponsorBlockPage()),
     GetPage(name: '/dafeiyu', page: () => const DafeiyuSettingsPage()),
+    GetPage(
+      name: '/threadRipper',
+      page: () => const ThreadRipperSettingsPage(),
+    ),
     GetPage(name: '/createFav', page: () => const CreateFavPage()),
     GetPage(name: '/editProfile', page: () => const EditProfilePage()),
     GetPage(name: '/settingsSearch', page: () => const SettingsSearchPage()),

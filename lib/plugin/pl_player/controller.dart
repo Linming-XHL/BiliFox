@@ -1,4 +1,4 @@
-import 'dart:async' show StreamSubscription, Timer;
+import 'dart:async' show StreamSubscription, Timer, unawaited;
 import 'dart:convert' show ascii, utf8;
 import 'dart:io' show Platform;
 import 'dart:math' show max, min;
@@ -33,6 +33,8 @@ import 'package:bilifox/plugin/pl_player/utils/fullscreen.dart';
 import 'package:bilifox/plugin/pl_player/utils/mpv_tls_options.dart';
 import 'package:bilifox/plugin/pl_player/widgets/screenshot_layout.dart';
 import 'package:bilifox/services/service_locator.dart';
+import 'package:bilifox/services/thread_ripper/auto_concurrency.dart';
+import 'package:bilifox/services/thread_ripper/range_proxy.dart';
 import 'package:bilifox/utils/accounts.dart';
 import 'package:bilifox/utils/android/android_helper.dart';
 import 'package:bilifox/utils/android/bindings.g.dart';
@@ -767,6 +769,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       }
       // 配置Player 音轨、字幕等等
       await _createVideoController(dataSource, seekTo, volume, rotate);
+      if (!identical(this.dataSource, dataSource)) return;
 
       if (_playerCount == 0) {
         _removeListeners();
@@ -788,7 +791,10 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       await _initializePlayer(autoplay);
       onInit?.call();
     } catch (err, stackTrace) {
-      dataStatus.value = DataStatus.error;
+      if (identical(this.dataSource, dataSource)) {
+        if (_ripperProxy != null) _scheduleRipperFallback();
+        dataStatus.value = DataStatus.error;
+      }
       if (kDebugMode) {
         debugPrint(stackTrace.toString());
         debugPrint('plPlayer err:  $err');
@@ -907,13 +913,121 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   late final buffer = Pref.initBuffer(_playbackSpeed.value);
   late final liveBuffer = Pref.initLiveBuffer();
 
+  RipperRangeProxy? _ripperProxy;
+  late final _ripperAutoConcurrency = RipperAutoConcurrency();
+  int _ripperGeneration = 0;
+  bool _ripperRestarting = false;
+  bool _ripperFallingBack = false;
+  Timer? _ripperFallbackTimer;
+  Volume? _ripperVolume;
+  int? _ripperRotate;
+
+  void _closeRipper() {
+    _ripperGeneration++;
+    _ripperFallbackTimer?.cancel();
+    _ripperFallbackTimer = null;
+    _ripperProxy?.close();
+    _ripperProxy = null;
+    _ripperRestarting = false;
+  }
+
+  // A failed local proxy may never recover via reopening its loopback URL.
+  // Try the original selected (already authorized) source once, keeping the
+  // position, paused state, rotator and audio settings. No new credentials.
+  void _scheduleRipperFallback() {
+    final proxy = _ripperProxy;
+    if (proxy == null || _ripperFallingBack || _ripperFallbackTimer != null) {
+      return;
+    }
+    final generation = _ripperGeneration;
+    final source = dataSource;
+    final requested = DateTime.now();
+    void attempt() {
+      _ripperFallbackTimer = null;
+      if (_playerCount == 0 ||
+          generation != _ripperGeneration ||
+          !identical(_ripperProxy, proxy) ||
+          !identical(dataSource, source)) {
+        return;
+      }
+      if (_processing) {
+        if (DateTime.now().difference(requested) < const Duration(seconds: 8)) {
+          _ripperFallbackTimer = Timer(
+            const Duration(milliseconds: 250),
+            attempt,
+          );
+        }
+        return;
+      }
+      unawaited(_fallbackRipper(proxy, source, generation));
+    }
+
+    _ripperFallbackTimer = Timer(const Duration(milliseconds: 250), attempt);
+  }
+
+  Future<void> _fallbackRipper(
+    RipperRangeProxy proxy,
+    DataSource source,
+    int generation,
+  ) async {
+    if (_playerCount == 0 ||
+        generation != _ripperGeneration ||
+        !identical(_ripperProxy, proxy) ||
+        !identical(dataSource, source) ||
+        _ripperFallingBack) {
+      return;
+    }
+    final player = _videoPlayerController;
+    if (player == null) return;
+    final where = player.state.position;
+    final playing = player.state.playing || playerStatus.isPlaying;
+    _ripperFallingBack = true;
+    try {
+      SmartDialog.showToast('线程撕裂者连接异常，回退原始播放地址');
+      await _createVideoController(
+        source,
+        where,
+        _ripperVolume,
+        _ripperRotate,
+        allowRipper: false,
+      );
+      if (_playerCount > 0 &&
+          identical(dataSource, source) &&
+          identical(_videoPlayerController, player) &&
+          playing) {
+        await player.play();
+      }
+      if (identical(dataSource, source)) dataStatus.value = DataStatus.loaded;
+    } catch (_) {
+      if (identical(dataSource, source)) dataStatus.value = DataStatus.error;
+    } finally {
+      _ripperFallingBack = false;
+    }
+  }
+
+  Future<void> _reviveRipper() async {
+    final proxy = _ripperProxy;
+    if (proxy != null &&
+        !await proxy.revive() &&
+        identical(_ripperProxy, proxy)) {
+      _scheduleRipperFallback();
+    }
+  }
+
+  void onAppResumed() => unawaited(_reviveRipper());
+
   // 配置播放器
   Future<void> _createVideoController(
     DataSource dataSource,
     Duration? seekTo,
     Volume? volume,
-    int? rotate,
-  ) async {
+    int? rotate, {
+    bool allowRipper = true,
+  }) async {
+    _closeRipper();
+    final generation = _ripperGeneration;
+    _ripperVolume = volume;
+    _ripperRotate = rotate;
     isBuffering.value = false;
     _heartDuration = 0;
     danmakuController?.clear();
@@ -945,19 +1059,71 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       'video-rotate': ?rotate?.toString(),
     };
 
+    String video = dataSource.videoSource;
+    String? audioSource = dataSource.audioSource;
+    if (allowRipper &&
+        !isLive &&
+        Pref.threadRipperEnabled &&
+        dataSource is NetworkSource &&
+        dataSource.videoCandidates?.isNotEmpty == true) {
+      final proxy = RipperRangeProxy(
+        concurrency: Pref.threadRipperConcurrency,
+        overseas: false,
+        autoConcurrency: Pref.threadRipperAutoConcurrency
+            ? _ripperAutoConcurrency
+            : null,
+        userAgent: BrowserUa.pc,
+        onRefused: () {
+          if (generation == _ripperGeneration) _scheduleRipperFallback();
+        },
+      );
+      _ripperProxy = proxy;
+      try {
+        await proxy.start();
+        if (generation != _ripperGeneration || _playerCount == 0) {
+          proxy.close();
+          return;
+        }
+        if (!onlyPlayAudio.value ||
+            audioSource == null ||
+            audioSource.isEmpty) {
+          video = proxy.register(dataSource.videoCandidates!);
+        }
+        if (audioSource?.isNotEmpty == true &&
+            dataSource.audioCandidates?.isNotEmpty == true) {
+          audioSource = proxy.register(
+            dataSource.audioCandidates!,
+            isAudio: true,
+          );
+        }
+        if (video == dataSource.videoSource &&
+            audioSource == dataSource.audioSource) {
+          proxy.close();
+          _ripperProxy = null;
+        } else {
+          _ripperRestarting = true;
+        }
+      } catch (_) {
+        proxy.close();
+        if (generation != _ripperGeneration || _playerCount == 0) return;
+        _ripperProxy = null;
+        video = dataSource.videoSource;
+        audioSource = dataSource.audioSource;
+      }
+    }
+    if (generation != _ripperGeneration || _playerCount == 0) return;
     if (dataSource is NetworkSource &&
         !isLive &&
         VideoUtils.needsAkamaiBoundedRange(
-          dataSource.videoSource,
-          dataSource.audioSource,
+          video,
+          audioSource,
           onlyAudio: onlyPlayAudio.value,
         )) {
       // Akamai 拒绝开放式 Range 请求，让 FFmpeg 以 4 MiB 有界分段拉流。
       extras['stream-lavf-o'] = 'request_size=4194304';
     }
 
-    String video = dataSource.videoSource;
-    if (dataSource.audioSource case final audio? when (audio.isNotEmpty)) {
+    if (audioSource case final audio? when (audio.isNotEmpty)) {
       if (onlyPlayAudio.value) {
         video = audio;
       } else {
@@ -975,14 +1141,24 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
 
     assert(!isLive || seekTo == null);
-    await player.open(
-      Media(
-        video,
-        start: seekTo,
-        extras: extras.isEmpty ? null : extras,
-      ),
-      play: false,
-    );
+    try {
+      await player.open(
+        Media(
+          video,
+          start: seekTo,
+          extras: extras.isEmpty ? null : extras,
+        ),
+        play: false,
+      );
+    } catch (_) {
+      if (_ripperProxy == null || generation != _ripperGeneration ||
+          !identical(this.dataSource, dataSource)) {
+        rethrow;
+      }
+      // Preserve the normal setDataSource onInit path if the first open of the
+      // proxy URL fails synchronously. The recursive attempt is direct only.
+      await _createVideoController(dataSource, seekTo, volume, rotate, allowRipper: false);
+    }
   }
 
   Future<void>? refreshPlayer() {
@@ -992,6 +1168,18 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (_videoPlayerController case final ctr? when (ctr.current.isNotEmpty)) {
       var media = ctr.current.last;
       if (!isLive) media = media.copyWith(start: ctr.state.position);
+      if (_ripperProxy != null) {
+        _ripperRestarting = true;
+        final generation = _ripperGeneration;
+        return _reviveRipper().then<void>((_) async {
+          if (generation == _ripperGeneration &&
+              _ripperFallbackTimer == null &&
+              !_ripperFallingBack &&
+              identical(_videoPlayerController, ctr)) {
+            await ctr.open(media, play: true);
+          }
+        });
+      }
       return ctr.open(media, play: true);
     }
     return null;
@@ -1151,6 +1339,16 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       ///completed
       stream.completed.listen((bool completed) {
         if (completed) {
+          // If a proxy closed its stream prematurely, keep the current video
+          // rather than advancing to the next one. The direct fallback is once
+          // per proxy session, so normal completion is unchanged when disabled.
+          if (_ripperProxy != null &&
+              (_ripperFallbackTimer != null ||
+                  (!_processing && !_ripperRestarting && duration.value > 10 &&
+                      player.state.position.inSeconds + 5 < duration.value))) {
+            _scheduleRipperFallback();
+            return;
+          }
           _updateAndroidRefreshRate();
           playerStatus = .completed;
           _startWakeLockTimer();
@@ -1165,6 +1363,11 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
       /// position
       stream.position.listen((Duration position) {
+        _ripperProxy?.autoConcurrency?.buffer(
+          (player.state.buffer - position).inMilliseconds / 1000,
+          player.state.playing && !_ripperRestarting,
+          cacheFull: () => player.getProperty('demuxer-cache-idle') == 'yes',
+        );
         final posInSeconds = position.inSeconds;
 
         if (posInSeconds != this.position.value) {
@@ -1189,6 +1392,14 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         buffered.value = buffer.inSeconds;
       }),
       stream.buffering.listen((bool buffering) {
+        if (buffering &&
+            !isBuffering.value &&
+            !_ripperRestarting &&
+            player.state.playing &&
+            player.state.position > Duration.zero) {
+          _ripperProxy?.autoConcurrency?.stall();
+        }
+        if (!buffering) _ripperRestarting = false;
         isBuffering.value = buffering;
         if (!playerStatus.isCompleted) {
           _stopWakeLockTimer();
@@ -1207,6 +1418,12 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
           }
         })),
       stream.error.listen((String event) {
+        if (_ripperProxy != null &&
+            (event.contains('127.0.0.1') ||
+                event.startsWith('tcp: ffurl_read returned '))) {
+          _scheduleRipperFallback();
+          return;
+        }
         if (dataSource is FileSource &&
             event.startsWith("Failed to open file")) {
           return;
@@ -1274,6 +1491,10 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (_playerCount == 0) return;
 
     _heartDuration = position.inSeconds;
+    if (_ripperProxy != null) {
+      _ripperRestarting = true;
+      await _reviveRipper();
+    }
 
     danmakuController?.clear();
     try {
@@ -1765,6 +1986,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     }
 
     _playerCount = 0;
+    _closeRipper();
     if (removeSafeArea) {
       showSystemBar();
     }

@@ -13,9 +13,22 @@ List<SettingsModel> get pluginSettings => [
       leading: Icon(CustomIcons.shield_play_arrow),
     ),
     switchModel: SwitchModel.split(
-      defaultVal: false,
+      defaultVal: true,
       setKey: SettingBoxKey.enableSponsorBlock,
       onTap: (context) => Get.toNamed('/sponsorBlock'),
+    ),
+  ),
+  SplitModel(
+    normalModel: const NormalModel.split(
+      title: '线程撕裂者',
+      subtitle: '多连接并行下载，点击配置',
+      leading: Icon(Icons.speed),
+    ),
+    switchModel: SwitchModel.split(
+      defaultVal: false,
+      setKey: SettingBoxKey.threadRipperEnabled,
+      canConfigureWhenOff: true,
+      onTap: (_) => Get.toNamed('/threadRipper'),
     ),
   ),
   SplitModel(

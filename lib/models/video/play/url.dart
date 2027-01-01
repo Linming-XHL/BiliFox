@@ -56,6 +56,15 @@ class PlayUrlModel {
   String? curLanguage;
   Language? language;
   List<SegmentItemModel>? clipInfoList;
+  bool isDrm = false;
+  bool isPreview = false;
+  // The media API can place these restrictions in the nested response or arc.
+  void applyPlaybackRestrictions(Map<String, dynamic> json) {
+    bool marked(Object? value) =>
+        value == true || value == 1 || value == '1' || value == 'true';
+    isDrm |= marked(json['is_drm']);
+    isPreview |= marked(json['is_preview']);
+  }
 
   @pragma('vm:notify-debugger-on-exception')
   int get missingVideoQualityBelowHighest {
@@ -79,6 +88,7 @@ class PlayUrlModel {
   }
 
   PlayUrlModel.fromJson(Map<String, dynamic> json) {
+    applyPlaybackRestrictions(json);
     from = json['from'];
     result = json['result'];
     message = json['message'];
@@ -87,6 +97,9 @@ class PlayUrlModel {
     timeLength = json['timelength'];
     acceptFormat = json['accept_format'];
     acceptDesc = json['accept_description'];
+    isPreview |=
+        acceptDesc?.any((item) => item is String && item.contains('试看')) ==
+        true;
     acceptQuality = (json['accept_quality'] as List?)
         ?.map<int>((e) => e as int)
         .toList();
