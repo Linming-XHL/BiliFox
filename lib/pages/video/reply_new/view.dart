@@ -394,7 +394,9 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
           imageList.any((image) => image is FilePicModel)) {
         SmartDialog.showLoading(msg: '正在获取发图账号...');
         try {
-          if (!account.isLogin) throw const FormatException();
+          if (!account.isLogin || account.mid <= 0) {
+            throw const FormatException();
+          }
           final response = (await UserHttp.userInfo(account: account))
               .dataOrNull;
           final username = response?.uname;
@@ -457,6 +459,7 @@ class _ReplyPageState extends CommonRichTextPubPageState<ReplyPage> {
         await File(image.path).readAsBytes(),
         mode: _sendWatermark,
         username: username,
+        uid: _sendWatermark == CommentImageWatermark.blind ? account.mid : null,
         originalExtension: '',
       );
       if (!mounted || !identical(Accounts.main, account)) {

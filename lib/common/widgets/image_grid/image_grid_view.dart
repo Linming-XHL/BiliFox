@@ -85,11 +85,13 @@ class ImageGridView extends StatelessWidget {
     required this.picArr,
     this.onViewImage,
     this.fullScreen = false,
+    this.enableBlindWatermarkInspection = false,
   });
 
   final List<ImageModel> picArr;
   final VoidCallback? onViewImage;
   final bool fullScreen;
+  final bool enableBlindWatermarkInspection;
 
   static bool horizontalPreview = Pref.horizontalPreview;
   static final _regex = RegExp(r'/videoV|/dynamicDetail$|/articlePage');
@@ -122,6 +124,7 @@ class ImageGridView extends StatelessWidget {
             initIndex: index,
             quality: GlobalData().imgQuality,
             hideSystemBar: false,
+            enableBlindWatermarkInspection: enableBlindWatermarkInspection,
           ),
           enableDrag: false,
         );
@@ -132,6 +135,7 @@ class ImageGridView extends StatelessWidget {
       initialPage: index,
       imgList: imgList,
       tag: hashCode.toString(),
+      enableBlindWatermarkInspection: enableBlindWatermarkInspection,
     );
   }
 

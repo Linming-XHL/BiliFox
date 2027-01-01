@@ -212,10 +212,12 @@ class NativeWebPreviewCard extends StatelessWidget {
     super.key,
     required this.destination,
     required this.future,
+    this.confirmationText = '是否打开原生页面？取消后继续停留在当前网页。',
   });
 
   final NativeWebDestination destination;
   final Future<NativeWebPreview> future;
+  final String confirmationText;
 
   @override
   Widget build(BuildContext context) => FutureBuilder<NativeWebPreview>(
@@ -262,7 +264,7 @@ class NativeWebPreviewCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 8),
-            const Text('是否打开原生页面？取消后继续停留在当前网页。'),
+            Text(confirmationText),
           ],
         ),
       );

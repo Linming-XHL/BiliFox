@@ -40,6 +40,7 @@ class OpusContent extends StatelessWidget {
   final ValueGetter<List<SourceModel>> images;
   final String opusId;
   final bool reverse;
+  final bool enableBlindWatermarkInspection;
 
   const OpusContent({
     super.key,
@@ -47,6 +48,7 @@ class OpusContent extends StatelessWidget {
     required this.images,
     required this.opusId,
     required this.reverse,
+    this.enableBlindWatermarkInspection = false,
   });
 
   static InlineSpan _node2Widget({
@@ -396,6 +398,7 @@ class OpusContent extends StatelessWidget {
                 child = GestureDetector(
                   behavior: .translucent,
                   onTap: () => PageUtils.imageView(
+                    enableBlindWatermarkInspection: enableBlindWatermarkInspection,
                     imgList: images,
                     initialPage: images.indexWhere((e) => e.url == pic.url),
                     quality: 60,
@@ -421,6 +424,7 @@ class OpusContent extends StatelessWidget {
                 return child;
               } else {
                 return ImageGridView(
+                  enableBlindWatermarkInspection: enableBlindWatermarkInspection,
                   picArr: pics
                       .map(
                         (e) => ImageModel(

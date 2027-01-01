@@ -334,6 +334,7 @@ class ReplyItemGrpc extends StatelessWidget {
       final pics = replyItem.content.pictures;
       pictures = pics.isNotEmpty
           ? ImageGridView(
+              enableBlindWatermarkInspection: true,
               picArr: pics
                   .map(
                     (item) => ImageModel(

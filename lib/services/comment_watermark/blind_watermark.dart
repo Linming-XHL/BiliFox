@@ -15,6 +15,15 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:image/image.dart' as img;
 
+/// The decoded claim, not proof that a particular account posted the image.
+final class BlindWatermarkContent {
+  const BlindWatermarkContent({required this.raw, this.uid, this.username});
+
+  final String raw;
+  final int? uid;
+  final String? username;
+}
+
 abstract final class BlindCommentWatermark {
   static const _blockSize = 8;
   static const _step = 28.0;
@@ -40,10 +49,29 @@ abstract final class BlindCommentWatermark {
       ]),
   ];
 
-  static img.Image embed(img.Image source, String username) {
-    final payload = utf8.encode(username);
+  static img.Image embed(img.Image source, String username) =>
+      _embed(source, username, account: false);
+
+  /// Versioned account payload. An old username that happens to contain
+  /// digits (or even the new textual prefix) remains plain text.
+  static String accountPayload(int uid, String username) {
+    if (uid <= 0 || username.trim().isEmpty) {
+      throw const FormatException('无法获取发图账号 UID 或用户名');
+    }
+    return 'UID:$uid\n$username';
+  }
+
+  static img.Image embedAccount(img.Image source, int uid, String username) =>
+      _embed(source, accountPayload(uid, username), account: true);
+
+  static img.Image _embed(
+    img.Image source,
+    String content, {
+    required bool account,
+  }) {
+    final payload = utf8.encode(content);
     if (payload.isEmpty || payload.length > 255) {
-      throw const FormatException('盲水印用户名长度超出限制');
+      throw const FormatException('盲水印内容长度超出限制');
     }
     final frame = source.convert(format: img.Format.uint8, numChannels: 4);
     final width = frame.width;
@@ -56,9 +84,9 @@ abstract final class BlindCommentWatermark {
     final total = columns * rows * _slotsPerBlock;
     final payloadBits = payload.length * 8;
     if (total < _headerSlots + payloadBits * _minimumPayloadRepeat) {
-      throw const FormatException('图片尺寸过小，无法可靠添加完整用户名盲水印');
+      throw const FormatException('图片尺寸过小，无法可靠添加完整盲水印');
     }
-    final header = _header(payload);
+    final header = _header(payload, account: account);
     final order = _shuffled(total);
     final assignments = Uint8List(total);
     for (var i = 0; i < total; i++) {
@@ -126,9 +154,12 @@ abstract final class BlindCommentWatermark {
     );
   }
 
-  /// Recover the UTF-8 username without the original image. Returns null if
-  /// the marker is absent or damaged (including by some transformations).
-  static String? extract(img.Image source) {
+  /// Recover raw text for legacy and newer frames, without the original image.
+  static String? extract(img.Image source) => extractContent(source)?.raw;
+
+  /// Only a verified, explicitly typed BiliFox account frame can provide a UID.
+  /// Checksums detect accidental corruption, not intentional forgery.
+  static BlindWatermarkContent? extractContent(img.Image source) {
     final width = source.width;
     final height = source.height;
     if (width * height > maxPixels) return null;
@@ -154,7 +185,10 @@ abstract final class BlindCommentWatermark {
 
     final order = _shuffled(total);
     final header = _vote(observed, order, 0, _headerSlots, _headerBits);
-    if (header[0] != 0x42 || header[1] != 0x46 || header[2] == 0) {
+    final account = header[1] == 0x55;
+    if (header[0] != 0x42 ||
+        (!account && header[1] != 0x46) ||
+        header[2] == 0) {
       return null;
     }
     final payloadBits = header[2] * 8;
@@ -168,12 +202,31 @@ abstract final class BlindCommentWatermark {
       total - _headerSlots,
       payloadBits,
     );
-    final expected = _header(payload);
+    final expected = _header(payload, account: account);
     for (var i = 0; i < _headerBytes; i++) {
       if (expected[i] != header[i]) return null;
     }
     try {
-      return utf8.decode(payload);
+      final raw = utf8.decode(payload);
+      if (account) {
+        final newline = raw.indexOf('\n');
+        if (newline > 4 && raw.startsWith('UID:')) {
+          final decimal = raw.substring(4, newline);
+          final uid = int.tryParse(decimal);
+          final username = raw.substring(newline + 1);
+          if (uid != null &&
+              uid > 0 &&
+              uid.toString() == decimal &&
+              username.trim().isNotEmpty) {
+            return BlindWatermarkContent(
+              raw: raw,
+              uid: uid,
+              username: username,
+            );
+          }
+        }
+      }
+      return BlindWatermarkContent(raw: raw);
     } on FormatException {
       return null;
     }
@@ -203,9 +256,18 @@ abstract final class BlindCommentWatermark {
   static double _target(double coefficient, int bit) =>
       (2 * ((coefficient / _step - bit) / 2).round() + bit) * _step;
 
-  static Uint8List _header(List<int> payload) {
-    final digest = sha256.convert(payload).bytes;
-    return Uint8List.fromList([0x42, 0x46, payload.length, ...digest.take(4)]);
+  static Uint8List _header(List<int> payload, {required bool account}) {
+    // BF is the original raw-text frame. BU uses the same DCT algorithm but
+    // explicitly marks account claims. Include that marker in its checksum.
+    final digest = sha256
+        .convert(account ? [0x42, 0x55, ...payload] : payload)
+        .bytes;
+    return Uint8List.fromList([
+      0x42,
+      account ? 0x55 : 0x46,
+      payload.length,
+      ...digest.take(4),
+    ]);
   }
 
   static int _bit(List<int> bytes, int bit) =>
