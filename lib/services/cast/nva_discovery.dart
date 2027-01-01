@@ -13,10 +13,20 @@ const _searchTargets = [
 ];
 
 class NvaDevice {
-  const NvaDevice(this.address, this.port, this.name);
+  const NvaDevice(
+    this.address,
+    this.port,
+    this.name, {
+    this.nirvanaUrl,
+    this.nirvanaType,
+    this.transportUrl,
+    this.transportType,
+  });
   final InternetAddress address;
   final int port;
   final String name;
+  final Uri? nirvanaUrl, transportUrl;
+  final String? nirvanaType, transportType;
   String get key => 'nva:${address.address}:$port';
 }
 
@@ -63,25 +73,51 @@ NvaDevice? nvaDeviceFromDescription(
     final servicePattern = RegExp(
       r'^urn:(?:app-bilibili-com|schemas-upnp-org):service:NirvanaControl:[13]$',
     );
-    for (final service in info.serviceList) {
-      if (!servicePattern.hasMatch(service['serviceType']?.toString() ?? '')) {
-        continue;
-      }
+    Uri? controlFor(Map service) {
       final path = service['controlURL']?.toString() ?? '';
-      if (path.isEmpty) continue;
+      if (path.isEmpty) return null;
       final control = location.resolve(
         path.startsWith('_urn:') ? './$path' : path,
       );
       if (control.scheme != 'http' ||
           control.host != sender.address ||
           control.userInfo.isNotEmpty ||
+          control.hasFragment ||
           control.port <= 0 ||
-          control.port > 65535) {
-        continue;
+          control.port > 65535)
+        return null;
+      return control;
+    }
+
+    Uri? transport;
+    String? transportType;
+    for (final service in info.serviceList) {
+      final type = service['serviceType']?.toString() ?? '';
+      if (RegExp(r'^urn:schemas-upnp-org:service:AVTransport:[12]$')
+          .hasMatch(type)) {
+        transport = controlFor(service);
+        if (transport != null) {
+          transportType = type;
+          break;
+        }
       }
+    }
+    for (final service in info.serviceList) {
+      final type = service['serviceType']?.toString() ?? '';
+      if (!servicePattern.hasMatch(type)) continue;
+      final control = controlFor(service);
+      if (control == null) continue;
       final name = info.friendlyName.trim();
       if (name.isEmpty) return null;
-      return NvaDevice(sender, control.port, name);
+      return NvaDevice(
+        sender,
+        control.port,
+        name,
+        nirvanaUrl: control,
+        nirvanaType: type,
+        transportUrl: transport,
+        transportType: transportType,
+      );
     }
   } catch (_) {
     // Ignore malformed or non-renderer UPnP descriptions.
