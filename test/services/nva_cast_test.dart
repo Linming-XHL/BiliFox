@@ -30,12 +30,15 @@ void main() {
 
   test('NVA guest Play supplies both layouts without credentials', () {
     final params = play();
-    expect(params['aid'], '123');
-    expect(params['cid'], '456');
-    expect(params['oid'], '123');
-    expect(params['epId'], '0');
+    expect(params['aid'], 123);
+    expect(params['cid'], 456);
+    expect(params['oid'], 123);
+    expect(params['epId'], 0);
     expect(params['epid'], '0');
-    expect(params['contentType'], '0');
+    expect(params['contentType'], 0);
+    expect(params['mobileVersion'], nvaSecondsProtocolVersion);
+    expect(params['isOpen'], true);
+    expect(params['autoNext'], false);
     expect(params['content_type'], 1);
     expect(params['userDesireQn'], 120);
     expect(params['desire_qn'], 120);
@@ -48,11 +51,12 @@ void main() {
 
   test('NVA episode Play keeps legacy and current IDs in sync', () {
     final params = play(episodeId: 321, authorizedAccessKey: 'test-only');
-    expect(params['aid'], '123');
-    expect(params['oid'], '321');
-    expect(params['epId'], '321');
+    expect(params['aid'], 123);
+    expect(params['oid'], 123);
+    expect(params['contentType'], 1);
+    expect(params['epId'], 321);
     expect(params['epid'], '321');
-    expect(params['seasonId'], '789');
+    expect(params['seasonId'], 789);
     expect(params['season_id'], '789');
     expect(params['accessKey'], 'test-only');
     expect(params['access_key'], 'test-only');
