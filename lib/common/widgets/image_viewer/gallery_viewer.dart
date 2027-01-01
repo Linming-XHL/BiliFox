@@ -23,6 +23,7 @@ import 'package:bilifox/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:bilifox/common/widgets/gesture/image_double_tap_gesture_recognizer.dart';
 import 'package:bilifox/common/widgets/gesture/image_horizontal_drag_gesture_recognizer.dart';
 import 'package:bilifox/common/widgets/gesture/image_tap_gesture_recognizer.dart';
+import 'package:bilifox/common/widgets/image_viewer/blind_watermark_inspector.dart';
 import 'package:bilifox/common/widgets/image_viewer/image.dart';
 import 'package:bilifox/common/widgets/image_viewer/loading_indicator.dart';
 import 'package:bilifox/common/widgets/image_viewer/viewer.dart';
@@ -65,6 +66,7 @@ class GalleryViewer extends StatefulWidget {
     this.onPageChanged,
     this.tag = '',
     this.hideSystemBar = true,
+    this.enableBlindWatermarkInspection = false,
   });
 
   final double minScale;
@@ -75,6 +77,7 @@ class GalleryViewer extends StatefulWidget {
   final ValueChanged<int>? onPageChanged;
   final String tag;
   final bool hideSystemBar;
+  final bool enableBlindWatermarkInspection;
 
   @override
   State<GalleryViewer> createState() => _GalleryViewerState();
@@ -498,11 +501,23 @@ class _GalleryViewerState extends State<GalleryViewer>
     Get.back();
   }
 
-  void _onLongPress() {
+  bool _checkingBlindWatermark = false;
+
+  Future<void> _inspectBlindWatermark(String url) async {
+    if (!mounted || _checkingBlindWatermark) return;
+    _checkingBlindWatermark = true;
+    try {
+      await BlindWatermarkInspector.show(context, url);
+    } finally {
+      _checkingBlindWatermark = false;
+    }
+  }
+
+  Future<void> _onLongPress() async {
     final item = widget.sources[_currIndex.value];
     if (item.sourceType == .fileImage) return;
     HapticFeedback.mediumImpact();
-    showDialog(
+    final inspect = await showDialog<bool>(
       context: context,
       builder: (context) => SimpleDialog(
         clipBehavior: Clip.hardEdge,
@@ -530,6 +545,11 @@ class _GalleryViewerState extends State<GalleryViewer>
             },
             child: const Text('保存图片', style: TextStyle(fontSize: 14)),
           ),
+          if (widget.enableBlindWatermarkInspection)
+            DialogOption(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('检查盲水印', style: TextStyle(fontSize: 14)),
+            ),
           if (PlatformUtils.isDesktop)
             DialogOption(
               onPressed: () {
@@ -567,12 +587,13 @@ class _GalleryViewerState extends State<GalleryViewer>
         ],
       ),
     );
+    if (inspect == true && mounted) await _inspectBlindWatermark(item.url);
   }
 
-  void _showDesktopMenu(TapUpDetails details) {
+  Future<void> _showDesktopMenu(TapUpDetails details) async {
     final item = widget.sources[_currIndex.value];
     if (item.sourceType == .fileImage) return;
-    showMenu(
+    final inspect = await showMenu<bool>(
       context: context,
       position: PageUtils.menuPosition(details.globalPosition),
       items: [
@@ -586,6 +607,12 @@ class _GalleryViewerState extends State<GalleryViewer>
           onTap: () => Utils.copyText(item.url),
           child: const Text('复制链接', style: TextStyle(fontSize: 14)),
         ),
+        if (widget.enableBlindWatermarkInspection)
+          const PopupMenuItem(
+            height: 42,
+            value: true,
+            child: Text('检查盲水印', style: TextStyle(fontSize: 14)),
+          ),
         PopupMenuItem(
           height: 42,
           onTap: () => PageUtils.launchURL(item.url),
@@ -612,6 +639,7 @@ class _GalleryViewerState extends State<GalleryViewer>
           ),
       ],
     );
+    if (inspect == true && mounted) await _inspectBlindWatermark(item.url);
   }
 
   final _showImageViewProgress = Pref.showImageViewProgress;

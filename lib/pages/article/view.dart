@@ -192,6 +192,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
               images: controller.images,
               opusId: controller.id,
               reverse: reverse,
+              enableBlindWatermarkInspection: controller.type == .opus,
             );
           } else if (modules?.moduleBlocked case final moduleBlocked?) {
             // if (kDebugMode) debugPrint('moduleBlocked');
@@ -610,6 +611,7 @@ class _ArticlePageState extends CommonDynPageState<ArticlePage>
             return GestureDetector(
               behavior: .opaque,
               onTap: () => PageUtils.imageView(
+                enableBlindWatermarkInspection: true,
                 quality: 60,
                 imgList: pics.map((e) => SourceModel(url: e.url!)).toList(),
                 initialPage: index,

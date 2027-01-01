@@ -215,6 +215,7 @@ List<InlineSpan> _parseSummary(
                 ..add(
                   WidgetSpan(
                     child: ImageGridView(
+                      enableBlindWatermarkInspection: true,
                       picArr: pics.items
                           .map(
                             (e) => ImageModel(

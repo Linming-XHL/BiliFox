@@ -33,6 +33,7 @@ abstract final class CommentWatermarkProcessor {
     Uint8List bytes, {
     required CommentImageWatermark mode,
     required String username,
+    int? uid,
     required String originalExtension,
   }) async {
     if (mode == CommentImageWatermark.off) {
@@ -79,10 +80,46 @@ abstract final class CommentWatermarkProcessor {
             pixels.lengthInBytes,
           ),
           username: username,
+          uid: uid,
           extension: outputFormat,
         ));
       }
       return await _visible(original, mode, username, outputFormat);
+    } finally {
+      original?.dispose();
+      codec?.dispose();
+      descriptor?.dispose();
+      buffer.dispose();
+    }
+  }
+
+  /// Inspect the original image only when requested. Pixel bounds are checked
+  /// before full decoding, and the DCT runs outside the UI isolate.
+  static Future<BlindWatermarkContent?> inspect(Uint8List bytes) async {
+    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+    ui.ImageDescriptor? descriptor;
+    ui.Codec? codec;
+    ui.Image? original;
+    try {
+      descriptor = await ui.ImageDescriptor.encoded(buffer);
+      if (descriptor.width * descriptor.height >
+          BlindCommentWatermark.maxPixels) {
+        throw const FormatException('图片过大，无法安全检查盲水印');
+      }
+      codec = await descriptor.instantiateCodec();
+      original = (await codec.getNextFrame()).image;
+      final pixels = await original.toByteData(
+        format: ui.ImageByteFormat.rawStraightRgba,
+      );
+      if (pixels == null) throw const FormatException('无法读取图片像素');
+      return await compute(_inspectBlind, (
+        width: original.width,
+        height: original.height,
+        rgba: pixels.buffer.asUint8List(
+          pixels.offsetInBytes,
+          pixels.lengthInBytes,
+        ),
+      ));
     } finally {
       original?.dispose();
       codec?.dispose();
@@ -194,18 +231,37 @@ Uint8List _encodeRgba(
 ) => _encode(_fromRgba(data.width, data.height, data.rgba), data.extension);
 
 WatermarkedAttachment _encodeBlind(
-  ({int width, int height, Uint8List rgba, String username, String extension})
+  ({
+    int width,
+    int height,
+    Uint8List rgba,
+    String username,
+    int? uid,
+    String extension,
+  })
   data,
 ) {
-  final watermarked = BlindCommentWatermark.embed(
-    _fromRgba(data.width, data.height, data.rgba),
-    data.username,
-  );
+  final source = _fromRgba(data.width, data.height, data.rgba);
+  final uid = data.uid;
+  final watermarked = uid == null
+      ? BlindCommentWatermark.embed(source, data.username)
+      : BlindCommentWatermark.embedAccount(source, uid, data.username);
   final bytes = _encode(watermarked, data.extension);
   final decoded = img.decodeImage(bytes);
-  if (decoded == null ||
-      BlindCommentWatermark.extract(decoded) != data.username) {
+  final extracted = decoded == null
+      ? null
+      : BlindCommentWatermark.extractContent(decoded);
+  final raw = uid == null
+      ? data.username
+      : BlindCommentWatermark.accountPayload(uid, data.username);
+  if (extracted?.raw != raw || extracted?.uid != uid) {
     throw const FormatException('此图片无法可靠保留盲水印，请选择其他水印样式');
   }
   return (bytes: bytes, extension: data.extension);
 }
+
+BlindWatermarkContent? _inspectBlind(
+  ({int width, int height, Uint8List rgba}) data,
+) => BlindCommentWatermark.extractContent(
+  _fromRgba(data.width, data.height, data.rgba),
+);

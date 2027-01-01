@@ -284,6 +284,7 @@ TextSpan? richNode(
                 ..add(
                   WidgetSpan(
                     child: ImageGridView(
+                      enableBlindWatermarkInspection: true,
                       fullScreen: true,
                       picArr: i.pics!
                           .map(
@@ -306,6 +307,7 @@ TextSpan? richNode(
                     ..onTap = () {
                       void onView(List<OpusPicModel> list) {
                         PageUtils.imageView(
+                          enableBlindWatermarkInspection: true,
                           imgList: list
                               .map((e) => SourceModel(url: e.src!))
                               .toList(),

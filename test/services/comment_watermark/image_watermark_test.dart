@@ -123,6 +123,97 @@ void main() {
     },
   );
 
+  test('typed account watermark preserves large UID and full Unicode name', () {
+    const uid = 3493123456789012;
+    final source = texture(width: 1080, height: 808);
+    final embedded = BlindCommentWatermark.embedAccount(source, uid, username);
+    for (final encoded in [
+      img.encodePng(embedded),
+      img.encodeJpg(embedded, quality: 80),
+      img.encodeWebP(embedded, lossless: true),
+    ]) {
+      final content = BlindCommentWatermark.extractContent(
+        img.decodeImage(encoded)!,
+      );
+      expect(content?.uid, uid);
+      expect(content?.username, username);
+      expect(content?.raw, 'UID:$uid\n$username');
+    }
+  });
+
+  test('legacy text never supplies a UID even if it resembles an account', () {
+    final source = texture();
+    for (final raw in ['123456', 'UID:123456\n$username', username]) {
+      final content = BlindCommentWatermark.extractContent(
+        BlindCommentWatermark.embed(source, raw),
+      );
+      expect(content?.raw, raw);
+      expect(content?.uid, isNull);
+      expect(content?.username, isNull);
+    }
+    expect(BlindCommentWatermark.extractContent(source), isNull);
+  });
+
+  test('account watermark rejects nonpositive UID or blank username', () {
+    final source = texture();
+    for (final uid in [0, -1]) {
+      expect(
+        () => BlindCommentWatermark.embedAccount(source, uid, username),
+        throwsFormatException,
+      );
+    }
+    expect(
+      () => BlindCommentWatermark.embedAccount(source, 1, ' '),
+      throwsFormatException,
+    );
+  });
+
+  test('account watermark is inspected after output encoding', () async {
+    const uid = 3493123456789012;
+    final source = texture(width: 960, height: 720);
+    for (final input in [
+      img.encodePng(source),
+      img.encodeJpg(source, quality: 96),
+      img.encodeWebP(source, lossless: true),
+    ]) {
+      final prepared = await CommentWatermarkProcessor.prepare(
+        input,
+        mode: CommentImageWatermark.blind,
+        username: username,
+        uid: uid,
+        originalExtension: '',
+      );
+      final content = await CommentWatermarkProcessor.inspect(prepared.bytes);
+      expect(content?.uid, uid);
+      expect(content?.username, username);
+      expect(content?.raw, 'UID:$uid\n$username');
+    }
+    expect(
+      await CommentWatermarkProcessor.inspect(img.encodePng(source)),
+      isNull,
+    );
+    final old = img.encodePng(BlindCommentWatermark.embed(source, username));
+    final legacy = await CommentWatermarkProcessor.inspect(old);
+    expect(legacy?.raw, username);
+    expect(legacy?.uid, isNull);
+  });
+
+  test(
+    'invalid account UID does not embed or silently strip watermark',
+    () async {
+      await expectLater(
+        CommentWatermarkProcessor.prepare(
+          img.encodePng(texture()),
+          mode: CommentImageWatermark.blind,
+          username: username,
+          uid: 0,
+          originalExtension: 'png',
+        ),
+        throwsFormatException,
+      );
+    },
+  );
+
   test('blind name survives representative JPEG quality 80 recompression', () {
     final source = texture(width: 1080, height: 808);
     final embedded = BlindCommentWatermark.embed(source, username);

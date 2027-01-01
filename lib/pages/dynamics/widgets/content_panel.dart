@@ -104,6 +104,7 @@ Widget content(
                 ),
         if (pics != null && pics.isNotEmpty)
           ImageGridView(
+            enableBlindWatermarkInspection: true,
             fullScreen: true,
             picArr: pics
                 .map(
